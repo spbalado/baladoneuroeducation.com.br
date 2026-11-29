@@ -391,7 +391,7 @@ function plansHTML(){
     <div class="plan"><h3>Trial</h3><div class="price">Free</div><ul><li>10 days</li><li>Up to 5 children</li><li>Full screening & PDF report</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
     <div class="plan"><h3>Basic</h3><div class="price">R$ 97<span class="small muted">/mo</span></div><ul><li>Individual professional</li><li>Up to 100 children</li><li>Unlimited classes & PDF reports</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
     <div class="plan hl"><h3>Pro</h3><div class="price">R$ 397<span class="small muted">/mo</span></div><ul><li>Schools & clinics</li><li>Up to 1,000 children</li><li>Multiple users, a tutor per child</li><li>Your partner logo on reports</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
-    <div class="plan"><h3>Family</h3><div class="price">Free</div><ul><li>Up to 3 children</li><li>On-screen summary</li><li>Notice when a new set is due</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
+    <div class="plan"><h3>Family</h3><div class="price">Free</div><ul><li>Up to 3 children</li><li>Full report &amp; PDF</li><li>Next steps for home</li><li>Notice when a new set is due</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
   </div>
   <p class="tiny muted">Need more room? Plus add-on: +100 children for R$ 67/month on Basic and Pro.</p>
   <div class="banner pink" style="margin-top:10px"><div>🌱</div><div><b>Testing phase:</b> every plan is free to try while we fine-tune the app. Your feedback helps us improve it.
@@ -539,6 +539,8 @@ function viewChild(id){
   $('#edit').onclick = () => editChildSheet(c);
   document.querySelectorAll('[data-discard]').forEach(btn => btn.addEventListener('click', () => confirmSheet('Discard the unfinished questionnaire?', 'Answers that were not saved will be lost.', 'Discard', () => { delete c.drafts[btn.dataset.discard]; save(); route(); })));
   $('#startsession')?.addEventListener('click', () => location.hash = `#/child/${c.id}/assess/${plan.area.id}`);
+  let goNext = false; try { goNext = sessionStorage.getItem('ddp.gonext') === c.id; sessionStorage.removeItem('ddp.gonext'); } catch(e) {}
+  if (goNext) setTimeout(() => document.getElementById('nextstep')?.scrollIntoView({ behavior:'smooth', block:'start' }), 250);
   $('#focusSel')?.addEventListener('change', e => { c.focusArea = e.target.value || null; save(); route(); });
 }
 /* Intervention recommendation: Dr Suellen Balado's activities, full materials list and environment check per area */
@@ -588,13 +590,13 @@ function sessionPlanHTML(a, assessing){
     <div class="tiny muted" style="font-style:italic">${esc(a.rationale)}</div></div>`;
 }
 function sessionCard(c, plan){
-  if (plan.type === 'assessment') return `<div class="section-head"><h2>${W().next}</h2><span class="chip pink">${W().Session} ${plan.n}</span></div>
+  if (plan.type === 'assessment') return `<div class="section-head" id="nextstep"><h2>${W().next}</h2><span class="chip pink">${W().Session} ${plan.n}</span></div>
     <div class="card session-card"><div class="row">${areaIcon(plan.area)}<div><div class="eyebrow">Assessment ${W().session}</div><b>${plan.area.name}</b></div></div>
     <p class="small muted" style="margin-top:10px">${W().Sessions} 1 to 6 assess one area each. After all six, the app plans the next ${W().sessions} from the areas that need the most support.</p>
     ${sessionPlanHTML(plan.area, true)}
     <button class="btn primary block" id="startsession">Assess ${plan.area.short} now</button></div>`;
   const sc = profile(c).scores[plan.area.id];
-  return `<div class="section-head"><h2>${W().next}</h2><span class="chip pink">${W().Session} ${plan.n}</span></div>
+  return `<div class="section-head" id="nextstep"><h2>${W().next}</h2><span class="chip pink">${W().Session} ${plan.n}</span></div>
     <div class="card session-card">
       <div class="row">${areaIcon(plan.area)}<div style="flex:1"><div class="eyebrow">Focus area</div><b>${plan.area.name}</b></div>${stChip(avg(sc))}</div>
       <hr>
@@ -706,7 +708,7 @@ function doneSheet(key, printFn){
   let body = '';
   if (role === 'family'){
     body = `<p class="small muted" style="text-align:center">Your child's report is ready, with activities, materials and ideas for the areas that need support.</p>
-      <div class="stack" style="margin:14px 0"><button class="btn primary block" id="see">See the report</button></div>
+      <div class="stack" style="margin:14px 0"><button class="btn primary block" id="dl">${svg('print', 18)} Download the report (PDF)</button><button class="btn soft block" id="nxt">See the next step</button><button class="btn ghost block" id="see">See the report on screen</button></div>
       <div class="card pink" style="margin:0"><h3>Questions? Talk to the specialist</h3>
         <p class="small" style="margin-bottom:10px">Dr Suellen Balado offers <b>pedagogical follow-up</b> for families: she reviews your child's results with you and guides the next steps at home.</p>
         <a class="btn primary block" target="_blank" rel="noopener" href="${wa('Hello Dr Suellen Balado! I have just completed my child\'s DDP screening and I would like pedagogical follow-up.')}">Talk to Dr Suellen Balado</a></div>`;
@@ -718,13 +720,14 @@ function doneSheet(key, printFn){
         <a class="btn sm soft" target="_blank" rel="noopener" href="${wa('Hello Dr Suellen Balado! I have just completed a DDP class assessment and I would like pedagogical mentoring.')}">Talk to her</a></div>`;
   } else {
     body = `<p class="small muted" style="text-align:center">The individual report is ready, with the intervention recommendation (activities, materials and environment check) for each area that needs support.</p>
-      <div class="stack" style="margin:14px 0 0"><button class="btn primary block" id="dl">${svg('print', 18)} Download the report (PDF)</button><button class="btn ghost block" id="see">See the report on screen</button></div>
+      <div class="stack" style="margin:14px 0 0"><button class="btn primary block" id="dl">${svg('print', 18)} Download the report (PDF)</button>${role === 'therapist' ? '<button class="btn soft block" id="nxt">See the next session</button>' : ''}<button class="btn ghost block" id="see">See the report on screen</button></div>
       ${role === 'teacher' ? `<div class="row" style="gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:12px;margin-top:14px"><span class="small" style="flex:1"><b>Pedagogical mentoring</b> with Dr Suellen Balado.</span><a class="btn sm soft" target="_blank" rel="noopener" href="${wa('Hello Dr Suellen Balado! I would like pedagogical mentoring.')}">Talk to her</a></div>` : ''}`;
   }
   setTimeout(() => sheet(`<div style="text-align:center;font-size:42px;margin:4px 0">🎉</div>
     <h2 style="text-align:center">${isClass ? 'Class assessment complete' : 'Screening complete'}</h2>${body}`, (el, close) => {
       el.querySelector('#dl')?.addEventListener('click', () => { close(); printFn(); });
       el.querySelector('#see').onclick = close;
+      el.querySelector('#nxt')?.addEventListener('click', () => { close(); try { sessionStorage.setItem('ddp.gonext', key.slice(2)); } catch(e) {} location.hash = '#/child/' + key.slice(2); });
     }), 450);
 }
 function viewChildReport(id, tsStr){
@@ -736,7 +739,7 @@ function viewChildReport(id, tsStr){
   const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((x, y) => vals[x.id] - vals[y.id]);
   const diff = AREAS.filter(a => vals[a.id] != null && vals[a.id] > GOAL);
   const mk = markers(c);
-  topbar({ back:'#/child/' + c.id, title: rec ? 'Report · ' + fmtDate(rec.date) : 'Report', sub: c.name, actions: S.role !== 'family' ? `<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` : '' });
+  topbar({ back:'#/child/' + c.id, title: rec ? 'Report · ' + fmtDate(rec.date) : 'Report', sub: c.name, actions: `<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` });
   render(`
     ${rec ? `<div class="banner info"><div>🗂️</div><div>Saved report from the screening of <b>${fmtDate(rec.date)}</b>. <a href="#/child/${c.id}/report">See the latest report</a></div></div>` : ''}
     <div class="card">
@@ -762,7 +765,7 @@ function viewChildReport(id, tsStr){
       <div style="margin-top:10px">${sc ? a.strands.map((s, i) => `<div class="strandrow"><div style="flex:1">${esc(s)}</div><div class="pips">${[1,2,3,4].map(l => `<b class="${sc[i] >= l ? 'on' : ''}"></b>`).join('')}</div><span class="chip ${status(sc[i]).k}" style="min-width:86px;justify-content:center">${LV[sc[i]-1]}</span></div>`).join('') : '<p class="small muted">Not assessed yet.</p>'}
 </div></details>`; }).join('')}
 
-    ${S.role !== 'family' ? `<button class="btn primary block" id="pdf2">${svg('print', 18)} Full PDF report</button>` : `<div class="banner info"><div>📄</div><div>The full PDF report with strand-by-strand charts is part of the professional plans.</div></div>`}
+    <button class="btn primary block" id="pdf2">${svg('print', 18)} Full PDF report</button>
     <p class="tiny muted" style="margin-top:14px">This is a developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.</p>
   `, { tab:'#/children' });
   const go = () => printChild(c, ts ?? undefined);
@@ -1600,7 +1603,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.144418';
+const APP_VERSION = '20261129.144740';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

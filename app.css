@@ -251,3 +251,4 @@ div.lvls .l:last-child{border-bottom:0}
 .acc[open]>summary .chev{transform:rotate(90deg)}
 summary.item{list-style:none}
 summary.item::-webkit-details-marker{display:none}
+#nextstep{scroll-margin-top:76px}

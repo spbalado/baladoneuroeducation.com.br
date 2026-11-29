@@ -1331,7 +1331,7 @@ async function checkAdmin(){ try { const r = await sbFetch('/rest/v1/rpc/is_admi
 async function cloudSignIn(email, password, create){
   const d = create ? await sbFetch('/auth/v1/signup', { method:'POST', auth:false, body:{ email, password } })
                    : await sbFetch('/auth/v1/token?grant_type=password', { method:'POST', auth:false, body:{ email, password } });
-  if (!d.access_token) throw new Error('Account created. Please confirm your e-mail, then sign in.');
+  if (!d.access_token) throw new Error('Your account was created but needs to be activated. Please message Dr Suellen Balado on WhatsApp so she can activate it, then log in.');
   setAuth(sessionFrom(d)); await checkAdmin();
   S.owner = AUTH.user.id; save({ fromSync:true });
   await cloudSync(true);
@@ -1438,7 +1438,7 @@ function authSheet(create){
       const btn = el.querySelector('#ago'); btn.disabled = true; btn.textContent = 'Please wait…'; err.textContent = '';
       try { await cloudSignIn(email, pw, create); close(); toast(create ? 'Account created · data saved online' : 'Signed in · data synced'); route(); }
       catch(e) { btn.disabled = false; btn.textContent = create ? 'Create account' : 'Sign in';
-        err.textContent = /invalid login/i.test(e.message) ? 'Wrong e-mail or password.' : /already registered/i.test(e.message) ? 'This e-mail already has an account. Sign in instead.' : /fetch|network/i.test(e.message) ? 'No connection. Check your internet and try again.' : e.message; }
+        err.textContent = /not confirmed/i.test(e.message) ? 'This account is not confirmed yet. Please message Dr Suellen Balado on WhatsApp so she can activate it.' : /invalid login/i.test(e.message) ? 'Wrong e-mail or password.' : /already registered/i.test(e.message) ? 'This e-mail already has an account. Sign in instead.' : /fetch|network/i.test(e.message) ? 'No connection. Check your internet and try again.' : e.message; }
     };
   });
 }
@@ -1623,7 +1623,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.145402';
+const APP_VERSION = '20261129.145507';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

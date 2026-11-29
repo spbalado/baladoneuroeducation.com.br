@@ -396,7 +396,8 @@ function contactBtn(msg){
 function footerHTML(){
   return `<div class="footer"><img src="assets/logo-full.png" alt="Balado — Desenvolvimento Infantil Bilíngue">
   <div>© ${new Date().getFullYear()} Balado Neuro Education · baladoneuroeducation.com.br</div>
-  <div style="margin-top:4px">${FULL_NAME}</div></div>`;
+  <div style="margin-top:4px">${FULL_NAME}</div>
+  <a href="#/admin" style="display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px">🔒 Admin area</a></div>`;
 }
 
 /* --- Start / role --- */
@@ -950,6 +951,7 @@ function viewSettings(){
       <b>${FULL_NAME}</b><br>Rubric sets (Emerging · Developing · Proficient · Advanced): ${D.sets.map(s => s.name + ' ' + s.markers.join('/') + 'm').join(' · ')}.<br>Levels: Emerging (1) · Developing (2) · Proficient (3) · Advanced (4). Goal: Proficient.<br><br>
       This is a developmental screening, not a clinical diagnosis. It supports, and does not replace, professional judgement.
     </div>
+    <div style="text-align:center;margin:6px 0 10px"><a href="#/admin" style="font-size:12px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px">🔒 Admin area</a></div>
   `, { tab:'#/settings' });
   bindFollowUp();
   let role = S.role;
@@ -1286,7 +1288,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.133619';
+const APP_VERSION = '20261129.133720';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

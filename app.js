@@ -24,7 +24,7 @@ const KEY = 'ddp.v1';
 let S = load();
 function load(){
   try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.children) return x; } catch(e) {}
-  return { role: null, name: '', children: [], classes: [], created: todayISO(), markersVersion: 2 };
+  return { role: null, name: '', children: [], classes: [], created: todayISO() };
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast('Could not save on this device'); } }
 const child = id => S.children.find(c => c.id === id);
@@ -859,11 +859,12 @@ function printClass(k){
   </section>`);
 }
 
-/* ---------- Boot ---------- */
-document.addEventListener('DOMContentLoaded', () => {
-  // One-time update to the new age markers (Nov 2026): every child moves to the set for their age;
-  // each class takes the set most of its students now belong to.
-  if ((S.markersVersion || 1) < 2){
+/* ---------- Updates ----------
+   APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
+   (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
+const APP_VERSION = '20261129.121802';
+const MIGRATIONS = [
+  { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;
     S.children.forEach(c => { if (!c.classId || !klass(c.classId)){ const s = suggestSet(ageMonths(c.dob)); if (c.set !== s){ c.set = s; moved++; } } });
     S.classes.forEach(k => {
@@ -873,9 +874,39 @@ document.addEventListener('DOMContentLoaded', () => {
       if (best && best !== k.set) k.set = best;
       kids.forEach(c => { if (c.set !== k.set){ c.set = k.set; moved++; } });
     });
-    S.markersVersion = 2; save();
-    if (moved) setTimeout(() => toast(`${moved} child${moved===1?'':'ren'} moved to the set for their age`), 1300);
-  }
+    return moved ? `${moved} child${moved===1?'':'ren'} moved to the set for their age` : '';
+  } }
+];
+const DATA_VERSION = MIGRATIONS.length ? MIGRATIONS[MIGRATIONS.length - 1].v : 1;
+function runMigrations(){
+  let v = S.dataVersion || S.markersVersion || 1; const msgs = [];
+  MIGRATIONS.filter(m => m.v > v).forEach(m => { try { const msg = m.run(); if (msg) msgs.push(msg); } catch(e){ console.error('Migration', m.v, e); } v = m.v; });
+  if (v !== S.dataVersion){ S.dataVersion = v; delete S.markersVersion; save(); }
+  if (msgs.length) setTimeout(() => toast(msgs.join(' · ')), 1300);
+}
+let lastCheck = 0;
+function checkForUpdate(){
+  if (Date.now() - lastCheck < 30000 || !navigator.onLine) return; lastCheck = Date.now();
+  fetch('version.json?t=' + Date.now(), { cache:'no-store' }).then(r => r.ok ? r.json() : null).then(x => {
+    if (!x || !x.version || x.version === APP_VERSION) return;
+    let tried = ''; try { tried = sessionStorage.getItem('ddp.reloadedFor') || ''; } catch(e) {}
+    if (tried === x.version) return;                       // reload once per new version
+    if (document.body.classList.contains('qmode')) return;  // wait until the questionnaire is finished
+    try { sessionStorage.setItem('ddp.reloadedFor', x.version); } catch(e) {}
+    const go = () => location.reload();
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(r => r ? r.update().then(go, go) : go()).catch(go); else go();
+  }).catch(() => {});
+}
+function watchForUpdates(){
+  checkForUpdate();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+  window.addEventListener('hashchange', checkForUpdate);
+}
+
+/* ---------- Boot ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  runMigrations();
+  watchForUpdates();
   // Family plan: set always follows age
   if (S.role === 'family') { let ch = false; S.children.forEach(c => { const s = suggestSet(ageMonths(c.dob)); if (c.set !== s) { c.set = s; ch = true; } }); if (ch) save(); }
   route();

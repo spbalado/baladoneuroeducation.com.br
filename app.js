@@ -805,6 +805,14 @@ function doPrint(html){
   const imgs = [...$('#print').querySelectorAll('img')];
   Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => setTimeout(() => window.print(), 120));
 }
+function prAgeNote(c){
+  const k = c.classId && klass(c.classId) ? klass(c.classId) : { set: c.set };
+  const f = ageFit(c, k); if (!f) return '';
+  const m = ageMonths(c.dob), fit = SET[suggestSet(m)].name, col = FIT_COL[f], grp = k.name ? `the class ${esc(k.name)} (${SET[k.set].name} set)` : `the ${SET[k.set].name} set`;
+  return `<div class="pr-avoid" style="display:flex;gap:8px;align-items:flex-start;border:1.5px solid ${col};border-radius:8px;padding:8px 10px;font-size:9pt;margin:-4px 0 12px">
+    <span style="flex:0 0 11px;height:11px;border-radius:50%;background:${col};margin-top:3px"></span>
+    <div><b style="color:${col}">Age note: ${f < 0 ? 'younger' : 'older'} than the group.</b> At ${m} months, ${esc(c.name.split(' ')[0])} is ${f < 0 ? 'below' : 'above'} the age range of ${grp}, ${SET[k.set].range}; the age fits the <b>${fit}</b> set. Results were rated with the ${SET[k.set].name} rubrics; the expected level for age (${LV[expectedScore(k.set, m)-1]}) takes this into account.</div></div>`;
+}
 function printChild(c){
   const p = profile(c), m = ageMonths(c.dob), exp = expectedScore(c.set, m);
   const vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
@@ -817,6 +825,7 @@ function printChild(c){
     <div style="font-size:9pt;color:var(--mute);margin-bottom:12px">${FULL_NAME}</div>
     <table class="pr-table" style="margin-bottom:12px"><tr><th>Date of birth</th><th>Age</th><th>Rubric set</th><th>Expected for age</th><th>Last update</th></tr>
       <tr><td>${fmtDate(c.dob)}</td><td>${ageLabel(m)}</td><td>${SET[c.set].name}</td><td>${LV[exp-1]} (${exp})</td><td>${fmtDate(lastDate(c))}</td></tr></table>
+    ${prAgeNote(c)}
     <div style="display:flex;gap:16px;align-items:center"><div style="flex:0 0 58%">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
       <div style="flex:1;font-size:9pt">${AREAS.map(a => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${a.short}</span><b style="color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b></div>`).join('')}
       <div style="margin-top:8px;color:var(--mute);font-size:8pt">Solid: child (average per area). Dashed: goal, Proficient (3).</div></div></div>
@@ -853,8 +862,9 @@ function printClass(k){
   <section class="pr-page">${prHead('Students and flags', esc(k.name))}
     <table class="pr-table"><tr><th>Student</th><th>Age</th>${AREAS.map(a => `<th>${a.short}</th>`).join('')}<th>Markers</th></tr>
     ${cp.kids.sort((a, b) => a.name.localeCompare(b.name)).map(c => { const p = profile(c), mk = markers(c);
-      return `<tr><td>${esc(c.name)}</td><td>${ageMonths(c.dob)}m</td>${AREAS.map(a => { const v = p.scores[a.id] ? avg(p.scores[a.id]) : null; return `<td style="color:${barColor(v)};font-weight:700">${r1(v)}</td>`; }).join('')}<td>${mk.filter(x => x.type==='below').length ? '⚠️' + mk.filter(x => x.type==='below').length + ' ' : ''}${mk.filter(x => x.type==='above').length ? '⭐' + mk.filter(x => x.type==='above').length : ''}</td></tr>`; }).join('')}</table>
+      const f = ageFit(c, k); return `<tr><td>${f ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[f]};margin-right:4px"></span>` : ''}${esc(c.name)}</td><td style="white-space:nowrap">${ageMonths(c.dob)}m${f ? `<div style="color:${FIT_COL[f]};font-weight:600;font-size:7.5pt">${f < 0 ? 'younger' : 'older'}: ${SET[suggestSet(ageMonths(c.dob))].name}</div>` : ''}</td>${AREAS.map(a => { const v = p.scores[a.id] ? avg(p.scores[a.id]) : null; return `<td style="color:${barColor(v)};font-weight:700">${r1(v)}</td>`; }).join('')}<td>${mk.filter(x => x.type==='below').length ? '⚠️' + mk.filter(x => x.type==='below').length + ' ' : ''}${mk.filter(x => x.type==='above').length ? '⭐' + mk.filter(x => x.type==='above').length : ''}</td></tr>`; }).join('')}</table>
     <div style="font-size:8pt;color:var(--mute);margin-top:6px">Red: below the goal (intervention) · Green: on target · Amber: above the goal (differentiation). ⚠️ below the class but adequate for age · ⭐ above the class but adequate for age (number of strands).</div>
+    ${cp.kids.some(c => ageFit(c, k)) ? `<div style="font-size:8pt;margin-top:6px"><b>Age vs. the ${SET[k.set].name} set (${SET[k.set].range}):</b> <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[-1]}"></span> younger than the group (${cp.kids.filter(c => ageFit(c, k) < 0).length}) · <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[1]}"></span> older than the group (${cp.kids.filter(c => ageFit(c, k) > 0).length}). The set named is the one that fits the child's age.</div>` : ''}
     ${prFoot()}
   </section>`);
 }
@@ -862,7 +872,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.121802';
+const APP_VERSION = '20261129.121958';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

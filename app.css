@@ -247,3 +247,7 @@ div.lvls .l:last-child{border-bottom:0}
 
 .fitdot{position:absolute;right:-3px;top:-3px;width:14px;height:14px;border-radius:50%;border:2.5px solid var(--paper)}
 .fitdot.static{position:static;flex:0 0 14px;border:1.5px solid transparent}
+
+.acc[open]>summary .chev{transform:rotate(90deg)}
+summary.item{list-style:none}
+summary.item::-webkit-details-marker{display:none}

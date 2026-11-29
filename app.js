@@ -984,7 +984,13 @@ function viewAdmin(){
         <div class="row between"><div style="min-width:0"><div class="row" style="gap:6px"><b>${esc(G.s.parent)}</b><span class="chip ${role==='family'?'pink':'set'}">${rl} · ${sv}</span></div><div class="tiny muted">${esc([G.s.org, G.s.contact || 'no contact given'].filter(Boolean).join(' · '))}</div></div>
         ${/^\+?[\d\s()-]{8,}$/.test(G.s.contact || '') ? `<a class="btn sm soft" target="_blank" rel="noopener" href="https://wa.me/${(G.s.contact||'').replace(/\D/g,'')}">WhatsApp</a>` : /@/.test(G.s.contact || '') ? `<a class="btn sm soft" href="mailto:${esc(G.s.contact)}">E-mail</a>` : ''}</div>
         <div class="list" style="margin:10px 0 0;box-shadow:none;border:1px solid var(--line)">
-          ${G.classes.map(x => { const kids = sh.filter(y => y.child.classId === x.cls.id); return `<a class="item" href="#/admin/class/${x.cls.id}"><div class="avatar">${svg('class',22)}</div><div class="grow"><b>${esc(x.cls.name)}</b><div class="tiny muted">${SET[x.cls.set].name} · ${kids.length} students · received ${fmtDate(x.receivedAt)}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}
+          ${G.classes.map(x => { const kids = sh.filter(y => y.child.classId === x.cls.id).map(y => y.child).sort((p, q) => p.name.localeCompare(q.name));
+            return `<details class="acc" style="border-bottom:1px solid var(--line)"><summary class="item" style="border-bottom:0"><div class="avatar">${svg('class',22)}</div><div class="grow"><b>${esc(x.cls.name)}</b><div class="tiny muted">${SET[x.cls.set].name} · ${kids.length} students · received ${fmtDate(x.receivedAt)}</div></div><span class="chev">${svg('chevron',18)}</span></summary>
+              <div style="padding:0 12px 10px 66px">
+                <a class="btn sm soft" href="#/admin/class/${x.cls.id}" style="margin:2px 0 8px">Open class profile</a>
+                ${kids.map(c => { const p = profile(c), red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).length;
+                  return `<a href="#/admin/child/${c.id}" class="row" style="padding:8px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit;gap:8px"><span title="${ageFit(c, x.cls) ? (ageFit(c, x.cls) < 0 ? 'Younger' : 'Older') + ' than the group' : ''}" style="flex:0 0 10px;height:10px;border-radius:50%;background:${ageFit(c, x.cls) ? FIT_COL[ageFit(c, x.cls)] : 'transparent'}"></span><span class="small" style="flex:1"><b>${esc(c.name)}</b> <span class="tiny muted">${ageMonths(c.dob)}m</span></span>${assessedCount(p) ? (red ? `<span class="chip red">${red} area${red>1?'s':''}</span>` : '<span class="chip green">On target</span>') : '<span class="chip grey">–</span>'}</a>`; }).join('')}
+              </div></details>`; }).join('')}
           ${G.kids.map(x => { const c = x.child, p = profile(c), red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).length;
           return `<a class="item" href="#/admin/child/${c.id}"><div class="avatar p">${initials(c.name)}</div><div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)} months · ${SET[c.set].name} · received ${fmtDate(x.receivedAt)}</div></div>${assessedCount(p) ? (red ? `<span class="chip red">${red} area${red>1?'s':''}</span>` : '<span class="chip green">On target</span>') : '<span class="chip grey">No data</span>'}<span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}
         </div></div>`; }).join('') : `<div class="card empty"><div class="big">📬</div><p class="muted">Nothing shared yet.</p></div>`;
@@ -1147,7 +1153,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.124109';
+const APP_VERSION = '20261129.125050';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

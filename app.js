@@ -381,12 +381,14 @@ function servicesHTML(){
 function plansHTML(){
   return `<div class="section-head"><h2>Plans</h2><span class="tiny muted">Monthly</span></div>
   <div class="hscroll">
-    <div class="plan"><h3>Trial</h3><div class="price">Free</div><ul><li>10 days</li><li>Up to 5 children</li><li>Full screening & PDF report</li></ul><a class="btn primary sm" href="#/start">Try it now</a></div>
-    <div class="plan"><h3>Basic</h3><div class="price">R$ 97<span class="small muted">/mo</span></div><ul><li>Individual professional</li><li>Up to 100 children</li><li>Unlimited classes & PDF reports</li></ul>${contactBtn('I want the Basic plan')}</div>
-    <div class="plan hl"><h3>Pro</h3><div class="price">R$ 397<span class="small muted">/mo</span></div><ul><li>Schools & clinics</li><li>Up to 1,000 children</li><li>Multiple users, a tutor per child</li><li>Your partner logo on reports</li></ul>${contactBtn('I want the Pro plan')}</div>
-    <div class="plan"><h3>Family</h3><div class="price">Free</div><ul><li>Up to 3 children</li><li>On-screen summary</li><li>Notice when a new set is due</li></ul><a class="btn primary sm" href="#/start">Start</a></div>
+    <div class="plan"><h3>Trial</h3><div class="price">Free</div><ul><li>10 days</li><li>Up to 5 children</li><li>Full screening & PDF report</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
+    <div class="plan"><h3>Basic</h3><div class="price">R$ 97<span class="small muted">/mo</span></div><ul><li>Individual professional</li><li>Up to 100 children</li><li>Unlimited classes & PDF reports</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
+    <div class="plan hl"><h3>Pro</h3><div class="price">R$ 397<span class="small muted">/mo</span></div><ul><li>Schools & clinics</li><li>Up to 1,000 children</li><li>Multiple users, a tutor per child</li><li>Your partner logo on reports</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
+    <div class="plan"><h3>Family</h3><div class="price">Free</div><ul><li>Up to 3 children</li><li>On-screen summary</li><li>Notice when a new set is due</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
   </div>
-  <p class="tiny muted">Need more room? Plus add-on: +100 children for R$ 67/month on Basic and Pro.</p>`;
+  <p class="tiny muted">Need more room? Plus add-on: +100 children for R$ 67/month on Basic and Pro.</p>
+  <div class="banner pink" style="margin-top:10px"><div>🌱</div><div><b>Testing phase:</b> every plan is free to try while we fine-tune the app. Your feedback helps us improve it.
+    ${CONFIG.whatsapp ? `<div style="margin-top:8px"><a class="btn sm primary" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Feedback about DDP Screening: ')}">Send feedback</a></div>` : ''}</div></div>`;
 }
 function contactBtn(msg){
   if (CONFIG.whatsapp) return `<a class="btn primary sm" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}">Talk to us</a>`;
@@ -951,6 +953,7 @@ function viewSettings(){
       <b>${FULL_NAME}</b><br>Rubric sets (Emerging · Developing · Proficient · Advanced): ${D.sets.map(s => s.name + ' ' + s.markers.join('/') + 'm').join(' · ')}.<br>Levels: Emerging (1) · Developing (2) · Proficient (3) · Advanced (4). Goal: Proficient.<br><br>
       This is a developmental screening, not a clinical diagnosis. It supports, and does not replace, professional judgement.
     </div>
+    ${CONFIG.whatsapp ? `<a class="btn soft block" style="margin-bottom:14px" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Feedback about DDP Screening: ')}">💬 Send feedback about the app</a>` : ''}
     <div style="text-align:center;margin:6px 0 10px"><a href="#/admin" style="font-size:12px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px">🔒 Admin area</a></div>
   `, { tab:'#/settings' });
   bindFollowUp();
@@ -1288,7 +1291,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.133720';
+const APP_VERSION = '20261129.134547';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

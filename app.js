@@ -656,7 +656,8 @@ function viewClassAssess(id){
     const { a, s, i } = flat[idx];
     topbar({ back:'#/class/' + k.id, title:`Class assessment`, sub:`${k.name} · ${SET[k.set].name}` });
     render(`
-      <div class="qhead"><div class="row between small" style="margin-bottom:6px"><b>${a.short}</b><span class="muted">Strand ${idx+1} of ${flat.length}</span></div><div class="progress"><i style="width:${(idx+1)/flat.length*100}%"></i></div></div>
+      <div class="qhead"><div class="row between small" style="margin-bottom:6px"><b>${a.short}</b><span class="muted">Strand ${idx+1} of ${flat.length}</span></div><div class="progress"><i style="width:${(idx+1)/flat.length*100}%"></i></div>
+        <button class="btn soft sm block" id="fill" style="margin-top:10px">Set all empty to…</button></div>
       <div class="card">
         <div class="eyebrow">${a.name}</div><h2 style="font-size:20px">${esc(s)}</h2>
         ${a.id === 'language' ? `<div class="legend" style="margin-bottom:10px"><b>L1</b> = child's native/home language. <b>L2</b> = the language the child is currently learning.</div>` : ''}
@@ -665,7 +666,6 @@ function viewClassAssess(id){
       </div>
       <div class="card" style="padding:6px 12px"><table class="ctable">${kids.map(c => { const v = draft[c.id][a.id][i];
         return `<tr><td>${esc(c.name)}<div class="tiny muted">${ageMonths(c.dob)}m${fitText(c, k)}</div></td><td style="width:150px"><select data-c="${c.id}" class="${v?'set'+v:''}"><option value="0">—</option>${LV.map((l, j) => `<option value="${j+1}" ${v===j+1?'selected':''}>${j+1} · ${l}</option>`).join('')}</select></td></tr>`; }).join('')}</table></div>
-      <button class="btn soft sm" id="fill">Set all empty to…</button>
       <div class="bottombar"><button class="btn ghost" id="prev">${idx ? 'Back' : 'Cancel'}</button><button class="btn primary" id="next">${idx === flat.length - 1 ? 'Save' : 'Next strand'}</button></div>
     `, { q:true });
     $('#view').onchange = e => { const sel = e.target.closest('select[data-c]'); if (!sel) return; draft[sel.dataset.c][a.id][i] = +sel.value; sel.className = +sel.value ? 'set' + sel.value : ''; };
@@ -872,7 +872,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.122135';
+const APP_VERSION = '20261129.122319';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

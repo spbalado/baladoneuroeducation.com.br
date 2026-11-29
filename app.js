@@ -1,0 +1,828 @@
+/* DDP Screening — Development Driven Planning by Dra Suellen Balado
+   Mobile web app. All records are stored on this device (localStorage). */
+(function(){
+'use strict';
+
+/* ---------- Settings you can edit ---------- */
+const CONFIG = {
+  whatsapp: '',            // e.g. '5521999999999' (country + area code + number, digits only)
+  email: '',               // e.g. 'contact@baladoneuroeducation.com.br'
+  instagram: ''            // e.g. 'baladoneuroeducation'
+};
+
+const D = window.DDP, AREAS = D.areas, LV = D.levels;
+const SET = Object.fromEntries(D.sets.map(s => [s.id, s]));
+const FULL_NAME = 'Development Driven Planning — Diagnosis Screening by Dra Suellen Balado';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const fmtDate = iso => { if (!iso) return ''; const d = new Date(iso + (iso.length === 10 ? 'T12:00:00' : '')); return d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}); };
+
+/* ---------- Storage ---------- */
+const KEY = 'ddp.v1';
+let S = load();
+function load(){
+  try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.children) return x; } catch(e) {}
+  return { role: null, name: '', children: [], classes: [], created: todayISO() };
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast('Could not save on this device'); } }
+const child = id => S.children.find(c => c.id === id);
+const klass = id => S.classes.find(c => c.id === id);
+
+/* ---------- Age & set logic ---------- */
+function ageMonths(dob, at){
+  const b = new Date(dob + 'T12:00:00'), a = at ? new Date(at + 'T12:00:00') : new Date();
+  let m = (a.getFullYear() - b.getFullYear()) * 12 + (a.getMonth() - b.getMonth());
+  if (a.getDate() < b.getDate()) m--;
+  return Math.max(0, m);
+}
+const ageLabel = m => `${m} months` + (m >= 12 ? ` (${Math.floor(m/12)}y ${m%12}m)` : '');
+// Overlaps round up: 37–42m → PreK, 49–54m → Kinder
+function suggestSet(m){ return m <= 36 ? 'nursery' : m <= 48 ? 'prek' : 'kinder'; }
+function expectedScore(set, m){
+  const t = { nursery:[24,30,36], prek:[42,48,54], kinder:[54,61,67] }[set];
+  return m <= t[0] ? 1 : m <= t[1] ? 2 : m <= t[2] ? 3 : 4;
+}
+const GOAL = 3;
+function status(v){
+  if (v == null || isNaN(v)) return { k:'grey', t:'Not assessed' };
+  if (v < GOAL) return { k:'red', t:'Needs intervention' };
+  if (v > GOAL) return { k:'amber', t:'Needs differentiation' };
+  return { k:'green', t:'On target' };
+}
+const avg = a => { const v = a.filter(x => x); return v.length ? v.reduce((s,x) => s+x, 0) / v.length : null; };
+const r1 = v => v == null ? '–' : (Math.round(v*10)/10).toFixed(1);
+function mode(vals){
+  const v = vals.filter(Boolean); if (!v.length) return null;
+  const c = {}; v.forEach(x => c[x] = (c[x]||0) + 1);
+  const max = Math.max(...Object.values(c));
+  return Math.min(...Object.keys(c).filter(k => c[k] === max).map(Number)); // tie → lower level
+}
+
+/* Profile = most recent score for each area (records can cover one area or all six) */
+function profile(c){
+  const p = {}, when = {};
+  (c.records || []).slice().sort((a,b) => a.date.localeCompare(b.date) || a.ts - b.ts).forEach(r => {
+    Object.keys(r.scores).forEach(a => { if (r.scores[a].some(Boolean)) { p[a] = r.scores[a]; when[a] = r.date; } });
+  });
+  return { scores: p, when };
+}
+const areaAvg = (p, a) => p.scores[a] ? avg(p.scores[a]) : null;
+const assessedCount = p => AREAS.filter(a => p.scores[a.id]).length;
+function lastDate(c){ const r = (c.records||[]).map(r => r.date).sort(); return r[r.length-1]; }
+
+/* Class representative level per strand = mode (majority) */
+function classProfile(k){
+  const kids = S.children.filter(c => c.classId === k.id);
+  const out = {};
+  AREAS.forEach(a => {
+    const arr = a.strands.map((_, i) => mode(kids.map(c => (profile(c).scores[a.id]||[])[i])));
+    if (arr.some(Boolean)) out[a.id] = arr;
+  });
+  return { scores: out, n: kids.length, kids };
+}
+/* Markers comparing a child to the class and to the age expectation */
+function markers(c){
+  if (!c.classId) return [];
+  const k = klass(c.classId); if (!k) return [];
+  const cp = classProfile(k), p = profile(c), exp = expectedScore(c.set, ageMonths(c.dob)), out = [];
+  AREAS.forEach(a => (p.scores[a.id]||[]).forEach((v, i) => {
+    const m = (cp.scores[a.id]||[])[i]; if (!v || !m) return;
+    if (v < m && v >= exp) out.push({ type:'below', area:a, strand:a.strands[i] });
+    if (v > m && v <= exp) out.push({ type:'above', area:a, strand:a.strands[i] });
+  }));
+  return out;
+}
+
+/* Session planning: sessions 1–6 assess one area each; then focus on the weakest area */
+function sessionPlan(c){
+  const p = profile(c);
+  const missing = AREAS.filter(a => !p.scores[a.id]);
+  if (missing.length) return { type:'assessment', area: missing[0], n: (c.sessions||[]).length + 1 };
+  let area;
+  if (c.focusArea) area = AREAS.find(a => a.id === c.focusArea);
+  if (!area){
+    const lastWorked = {}; (c.sessions||[]).forEach(s => lastWorked[s.area] = s.date);
+    area = AREAS.slice().sort((x, y) => (areaAvg(p, x.id) - areaAvg(p, y.id)) || ((lastWorked[x.id]||'').localeCompare(lastWorked[y.id]||'')))[0];
+  }
+  const sc = p.scores[area.id];
+  const focus = area.strands.map((s, i) => ({ s, i, v: sc[i] })).sort((a, b) => a.v - b.v).slice(0, 2);
+  return { type:'intervention', area, focus, n: (c.sessions||[]).length + 1 };
+}
+
+/* ---------- Icons ---------- */
+const IC = {
+  brain:'<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h0V4Z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3V4Z"/><path d="M9 9h1.5M13.5 13H15M9 15h1.5"/>',
+  hand:'<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.5-4.5a1.5 1.5 0 0 1 2.6-1.5L7 15"/>',
+  chat:'<path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3.5-3H12"/>',
+  heart:'<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 3c0 5.4-7.5 10-7.5 10Z"/>',
+  target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6"/>',
+  book:'<path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5Z"/><path d="M12 6v13.5"/>',
+  home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+  kids:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',
+  class:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h6M7 12h4"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.2 8.3l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.7 4.4V4a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  chevron:'<path d="M9 5l7 7-7 7"/>',
+  print:'<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/>',
+  teacher:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  therapist:'<circle cx="12" cy="7" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0"/><path d="M12 13v4M10 15h4"/>',
+  family:'<circle cx="8" cy="7" r="2.8"/><circle cx="16" cy="7" r="2.8"/><circle cx="12" cy="13" r="2.2"/><path d="M3 20a5 5 0 0 1 9-3 5 5 0 0 1 9 3"/>'
+};
+const svg = (n, s = 22, extra = '') => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${IC[n]||''}</svg>`;
+const areaIcon = a => `<div class="area-ico">${svg(a.icon)}</div>`;
+
+/* ---------- Radar chart ---------- */
+function radar(series, opts = {}){
+  const W = 340, H = 300, cx = W/2, cy = 150, R = 104, n = 6;
+  const pt = (i, r) => [cx + r * Math.sin(2*Math.PI*i/n), cy - r * Math.cos(2*Math.PI*i/n)];
+  let g = '';
+  [1,2,3,4].forEach(l => {
+    g += `<polygon points="${AREAS.map((_, i) => pt(i, R*l/4).join(',')).join(' ')}" fill="${l===3?'rgba(246,199,207,.18)':'none'}" stroke="#E3DBCF" stroke-width="1"/>`;
+  });
+  AREAS.forEach((a, i) => {
+    const [x, y] = pt(i, R); g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#E3DBCF"/>`;
+    const [lx, ly] = pt(i, R + 22); const anc = Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end';
+    g += `<text x="${lx}" y="${ly + 4}" text-anchor="${anc}" font-size="11" font-weight="600" fill="#24384B" font-family="Montserrat,sans-serif">${a.short}</text>`;
+  });
+  [1,2,3,4].forEach(l => g += `<text x="${cx + 3}" y="${cy - R*l/4 + 3}" font-size="8" fill="#9AA6B2" font-family="Montserrat">${l}</text>`);
+  series.forEach(s => {
+    const pts = AREAS.map((a, i) => pt(i, R * Math.max(0, (s.values[a.id] || 0)) / 4));
+    if (s.dashed) g += `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${s.color}" stroke-width="2" stroke-dasharray="5 4"/>`;
+    else {
+      g += `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="${s.color}" fill-opacity=".18" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round"/>`;
+      AREAS.forEach((a, i) => { const v = s.values[a.id]; if (!v) return; const st = status(v).k; const col = {red:'#C8445F', amber:'#E0A33A', green:'#2F7D5B'}[st];
+        g += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="5" fill="${col}" stroke="#fff" stroke-width="2"/>`; });
+    }
+  });
+  return `<svg viewBox="-36 0 ${W+72} ${H}" width="100%" role="img" aria-label="Radar chart of the six development areas">${g}</svg>`;
+}
+const barColor = v => ({red:'#C8445F', amber:'#E0A33A', green:'#2F7D5B', grey:'#C9C1B4'})[status(v).k];
+
+/* ---------- UI helpers ---------- */
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+function sheet(html, onMount){
+  const bg = document.createElement('div'); bg.className = 'sheet-bg';
+  bg.innerHTML = `<div class="sheet"><div class="grab"></div>${html}</div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
+  document.body.appendChild(bg); onMount && onMount(bg.firstChild, () => bg.remove());
+}
+function confirmSheet(title, text, okLabel, onOk){
+  sheet(`<h2>${esc(title)}</h2><p class="muted">${esc(text)}</p><div class="stack"><button class="btn primary block" data-ok>${esc(okLabel)}</button><button class="btn ghost block" data-cancel>Cancel</button></div>`,
+    (el, close) => { el.querySelector('[data-ok]').onclick = () => { close(); onOk(); }; el.querySelector('[data-cancel]').onclick = close; });
+}
+const initials = n => esc(n.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
+const setChip = s => `<span class="chip set">${SET[s].name}</span>`;
+const stChip = v => { const s = status(v); return `<span class="chip ${s.k}"><span class="dot ${s.k}"></span>${s.t}</span>`; };
+function topbar({ back, title, sub, actions = '' } = {}){
+  const left = back ? `<button class="iconbtn" data-back="${back}" aria-label="Back">${svg('back')}</button>` : `<img class="mark" src="assets/logo-mark.png" alt="Balado">`;
+  $('#topbar').innerHTML = `${left}<div class="title"><b>${esc(title || 'DDP Screening')}</b><small>${esc(sub || 'Balado Neuro Education')}</small></div>${actions}`;
+  $('#topbar').querySelector('[data-back]')?.addEventListener('click', e => location.hash = e.currentTarget.dataset.back);
+}
+function tabs(active){
+  const t = [['home','Home','#/'],['kids','Children','#/children']];
+  if (S.role === 'teacher') t.push(['class','Classes','#/classes']);
+  t.push(['user','About','#/about'],['gear','Settings','#/settings']);
+  $('#tabbar').innerHTML = t.map(([i, l, h]) => `<a href="${h}" class="${active === h ? 'on' : ''}">${svg(i, 24)}<span>${l}</span></a>`).join('');
+}
+function render(html, { tab, q = false } = {}){
+  document.body.classList.toggle('qmode', q);
+  $('#view').innerHTML = `<div class="view">${html}</div>`;
+  tabs(tab); window.scrollTo(0, 0);
+  $('#fab')?.remove();
+}
+function fab(onClick, label){
+  const b = document.createElement('button'); b.id = 'fab'; b.className = 'fab'; b.setAttribute('aria-label', label); b.innerHTML = svg('plus', 26);
+  b.onclick = onClick; document.body.appendChild(b);
+}
+
+/* ---------- Router ---------- */
+const routes = [
+  [/^#?\/?$/, viewHome],
+  [/^#\/start$/, viewStart],
+  [/^#\/children$/, viewChildren],
+  [/^#\/child\/(\w+)$/, viewChild],
+  [/^#\/child\/(\w+)\/assess(?:\/(\w+))?$/, viewAssess],
+  [/^#\/child\/(\w+)\/report$/, viewChildReport],
+  [/^#\/classes$/, viewClasses],
+  [/^#\/class\/(\w+)$/, viewClass],
+  [/^#\/class\/(\w+)\/assess$/, viewClassAssess],
+  [/^#\/class\/(\w+)\/report$/, viewClassReport],
+  [/^#\/about$/, viewAbout],
+  [/^#\/settings$/, viewSettings]
+];
+function route(){
+  const h = location.hash || '#/';
+  for (const [re, fn] of routes){ const m = h.match(re); if (m) { try { fn(...m.slice(1)); } catch(e){ console.error(e); location.hash = '#/'; } return; } }
+  location.hash = '#/';
+}
+window.addEventListener('hashchange', route);
+window.addEventListener('scroll', () => $('#topbar').classList.toggle('scrolled', scrollY > 4), { passive:true });
+function needRole(){ if (!S.role){ location.hash = '#/start'; return true; } return false; }
+
+/* ================= VIEWS ================= */
+
+function viewHome(){
+  topbar({ sub:'Balado Neuro Education' });
+  const started = S.role && S.children.length;
+  render(`
+  <div class="hero">
+    <span class="tag">Bilingual child development</span>
+    <img src="img/suellen-portrait.jpg" alt="Dra Suellen Balado" loading="eager">
+    <div class="over">
+      <h1>See where each child is. Plan what comes next.</h1>
+      <p class="muted">A developmental screening for children from 24 to 73 months, created by Dra Suellen Balado. Observe, get a clear profile across six areas, and plan each session from what the child truly needs.</p>
+      <div class="stack">
+        <a class="btn primary block" href="${started ? '#/children' : '#/start'}">${started ? 'Open my children' : 'Start screening'}</a>
+        <a class="btn ghost block" href="#/about">Meet Dra Suellen</a>
+      </div>
+    </div>
+  </div>
+  <div class="motto"><i>♥</i> Care · Connect · Develop <i>♥</i></div>
+
+  <div class="section-head"><h2>How it works</h2></div>
+  <div class="hscroll">
+    ${[['Register','Add a child or a whole class with name and date of birth. Age in months is calculated and kept up to date.'],
+       ['Choose the set','Nursery (24–41m), PreK (42–60m) or Kinder (61–72m). The app suggests the right set by age.'],
+       ['Observe','Answer 33 strands across six areas, one child at a time or the whole class in a quick table.'],
+       ['Plan','Get a radar profile, alerts by area, recommended activities, and a session plan that updates after every session.']]
+      .map(([t, d], i) => `<div class="card"><div class="step-n">${i+1}</div><h3>${t}</h3><p class="small muted">${d}</p></div>`).join('')}
+  </div>
+
+  <div class="section-head"><h2>Six areas, 33 strands</h2></div>
+  <div class="stack">
+    ${AREAS.map(a => `<div class="area-tile">${areaIcon(a)}<div><b>${a.name}</b><div class="tiny muted">${a.strands.length} strands · ${a.strands.map(s => s.replace(/\s*\(.*\)/, '')).slice(0,3).join(', ')}…</div></div></div>`).join('')}
+  </div>
+  <p class="tiny muted" style="margin-top:10px">Each strand is rated Emerging (1), Developing (2), Proficient (3) or Advanced (4). The goal is Proficient.</p>
+
+  <figure class="photo" style="margin-top:22px"><img src="img/suellen-classroom.jpg" alt="Dra Suellen teaching in a bilingual classroom" loading="lazy"><figcaption>Built from years of work in bilingual early-years classrooms.</figcaption></figure>
+
+  <div class="card navy">
+    <div class="eyebrow" style="color:var(--pink)">Who it's for</div>
+    ${[['teacher','Teachers','Assess the whole class at once and see where the group needs you most, with flags for children above or below the class level.'],
+       ['therapist','Therapists & psychopedagogues','Follow each child strand by strand, with a focus for every session and reassessment at the end of it.'],
+       ['family','Families','Track your child at home and receive simple activity ideas for everyday life.']]
+      .map(([i, t, d]) => `<div class="row" style="align-items:flex-start;margin:12px 0"><div class="area-ico" style="background:rgba(255,255,255,.12)">${svg(i, 22, 'style="stroke:#F6C7CF"')}</div><div><h3 style="font-family:Montserrat;font-size:15px">${t}</h3><p class="small" style="opacity:.85;margin:0">${d}</p></div></div>`).join('')}
+  </div>
+
+  ${plansHTML()}
+  ${footerHTML()}
+  `, { tab:'#/' });
+}
+
+function plansHTML(){
+  return `<div class="section-head"><h2>Plans</h2><span class="tiny muted">Monthly</span></div>
+  <div class="hscroll">
+    <div class="plan"><h3>Trial</h3><div class="price">Free</div><ul><li>10 days</li><li>Up to 5 children</li><li>Full screening & PDF report</li></ul><a class="btn primary sm" href="#/start">Try it now</a></div>
+    <div class="plan"><h3>Basic</h3><div class="price">R$ 97<span class="small muted">/mo</span></div><ul><li>Individual professional</li><li>Up to 100 children</li><li>Unlimited classes & PDF reports</li></ul>${contactBtn('I want the Basic plan')}</div>
+    <div class="plan hl"><h3>Pro</h3><div class="price">R$ 397<span class="small muted">/mo</span></div><ul><li>Schools & clinics</li><li>Up to 1,000 children</li><li>Multiple users, a tutor per child</li><li>Your partner logo on reports</li></ul>${contactBtn('I want the Pro plan')}</div>
+    <div class="plan"><h3>Family</h3><div class="price">Free</div><ul><li>Up to 3 children</li><li>On-screen summary</li><li>Notice when a new set is due</li></ul><a class="btn primary sm" href="#/start">Start</a></div>
+  </div>
+  <p class="tiny muted">Need more room? Plus add-on: +100 children for R$ 67/month on Basic and Pro.</p>`;
+}
+function contactBtn(msg){
+  if (CONFIG.whatsapp) return `<a class="btn primary sm" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}">Talk to us</a>`;
+  if (CONFIG.email) return `<a class="btn primary sm" href="mailto:${CONFIG.email}?subject=${encodeURIComponent(msg)}">Talk to us</a>`;
+  return `<a class="btn primary sm" href="#/about">Contact</a>`;
+}
+function footerHTML(){
+  return `<div class="footer"><img src="assets/logo-full.png" alt="Balado — Desenvolvimento Infantil Bilíngue">
+  <div>© ${new Date().getFullYear()} Balado Neuro Education · baladoneuroeducation.com.br</div>
+  <div style="margin-top:4px">${FULL_NAME}</div></div>`;
+}
+
+/* --- Start / role --- */
+function viewStart(){
+  topbar({ back:'#/', title:'Get started' });
+  let role = S.role || null;
+  render(`
+    <h1 style="margin-top:8px">Who will use DDP Screening?</h1>
+    <p class="muted">This sets up the app for the way you work. You can change it later in Settings.</p>
+    <div id="roles">
+      ${[['teacher','I am a teacher','Register a class, assess everyone in one table, get a class report.'],
+         ['therapist','I am a therapist / psychopedagogue','Follow individual children with a session-by-session plan.'],
+         ['family','I am a parent or caregiver','Follow up to 3 children at home with simple activity ideas.']]
+        .map(([id, t, d]) => `<button class="role ${role===id?'on':''}" data-r="${id}"><div class="area-ico">${svg(id)}</div><div><b>${t}</b><div class="small muted">${d}</div></div></button>`).join('')}
+    </div>
+    <label class="f" style="margin-top:14px"><span>Your name (appears on reports)</span><input class="input" id="uname" value="${esc(S.name)}" placeholder="e.g. Ana Souza" autocomplete="name"></label>
+    <div class="banner info"><div>🔒</div><div>Records are saved only on this device. Use <b>Settings → Back up</b> to keep a copy.</div></div>
+    <button class="btn primary block" id="go" ${role?'':'disabled'}>Continue</button>
+  `, { tab:'' });
+  $('#roles').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; role = b.dataset.r; document.querySelectorAll('.role').forEach(x => x.classList.toggle('on', x === b)); $('#go').disabled = false; };
+  $('#go').onclick = () => { S.role = role; S.name = $('#uname').value.trim(); save(); location.hash = role === 'teacher' ? '#/classes' : '#/children'; };
+}
+
+/* --- Children list --- */
+function viewChildren(){
+  if (needRole()) return;
+  topbar({ title:'Children', sub: roleLabel() });
+  const list = S.children.slice().sort((a, b) => a.name.localeCompare(b.name));
+  render(`
+    ${list.length ? `<div class="list">${list.map(childItem).join('')}</div>` :
+      `<div class="card empty"><div class="big">🌱</div><h2>No children yet</h2><p class="muted">${S.role==='teacher' ? 'Create a class to add your students, or add a single child here.' : 'Add the first child to start the screening.'}</p>
+       <button class="btn primary" id="add1">Add a child</button> ${S.role==='teacher' ? '<a class="btn ghost" href="#/classes">Create a class</a>' : ''}</div>`}
+  `, { tab:'#/children' });
+  $('#add1')?.addEventListener('click', addChildSheet);
+  fab(addChildSheet, 'Add child');
+}
+function roleLabel(){ return { teacher:'Teacher', therapist:'Therapist', family:'Family' }[S.role] || ''; }
+function childItem(c){
+  const m = ageMonths(c.dob), p = profile(c), n = assessedCount(p);
+  const sug = suggestSet(m), alert = sug !== c.set && S.role !== 'teacher';
+  return `<a class="item" href="#/child/${c.id}"><div class="avatar ${n===6?'':'p'}">${initials(c.name)}</div>
+   <div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${m} months · ${SET[c.set].name}${c.classId && klass(c.classId) ? ' · ' + esc(klass(c.classId).name) : ''}</div></div>
+   ${alert ? '<span class="chip amber">Set change</span>' : n===6 ? '' : `<span class="chip grey">${n}/6</span>`}<span class="chev">${svg('chevron', 18)}</span></a>`;
+}
+function addChildSheet(prefClass){
+  if (S.role === 'family' && S.children.length >= 3) return toast('The Family plan follows up to 3 children');
+  const classes = S.classes;
+  sheet(`<h2>Add a child</h2>
+    <label class="f"><span>Full name</span><input class="input" id="cn" autocomplete="off"></label>
+    <label class="f"><span>Date of birth</span><input class="input" id="cd" type="date" max="${todayISO()}"></label>
+    <div id="agehint" class="small muted" style="margin:-6px 0 14px"></div>
+    ${S.role === 'teacher' && classes.length ? `<label class="f"><span>Class</span><select class="input" id="cc"><option value="">No class</option>${classes.map(k => `<option value="${k.id}" ${prefClass===k.id?'selected':''}>${esc(k.name)} (${SET[k.set].name})</option>`).join('')}</select></label>` : ''}
+    <button class="btn primary block" id="ok">Save</button>`, (el, close) => {
+    const hint = () => { const d = el.querySelector('#cd').value; if (!d) return el.querySelector('#agehint').textContent = '';
+      const m = ageMonths(d); el.querySelector('#agehint').innerHTML = `Age: <b>${ageLabel(m)}</b> · Suggested set: <b>${SET[suggestSet(m)].name}</b>${m < 24 || m > 73 ? ' · <span style="color:var(--red)">outside the 24–73 month range</span>' : ''}`; };
+    el.querySelector('#cd').oninput = hint;
+    el.querySelector('#ok').onclick = () => {
+      const name = el.querySelector('#cn').value.trim(), dob = el.querySelector('#cd').value;
+      if (!name || !dob) return toast('Please fill in name and date of birth');
+      const classId = el.querySelector('#cc')?.value || '';
+      const set = classId ? klass(classId).set : suggestSet(ageMonths(dob));
+      const c = { id: uid(), name, dob, set, classId, records: [], sessions: [], created: todayISO() };
+      S.children.push(c); save(); close(); toast('Child added');
+      location.hash = '#/child/' + c.id;
+    };
+  });
+}
+
+/* --- Child detail --- */
+function viewChild(id){
+  const c = child(id); if (!c) return location.hash = '#/children';
+  const m = ageMonths(c.dob), p = profile(c), n = assessedCount(p), sug = suggestSet(m);
+  topbar({ back: c.classId && S.role === 'teacher' ? '#/class/' + c.classId : '#/children', title: c.name, sub: `${m} months · ${SET[c.set].name}`,
+    actions: `<button class="iconbtn" id="edit" aria-label="Edit">${svg('edit')}</button>` });
+  const exp = expectedScore(c.set, m);
+  const last = lastDate(c);
+  const due = last && (Date.now() - new Date(last).getTime()) > 182 * 864e5;
+  const plan = sessionPlan(c);
+  const vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
+  render(`
+    ${sug !== c.set && S.role !== 'teacher' ? `<div class="banner warn"><div>🔔</div><div><b>Set transition suggested:</b> ${SET[c.set].name} → ${SET[sug].name} (${m} months). <button class="btn sm soft" id="applyset" style="margin-top:8px">Switch to ${SET[sug].name}</button></div></div>` : ''}
+    ${due ? `<div class="banner warn"><div>⏰</div><div>Last assessment was on ${fmtDate(last)}. A new screening is due (6-month cycle).</div></div>` : ''}
+    <div class="card">
+      <div class="row between"><div><div class="eyebrow">Profile</div><b>${n === 6 ? 'Screening complete' : `${n} of 6 areas assessed`}</b></div>${setChip(c.set)}</div>
+      <div class="small muted" style="margin-top:4px">Born ${fmtDate(c.dob)} · Expected for age: <b>${LV[exp-1]} (${exp})</b>${last ? ` · Updated ${fmtDate(last)}` : ''}</div>
+      ${n ? `<div style="margin-top:6px">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
+      <div class="legend-row"><span><i></i>${esc(c.name.split(' ')[0])}</span><span><i class="d"></i>Goal: Proficient</span></div>` : ''}
+      <div class="grid2" style="margin-top:8px">
+        <a class="btn primary sm" href="#/child/${c.id}/assess">${n ? 'Full reassessment' : 'Full screening'}</a>
+        <a class="btn soft sm ${n ? '' : 'disabled'}" href="${n ? '#/child/' + c.id + '/report' : 'javascript:void 0'}" ${n ? '' : 'style="opacity:.45;pointer-events:none"'}>View report</a>
+      </div>
+    </div>
+
+    ${S.role !== 'teacher' || !c.classId ? sessionCard(c, plan) : ''}
+
+    ${n ? `<div class="section-head"><h2>Areas</h2></div><div class="card">${AREAS.map(a => areaBar(a, areaAvg(p, a.id))).join('')}</div>` : ''}
+
+    ${(c.records||[]).length ? `<div class="section-head"><h2>History</h2></div><div class="card"><div class="timeline">${(c.records||[]).slice().reverse().map(r => `<div class="tl done"><b class="small">${fmtDate(r.date)}</b> · <span class="small">${r.kind === 'session' ? 'Session ' + r.session + ' · ' : r.kind === 'class' ? 'Class assessment · ' : ''}${Object.keys(r.scores).length === 6 ? 'All six areas' : Object.keys(r.scores).map(a => AREAS.find(x => x.id === a).short).join(', ')}</span>${r.note ? `<div class="tiny muted">${esc(r.note)}</div>` : ''}</div>`).join('')}</div></div>` : ''}
+  `, { tab:'#/children' });
+  $('#applyset')?.addEventListener('click', () => { c.set = sug; save(); toast('Set updated to ' + SET[sug].name); route(); });
+  $('#edit').onclick = () => editChildSheet(c);
+  $('#startsession')?.addEventListener('click', () => location.hash = `#/child/${c.id}/assess/${plan.area.id}`);
+  $('#focusSel')?.addEventListener('change', e => { c.focusArea = e.target.value || null; save(); route(); });
+}
+function sessionCard(c, plan){
+  if (plan.type === 'assessment') return `<div class="section-head"><h2>Next session</h2><span class="chip pink">Session ${plan.n}</span></div>
+    <div class="card session-card"><div class="row">${areaIcon(plan.area)}<div><div class="eyebrow">Assessment session</div><b>${plan.area.name}</b></div></div>
+    <p class="small muted" style="margin-top:10px">Sessions 1 to 6 assess one area each. After all six, the app plans the next sessions from the areas that need the most support.</p>
+    <button class="btn primary block" id="startsession">Assess ${plan.area.short} now</button></div>`;
+  const sc = profile(c).scores[plan.area.id];
+  return `<div class="section-head"><h2>Next session</h2><span class="chip pink">Session ${plan.n}</span></div>
+    <div class="card session-card">
+      <div class="row">${areaIcon(plan.area)}<div style="flex:1"><div class="eyebrow">Focus area</div><b>${plan.area.name}</b></div>${stChip(avg(sc))}</div>
+      <hr>
+      ${plan.focus.map(f => { const next = Math.min(4, f.v + 1); const txt = D.rubrics[c.set][plan.area.id][f.i][next - 1];
+        return `<div style="margin-bottom:12px"><div class="row between"><b class="small">${esc(f.s)}</b><span class="chip ${status(f.v).k}">${LV[f.v-1]}</span></div>
+        <div class="goal-box">${f.v >= 4 ? '<b>Extend:</b> keep offering open, more complex challenges in this strand.' : `<b>Next step (${LV[next-1]}):</b> ${esc(txt)}`}</div></div>`; }).join('')}
+      <div class="small"><b>Try in this session</b><ul style="margin:6px 0 10px;padding-left:18px">${plan.area.activities.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>
+      <label class="f"><span>Intervention focus</span><select class="input" id="focusSel"><option value="">Automatic (area that needs the most support)</option>${AREAS.map(a => `<option value="${a.id}" ${c.focusArea===a.id?'selected':''}>${a.name}</option>`).join('')}</select></label>
+      <button class="btn primary block" id="startsession">End session & reassess ${plan.area.short}</button>
+    </div>`;
+}
+function areaBar(a, v){
+  const pct = v ? (v / 4) * 100 : 0;
+  return `<div class="areabar"><div class="t"><span>${a.name}</span><span class="muted">${r1(v)}</span></div><div class="bar"><i style="width:${pct}%;background:${barColor(v)}"></i><span class="goal" title="Goal: Proficient"></span></div></div>`;
+}
+function editChildSheet(c){
+  sheet(`<h2>Edit child</h2>
+    <label class="f"><span>Full name</span><input class="input" id="cn" value="${esc(c.name)}"></label>
+    <label class="f"><span>Date of birth</span><input class="input" id="cd" type="date" value="${c.dob}" max="${todayISO()}"></label>
+    <label class="f"><span>Rubric set ${S.role==='family' ? '(automatic by age)' : ''}</span><div class="seg" id="sets">${D.sets.map(s => `<button data-s="${s.id}" class="${c.set===s.id?'on':''}" ${S.role==='family'?'disabled':''}>${s.name}</button>`).join('')}</div></label>
+    ${S.role === 'teacher' ? `<label class="f"><span>Class</span><select class="input" id="cc"><option value="">No class</option>${S.classes.map(k => `<option value="${k.id}" ${c.classId===k.id?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>` : ''}
+    <button class="btn primary block" id="ok">Save</button>
+    <button class="btn ghost block" id="del" style="margin-top:10px;border-color:var(--red);color:var(--red)">Delete child</button>`, (el, close) => {
+    let set = c.set;
+    el.querySelector('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || b.disabled) return; set = b.dataset.s; el.querySelectorAll('#sets button').forEach(x => x.classList.toggle('on', x === b)); };
+    el.querySelector('#ok').onclick = () => { c.name = el.querySelector('#cn').value.trim() || c.name; c.dob = el.querySelector('#cd').value || c.dob; c.set = S.role === 'family' ? suggestSet(ageMonths(c.dob)) : set; if (el.querySelector('#cc')) c.classId = el.querySelector('#cc').value; save(); close(); route(); };
+    el.querySelector('#del').onclick = () => { close(); confirmSheet('Delete ' + c.name + '?', 'All assessments and sessions for this child will be removed from this device.', 'Delete', () => { S.children = S.children.filter(x => x !== c); save(); location.hash = '#/children'; }); };
+  });
+}
+
+/* --- Individual questionnaire --- */
+function viewAssess(id, onlyArea){
+  const c = child(id); if (!c) return location.hash = '#/children';
+  const plan = sessionPlan(c);
+  const isSession = !!onlyArea;
+  const areas = onlyArea ? AREAS.filter(a => a.id === onlyArea) : AREAS;
+  const prev = profile(c).scores;
+  const draft = { scores: Object.fromEntries(areas.map(a => [a.id, (prev[a.id] || a.strands.map(() => 0)).slice()])) };
+  let step = onlyArea ? 1 : 0; // 0 = intro
+  const total = areas.reduce((s, a) => s + a.strands.length, 0);
+  const done = () => areas.reduce((s, a) => s + draft.scores[a.id].filter(Boolean).length, 0);
+
+  function draw(){
+    if (step === 0){
+      topbar({ back:'#/child/' + c.id, title:'Screening', sub: `${c.name} · ${SET[c.set].name}` });
+      render(`<h1 style="margin-top:6px">Before you start</h1>
+        <p class="muted">The screening has six parts, one for each area. For every strand, choose the statement that best describes what <b>${esc(c.name.split(' ')[0])}</b> usually does, based on observation over time.</p>
+        <div class="stack">${AREAS.map((a, i) => `<div class="area-tile">${areaIcon(a)}<div><div class="tiny muted">Part ${i+1} · ${a.strands.length} strands</div><b>${a.name}</b></div></div>`).join('')}</div>
+        <div class="banner pink" style="margin-top:14px"><div>💡</div><div>Previous answers are pre-selected, so a reassessment only needs changes. The child may show a skill in either language.</div></div>
+        <div class="bottombar"><a class="btn ghost" href="#/child/${c.id}">Cancel</a><button class="btn primary" id="next">Start</button></div>`, { q:true });
+      $('#next').onclick = () => { step = 1; draw(); };
+      return;
+    }
+    const a = areas[step - 1];
+    topbar({ back:'#/child/' + c.id, title: isSession ? `Session ${plan.n} · ${plan.type === 'assessment' ? 'assessment' : 'reassessment'}` : `Part ${AREAS.indexOf(a) + 1} of 6`, sub: `${c.name} · ${SET[c.set].name}` });
+    const marks = SET[c.set].markers;
+    render(`
+      <div class="qhead"><div class="row between small" style="margin-bottom:6px"><b>${a.name}</b><span class="muted">${done()}/${total}</span></div><div class="progress"><i style="width:${done()/total*100}%"></i></div></div>
+      ${a.id === 'language' ? `<div class="legend" style="margin-bottom:12px"><b>L1</b> = child's native/home language. <b>L2</b> = the language the child is currently learning.</div>` : ''}
+      ${a.principles.length ? `<details class="card flat acc" style="padding:12px 14px"><summary class="row between"><b class="small">Bilingual lens for this area</b><span class="chev">${svg('chevron', 16)}</span></summary><ul class="small" style="margin:8px 0 0;padding-left:18px">${a.principles.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
+      ${a.strands.map((s, i) => `<div class="strand" id="s${i}"><h3>${esc(s)}</h3>
+        ${D.rubrics[c.set][a.id][i].map((txt, l) => `<button class="opt ${draft.scores[a.id][i] === l+1 ? 'on' : ''}" data-i="${i}" data-l="${l+1}"><div class="lv"><span>${LV[l]} · ${l+1}</span><span class="row" style="gap:8px"><span class="tiny" style="text-transform:none;letter-spacing:0;font-weight:500">${marks[l]}m</span><span class="radio"></span></span></div>${esc(txt)}</button>`).join('')}
+      </div>`).join('')}
+      ${isSession ? `<label class="f"><span>Session notes (optional)</span><textarea class="input" id="note" placeholder="What was worked on, strategies used, observations…"></textarea></label>` : ''}
+      <div class="bottombar"><button class="btn ghost" id="prev">${step === 1 && !isSession ? 'Intro' : step === 1 ? 'Cancel' : 'Back'}</button><button class="btn primary" id="next">${step === areas.length ? 'Save' : 'Next area'}</button></div>
+    `, { q:true });
+    $('#view').onclick = e => {
+      const b = e.target.closest('.opt'); if (!b) return;
+      const i = +b.dataset.i, l = +b.dataset.l; draft.scores[a.id][i] = l;
+      b.parentElement.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b));
+      $('.qhead .muted').textContent = `${done()}/${total}`; $('.progress i').style.width = done()/total*100 + '%';
+      const nx = document.getElementById('s' + (i + 1)); if (nx && !draft.scores[a.id][i+1]) setTimeout(() => nx.scrollIntoView({ behavior:'smooth', block:'start' }), 180);
+    };
+    $('#prev').onclick = () => { if (step === 1 && isSession) return location.hash = '#/child/' + c.id; step--; draw(); };
+    $('#next').onclick = () => {
+      const miss = draft.scores[a.id].findIndex(v => !v);
+      if (miss >= 0){ toast('Please rate every strand'); document.getElementById('s' + miss).scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+      if (step < areas.length){ step++; return draw(); }
+      const rec = { id: uid(), date: todayISO(), ts: Date.now(), set: c.set, age: ageMonths(c.dob), scores: draft.scores, kind: isSession ? 'session' : 'screening' };
+      if (isSession){
+        rec.session = plan.n; rec.note = ($('#note')?.value || '').trim();
+        c.sessions = c.sessions || []; c.sessions.push({ n: plan.n, date: rec.date, area: onlyArea, type: plan.type });
+      }
+      c.records = c.records || []; c.records.push(rec); save();
+      toast(isSession ? 'Session saved · next session planned' : 'Screening saved');
+      location.hash = isSession ? '#/child/' + c.id : '#/child/' + c.id + '/report';
+    };
+  }
+  draw();
+}
+
+/* --- Child report (on screen) --- */
+function viewChildReport(id){
+  const c = child(id); if (!c) return location.hash = '#/children';
+  const p = profile(c), m = ageMonths(c.dob), exp = expectedScore(c.set, m);
+  const vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
+  const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((x, y) => vals[x.id] - vals[y.id]);
+  const diff = AREAS.filter(a => vals[a.id] != null && vals[a.id] > GOAL);
+  const mk = markers(c);
+  const picks = []; for (let r = 0; picks.length < 3 && r < 3; r++) need.forEach(a => { if (picks.length < 3 && a.activities[r]) picks.push({ a, t: a.activities[r] }); });
+  topbar({ back:'#/child/' + c.id, title:'Report', sub: c.name, actions: S.role !== 'family' ? `<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` : '' });
+  render(`
+    <div class="card">
+      <div class="row between"><div><div class="eyebrow">Development profile</div><h2 style="margin:0">${esc(c.name)}</h2></div>${setChip(c.set)}</div>
+      <div class="small muted">${ageLabel(m)} · Expected for age: <b>${LV[exp-1]} (${exp})</b> · Goal: <b>Proficient (3)</b></div>
+      ${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}
+      <div class="legend-row"><span><i></i>Child</span><span><i class="d"></i>Goal: Proficient</span></div>
+      <div class="row wrap" style="gap:6px;justify-content:center"><span class="chip red"><span class="dot red"></span>Intervention</span><span class="chip green"><span class="dot green"></span>On target</span><span class="chip amber"><span class="dot amber"></span>Differentiation</span></div>
+    </div>
+
+    ${need.length ? `<div class="card pink"><h3>Areas that need attention</h3>${need.map(a => `<div class="row between small" style="margin:6px 0"><span>${a.name}</span><b>${r1(vals[a.id])}</b></div>`).join('')}</div>` : `<div class="card sky"><h3>No area below the goal</h3><p class="small" style="margin:0">Keep observing and offering open-ended challenges.</p></div>`}
+    ${diff.length ? `<div class="banner warn"><div>⬆️</div><div><b>Differentiation:</b> ${diff.map(a => a.short).join(', ')} ${diff.length > 1 ? 'are' : 'is'} above Proficient. Offer extra challenge so learning keeps moving.</div></div>` : ''}
+
+    ${picks.length ? `<div class="section-head"><h2>Top 3 activities</h2></div><div class="list">${picks.map(x => `<div class="item">${areaIcon(x.a)}<div class="grow"><b style="white-space:normal">${esc(x.t)}</b><div class="tiny muted">${x.a.name}</div></div></div>`).join('')}</div>` : ''}
+
+    ${mk.length ? `<div class="section-head"><h2>Compared with the class</h2></div><div class="card">${mk.map(x => `<div class="small" style="margin:6px 0">${x.type==='below' ? '⚠️ <b>Below the class, but adequate for age</b>' : '⭐ <b>Above the class, but adequate for age</b>'} · ${esc(x.strand)} <span class="muted">(${x.area.short})</span></div>`).join('')}</div>` : ''}
+
+    <div class="section-head"><h2>By area</h2></div>
+    ${AREAS.map(a => { const sc = p.scores[a.id]; return `<details class="card acc"><summary><div class="row">${areaIcon(a)}<div style="flex:1;min-width:0"><b class="small">${a.name}</b><div>${stChip(vals[a.id])}</div></div><b>${r1(vals[a.id])}</b><span class="chev">${svg('chevron',16)}</span></div></summary>
+      <div style="margin-top:10px">${sc ? a.strands.map((s, i) => `<div class="strandrow"><div style="flex:1">${esc(s)}</div><div class="pips">${[1,2,3,4].map(l => `<b class="${sc[i] >= l ? 'on' : ''}"></b>`).join('')}</div><span class="chip ${status(sc[i]).k}" style="min-width:86px;justify-content:center">${LV[sc[i]-1]}</span></div>`).join('') : '<p class="small muted">Not assessed yet.</p>'}
+      ${sc && avg(sc) < GOAL ? `<div class="flagnote"><b>Suggested:</b> ${a.activities.join(' · ')}</div>` : ''}</div></details>`; }).join('')}
+
+    ${S.role !== 'family' ? `<button class="btn primary block" id="pdf2">${svg('print', 18)} Full PDF report</button>` : `<div class="banner info"><div>📄</div><div>The full PDF report with strand-by-strand charts is part of the professional plans.</div></div>`}
+    <p class="tiny muted" style="margin-top:14px">This is a developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.</p>
+  `, { tab:'#/children' });
+  const go = () => printChild(c);
+  $('#pdf')?.addEventListener('click', go); $('#pdf2')?.addEventListener('click', go);
+}
+
+/* --- Classes --- */
+function viewClasses(){
+  if (needRole()) return;
+  topbar({ title:'Classes', sub:'Teacher' });
+  render(`
+    ${S.classes.length ? `<div class="list">${S.classes.map(k => { const n = S.children.filter(c => c.classId === k.id).length;
+      return `<a class="item" href="#/class/${k.id}"><div class="avatar">${svg('class', 22)}</div><div class="grow"><b>${esc(k.name)}</b><div class="tiny muted">${SET[k.set].name} · ${n} student${n===1?'':'s'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div>` :
+      `<div class="card empty"><div class="big">🏫</div><h2>Create your first class</h2><p class="muted">Add all your students at once, choose the rubric set for the group and assess everyone in one table.</p><button class="btn primary" id="add1">New class</button></div>`}
+  `, { tab:'#/classes' });
+  $('#add1')?.addEventListener('click', () => classSheet());
+  fab(() => classSheet(), 'New class');
+}
+function classSheet(k){
+  const editing = !!k;
+  sheet(`<h2>${editing ? 'Edit class' : 'New class'}</h2>
+    <label class="f"><span>Class name</span><input class="input" id="kn" value="${esc(k?.name || '')}" placeholder="e.g. PreK A"></label>
+    <label class="f"><span>Rubric set for this class</span><div class="seg" id="sets">${D.sets.map(s => `<button data-s="${s.id}" class="${(k?.set||'prek')===s.id?'on':''}">${s.name}<div class="tiny" style="font-weight:500">${s.range}</div></button>`).join('')}</div></label>
+    ${editing ? '' : `<label class="f"><span>Students — one per line: <b>Name, date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="7" placeholder="Ana Silva, 14/03/2022&#10;Pedro Costa, 02/11/2021"></textarea></label><div class="tiny muted" style="margin:-8px 0 14px">You can paste the list straight from a spreadsheet.</div>`}
+    <button class="btn primary block" id="ok">${editing ? 'Save' : 'Create class'}</button>
+    ${editing ? `<button class="btn ghost block" id="del" style="margin-top:10px;border-color:var(--red);color:var(--red)">Delete class</button>` : ''}`, (el, close) => {
+    let set = k?.set || 'prek';
+    el.querySelector('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; set = b.dataset.s; el.querySelectorAll('#sets button').forEach(x => x.classList.toggle('on', x === b)); };
+    el.querySelector('#ok').onclick = () => {
+      const name = el.querySelector('#kn').value.trim(); if (!name) return toast('Give the class a name');
+      if (editing){ k.name = name; k.set = set; S.children.filter(c => c.classId === k.id).forEach(c => c.set = set); save(); close(); return route(); }
+      const nk = { id: uid(), name, set, created: todayISO() }; S.classes.push(nk);
+      const { added, bad } = parseStudents(el.querySelector('#ks').value, nk);
+      save(); close(); toast(`Class created · ${added} student${added===1?'':'s'}` + (bad ? ` · ${bad} line(s) skipped` : ''));
+      location.hash = '#/class/' + nk.id;
+    };
+    el.querySelector('#del')?.addEventListener('click', () => { close(); confirmSheet('Delete ' + k.name + '?', 'Students stay in your children list, without a class.', 'Delete class', () => { S.children.forEach(c => { if (c.classId === k.id) c.classId = ''; }); S.classes = S.classes.filter(x => x !== k); save(); location.hash = '#/classes'; }); });
+  });
+}
+function parseDate(s){
+  s = s.trim(); let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  if ((m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/))) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; }
+  return null;
+}
+function parseStudents(txt, k){
+  let added = 0, bad = 0;
+  (txt || '').split(/\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
+    const parts = l.split(/[,;\t]/).map(x => x.trim()).filter(Boolean);
+    const dob = parseDate(parts[parts.length - 1] || ''); const name = parts.slice(0, -1).join(' ');
+    if (!dob || !name || isNaN(new Date(dob))) { bad++; return; }
+    S.children.push({ id: uid(), name, dob, set: k.set, classId: k.id, records: [], sessions: [], created: todayISO() }); added++;
+  });
+  return { added, bad };
+}
+function viewClass(id){
+  const k = klass(id); if (!k) return location.hash = '#/classes';
+  const kids = S.children.filter(c => c.classId === k.id).sort((a, b) => a.name.localeCompare(b.name));
+  const cp = classProfile(k), assessed = kids.filter(c => assessedCount(profile(c)) === 6).length;
+  topbar({ back:'#/classes', title: k.name, sub: `${SET[k.set].name} · ${kids.length} students`, actions:`<button class="iconbtn" id="edit" aria-label="Edit">${svg('edit')}</button>` });
+  const outOfRange = kids.filter(c => suggestSet(ageMonths(c.dob)) !== k.set).length;
+  render(`
+    <div class="card">
+      <div class="row between"><div><div class="eyebrow">Class screening</div><b>${assessed} of ${kids.length} students fully assessed</b></div>${setChip(k.set)}</div>
+      <div class="progress" style="margin:10px 0 14px"><i style="width:${kids.length ? assessed/kids.length*100 : 0}%"></i></div>
+      <div class="grid2"><a class="btn primary sm ${kids.length?'':'disabled'}" href="#/class/${k.id}/assess" ${kids.length?'':'style="opacity:.45;pointer-events:none"'}>Assess class</a>
+      <a class="btn soft sm" href="#/class/${k.id}/report" ${Object.keys(cp.scores).length?'':'style="opacity:.45;pointer-events:none"'}>Class report</a></div>
+    </div>
+    ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set. The class keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
+    <div class="section-head"><h2>Students</h2><button class="btn sm soft" id="addmany">Add students</button></div>
+    ${kids.length ? `<div class="list">${kids.map(childItem).join('')}</div>` : `<div class="card empty"><p class="muted">No students in this class yet.</p></div>`}
+  `, { tab:'#/classes' });
+  $('#edit').onclick = () => classSheet(k);
+  $('#addmany').onclick = () => sheet(`<h2>Add students</h2><label class="f"><span>One per line: <b>Name, date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="8" placeholder="Ana Silva, 14/03/2022"></textarea></label><button class="btn primary block" id="ok">Add</button>`,
+    (el, close) => el.querySelector('#ok').onclick = () => { const r = parseStudents(el.querySelector('#ks').value, k); save(); close(); toast(`${r.added} added` + (r.bad ? ` · ${r.bad} skipped` : '')); route(); });
+}
+
+/* --- Class questionnaire: one strand at a time, a row per student --- */
+function viewClassAssess(id){
+  const k = klass(id); if (!k) return location.hash = '#/classes';
+  const kids = S.children.filter(c => c.classId === k.id).sort((a, b) => a.name.localeCompare(b.name));
+  const flat = AREAS.flatMap(a => a.strands.map((s, i) => ({ a, s, i })));
+  const draft = Object.fromEntries(kids.map(c => { const p = profile(c).scores; return [c.id, Object.fromEntries(AREAS.map(a => [a.id, (p[a.id] || a.strands.map(() => 0)).slice()]))]; }));
+  let idx = 0;
+  function draw(){
+    const { a, s, i } = flat[idx];
+    topbar({ back:'#/class/' + k.id, title:`Class assessment`, sub:`${k.name} · ${SET[k.set].name}` });
+    render(`
+      <div class="qhead"><div class="row between small" style="margin-bottom:6px"><b>${a.short}</b><span class="muted">Strand ${idx+1} of ${flat.length}</span></div><div class="progress"><i style="width:${(idx+1)/flat.length*100}%"></i></div></div>
+      <div class="card">
+        <div class="eyebrow">${a.name}</div><h2 style="font-size:20px">${esc(s)}</h2>
+        ${a.id === 'language' ? `<div class="legend" style="margin-bottom:10px"><b>L1</b> = child's native/home language. <b>L2</b> = the language the child is currently learning.</div>` : ''}
+        <details class="lvls" ${idx === 0 ? 'open' : ''}><summary>See the four level statements ▾</summary>
+          ${D.rubrics[k.set][a.id][i].map((t, l) => `<div class="l"><b>${l+1} · ${LV[l]}</b> — ${esc(t)}</div>`).join('')}</details>
+      </div>
+      <div class="card" style="padding:6px 12px"><table class="ctable">${kids.map(c => { const v = draft[c.id][a.id][i];
+        return `<tr><td>${esc(c.name)}<div class="tiny muted">${ageMonths(c.dob)}m</div></td><td style="width:150px"><select data-c="${c.id}" class="${v?'set'+v:''}"><option value="0">—</option>${LV.map((l, j) => `<option value="${j+1}" ${v===j+1?'selected':''}>${j+1} · ${l}</option>`).join('')}</select></td></tr>`; }).join('')}</table></div>
+      <button class="btn soft sm" id="fill">Set all empty to…</button>
+      <div class="bottombar"><button class="btn ghost" id="prev">${idx ? 'Back' : 'Cancel'}</button><button class="btn primary" id="next">${idx === flat.length - 1 ? 'Save' : 'Next strand'}</button></div>
+    `, { q:true });
+    $('#view').onchange = e => { const sel = e.target.closest('select[data-c]'); if (!sel) return; draft[sel.dataset.c][a.id][i] = +sel.value; sel.className = +sel.value ? 'set' + sel.value : ''; };
+    $('#fill').onclick = () => sheet(`<h3>Set every empty row in this strand to:</h3><div class="stack">${LV.map((l, j) => `<button class="btn soft block" data-v="${j+1}">${j+1} · ${l}</button>`).join('')}</div>`,
+      (el, close) => el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; kids.forEach(c => { if (!draft[c.id][a.id][i]) draft[c.id][a.id][i] = +b.dataset.v; }); close(); draw(); });
+    $('#prev').onclick = () => { if (!idx) return location.hash = '#/class/' + k.id; idx--; draw(); };
+    $('#next').onclick = () => {
+      if (idx < flat.length - 1){ idx++; return draw(); }
+      const date = todayISO(), ts = Date.now();
+      kids.forEach(c => {
+        const sc = {}; AREAS.forEach(a2 => { if (draft[c.id][a2.id].every(Boolean)) sc[a2.id] = draft[c.id][a2.id]; });
+        const prevP = profile(c).scores; const changed = Object.keys(sc).filter(x => JSON.stringify(sc[x]) !== JSON.stringify(prevP[x]));
+        if (changed.length){ c.records = c.records || []; c.records.push({ id: uid(), date, ts, set: k.set, age: ageMonths(c.dob, date), scores: Object.fromEntries(changed.map(x => [x, sc[x]])), kind:'class' }); }
+      });
+      save(); toast('Class assessment saved'); location.hash = '#/class/' + k.id + '/report';
+    };
+  }
+  draw();
+}
+
+/* --- Class report --- */
+function viewClassReport(id){
+  const k = klass(id); if (!k) return location.hash = '#/classes';
+  const cp = classProfile(k);
+  const vals = Object.fromEntries(AREAS.map(a => [a.id, cp.scores[a.id] ? avg(cp.scores[a.id]) : null]));
+  const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((x, y) => vals[x.id] - vals[y.id]);
+  topbar({ back:'#/class/' + k.id, title:'Class report', sub: k.name, actions:`<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` });
+  const rows = cp.kids.map(c => { const p = profile(c); const red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).map(a => a.short); const mk = markers(c); return { c, red, below: mk.filter(x => x.type === 'below').length, above: mk.filter(x => x.type === 'above').length, n: assessedCount(p) }; });
+  render(`
+    <div class="card">
+      <div class="row between"><div><div class="eyebrow">Class profile · majority level</div><h2 style="margin:0">${esc(k.name)}</h2></div>${setChip(k.set)}</div>
+      ${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}
+      <div class="legend-row"><span><i></i>Class (mode per strand)</span><span><i class="d"></i>Goal</span></div>
+    </div>
+    ${need.length ? `<div class="card pink"><h3>Where the group needs you most</h3>${need.map(a => `<div style="margin:10px 0"><div class="row between small"><b>${a.name}</b><span>${r1(vals[a.id])}</span></div><div class="tiny" style="margin-top:4px">💡 ${a.activities.join(' · ')}</div></div>`).join('')}</div>` : `<div class="card sky"><h3>No area below the goal for the group</h3></div>`}
+    <div class="section-head"><h2>Areas</h2></div><div class="card">${AREAS.map(a => areaBar(a, vals[a.id])).join('')}</div>
+    <div class="section-head"><h2>Students</h2></div>
+    <div class="list">${rows.map(r => `<a class="item" href="#/child/${r.c.id}/report"><div class="avatar ${r.red.length?'p':''}">${initials(r.c.name)}</div><div class="grow"><b>${esc(r.c.name)}</b><div class="tiny muted">${r.n < 6 ? `${r.n}/6 areas · ` : ''}${r.red.length ? '🔴 ' + r.red.join(', ') : '🟢 No area below goal'}</div></div>${r.below ? `<span class="chip amber">⚠️ ${r.below}</span>` : ''}${r.above ? `<span class="chip set">⭐ ${r.above}</span>` : ''}</a>`).join('')}</div>
+    <p class="tiny muted">⚠️ below the class but adequate for age · ⭐ above the class but adequate for age (number of strands).</p>
+    <button class="btn primary block" id="pdf2">${svg('print', 18)} Full PDF report</button>
+  `, { tab:'#/classes' });
+  const go = () => printClass(k); $('#pdf').onclick = go; $('#pdf2').onclick = go;
+}
+
+/* --- About --- */
+function viewAbout(){
+  topbar({ title:'About', sub:'Dra Suellen Balado' });
+  const contacts = [CONFIG.whatsapp && `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}">WhatsApp</a>`,
+    CONFIG.email && `<a class="btn ghost block" href="mailto:${CONFIG.email}">${esc(CONFIG.email)}</a>`,
+    CONFIG.instagram && `<a class="btn soft block" target="_blank" rel="noopener" href="https://instagram.com/${CONFIG.instagram}">@${esc(CONFIG.instagram)}</a>`].filter(Boolean);
+  render(`
+    <div class="portrait" style="margin-top:6px"><img src="img/suellen-library.jpg" alt="Dra Suellen Balado"></div>
+    <div class="card" style="margin-top:-30px;position:relative">
+      <div class="eyebrow">Psychopedagogy · Bilingual child development</div>
+      <h1 style="color:var(--blue)">Dra Suellen Balado</h1>
+      <p>Dra Suellen Balado works with young children, families and schools in bilingual contexts. Her practice brings together psychopedagogy, early-years teaching and child development, always starting from what each child can already do.</p>
+      <p>She created <b>Development Driven Planning (DDP)</b> so that teaching and intervention plans start from each child's real developmental profile, across cognition, movement, language, emotions, executive function and literacy in two languages.</p>
+    </div>
+    <figure class="photo"><img src="img/suellen-classroom.jpg" alt="Dra Suellen in the classroom" loading="lazy"><figcaption>In the classroom: literacy work with an early-years group.</figcaption></figure>
+    <figure class="photo"><img src="img/teacher-training.jpg" alt="Teacher training group" loading="lazy"><figcaption>Professional development with early-childhood educators.</figcaption></figure>
+
+    <div class="section-head"><h2>Services</h2></div>
+    <div class="stack">
+      ${[['Bilingual development follow-up','Observing and documenting each child\'s skills and needs over time.'],
+         ['Early intervention','Timely, individual support, planned from the DDP profile.'],
+         ['Bilingual psychopedagogy','Assessment and intervention on learning processes.'],
+         ['Bilingual literacy','Building written language in two languages, meaning first.'],
+         ['Family guidance','Feedback sessions and strategies for everyday life.'],
+         ['School consulting','Development, learning and bilingual practice for teams.']]
+        .map(([t, d]) => `<div class="area-tile"><div class="area-ico">${svg('heart')}</div><div><b>${t}</b><div class="small muted">${d}</div></div></div>`).join('')}
+    </div>
+
+    ${plansHTML()}
+
+    <div class="section-head"><h2>Contact</h2></div>
+    <div class="card">${contacts.length ? `<div class="stack">${contacts.join('')}</div>` : `<p class="muted" style="margin:0">Contact details coming soon.</p>`}</div>
+    ${footerHTML()}
+  `, { tab:'#/about' });
+}
+
+/* --- Settings --- */
+function viewSettings(){
+  topbar({ title:'Settings' });
+  const nRec = S.children.reduce((s, c) => s + (c.records||[]).length, 0);
+  render(`
+    <div class="card">
+      <h3>Profile</h3>
+      <label class="f"><span>Your name (appears on reports)</span><input class="input" id="uname" value="${esc(S.name)}"></label>
+      <label class="f"><span>I use the app as</span><div class="seg" id="roles">${[['teacher','Teacher'],['therapist','Therapist'],['family','Family']].map(([id, l]) => `<button data-r="${id}" class="${S.role===id?'on':''}">${l}</button>`).join('')}</div></label>
+      <button class="btn primary block" id="saveP">Save</button>
+    </div>
+    <div class="card">
+      <h3>Your data</h3>
+      <p class="small muted">${S.children.length} children · ${S.classes.length} classes · ${nRec} assessments. Everything is stored only on this device and browser.</p>
+      <div class="stack"><button class="btn soft block" id="exp">Back up (download file)</button>
+      <label class="btn ghost block" style="cursor:pointer">Restore from backup<input type="file" id="imp" accept="application/json" hidden></label>
+      <button class="btn ghost block" id="demo">Load sample data</button>
+      <button class="btn ghost block" id="wipe" style="border-color:var(--red);color:var(--red)">Erase all data on this device</button></div>
+    </div>
+    <div class="card flat small muted">
+      <b>${FULL_NAME}</b><br>Rubric sets: Nursery 24–41m · PreK 42–60m · Kinder 61–72m.<br>Levels: Emerging (1) · Developing (2) · Proficient (3) · Advanced (4). Goal: Proficient.<br><br>
+      This is a developmental screening, not a clinical diagnosis. It supports, and does not replace, professional judgement.
+    </div>
+  `, { tab:'#/settings' });
+  let role = S.role;
+  $('#roles').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; role = b.dataset.r; document.querySelectorAll('#roles button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#saveP').onclick = () => { S.name = $('#uname').value.trim(); S.role = role; save(); toast('Saved'); route(); };
+  $('#exp').onclick = () => { const b = new Blob([JSON.stringify(S, null, 1)], { type:'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `ddp-backup-${todayISO()}.json`; a.click(); };
+  $('#imp').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const x = JSON.parse(t); if (!x.children) throw 0; S = x; save(); toast('Backup restored'); route(); } catch(_) { toast('This file is not a DDP backup'); } }); };
+  $('#wipe').onclick = () => confirmSheet('Erase everything?', 'All children, classes and assessments on this device will be deleted. Make a backup first if you need it.', 'Erase', () => { S = { role: null, name:'', children:[], classes:[], created: todayISO() }; save(); location.hash = '#/'; });
+  $('#demo').onclick = () => { loadDemo(); toast('Sample data added'); };
+}
+function loadDemo(){
+  const rnd = (base) => Math.max(1, Math.min(4, base + (Math.random() < .3 ? -1 : Math.random() > .8 ? 1 : 0)));
+  const mkDob = m => { const d = new Date(); d.setMonth(d.getMonth() - m); return d.toISOString().slice(0, 10); };
+  if (!S.role) S.role = 'teacher';
+  const k = { id: uid(), name:'Sample class · PreK A', set:'prek', created: todayISO() }; S.classes.push(k);
+  [['Sample Child A', 52], ['Sample Child B', 49], ['Sample Child C', 55], ['Sample Child D', 47], ['Sample Child E', 53]].forEach(([n, m], j) => {
+    const sc = Object.fromEntries(AREAS.map((a, ai) => [a.id, a.strands.map(() => rnd(ai === 3 || ai === 5 ? 2 : 3))]));
+    S.children.push({ id: uid(), name: n, dob: mkDob(m), set:'prek', classId: k.id, records:[{ id: uid(), date: todayISO(), ts: Date.now(), set:'prek', age:m, scores: sc, kind:'class' }], sessions:[], created: todayISO(), demo:true });
+  });
+  save(); location.hash = '#/class/' + k.id;
+}
+
+/* ================= PRINT / PDF ================= */
+function prHead(title, right){
+  return `<div class="pr-head"><img src="assets/logo-full.png" alt="Balado"><div class="r"><b style="color:var(--blue);font-size:10pt">${esc(title)}</b><br>${right}</div></div>`;
+}
+function prBars(a, sc){
+  return `<div class="pr-avoid" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-weight:700;color:var(--blue);font-size:10pt;margin-bottom:4px"><span>${a.name}</span><span>${r1(avg(sc))} · ${status(avg(sc)).t}</span></div>
+   ${a.strands.map((s, i) => `<div style="display:flex;align-items:center;gap:8px;font-size:8.5pt;margin:3px 0"><span style="flex:0 0 52%">${esc(s)}</span><span style="flex:1;height:8px;background:#EEE8DE;border-radius:4px;position:relative"><i style="display:block;height:100%;width:${sc[i]/4*100}%;background:${barColor(sc[i])};border-radius:4px"></i><i style="position:absolute;left:75%;top:-2px;bottom:-2px;width:1.5px;background:#24384B;opacity:.5"></i></span><span style="flex:0 0 88px;text-align:right;white-space:nowrap">${sc[i]} · ${LV[sc[i]-1]}</span></div>`).join('')}</div>`;
+}
+const prFoot = () => `<div class="pr-foot">${FULL_NAME}. Developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.${S.name ? ' Prepared by ' + esc(S.name) + '.' : ''}</div>`;
+function doPrint(html){
+  $('#print').innerHTML = html;
+  const imgs = [...$('#print').querySelectorAll('img')];
+  Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => setTimeout(() => window.print(), 120));
+}
+function printChild(c){
+  const p = profile(c), m = ageMonths(c.dob), exp = expectedScore(c.set, m);
+  const vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
+  const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL);
+  const mk = markers(c);
+  const right = `Issued ${fmtDate(todayISO())}`;
+  doPrint(`
+  <section class="pr-page">${prHead('Development Screening Report', right)}
+    <div style="font-family:'Playfair Display',serif;font-size:24pt;color:var(--blue);line-height:1.1;margin:6px 0">${esc(c.name)}</div>
+    <div style="font-size:9pt;color:var(--mute);margin-bottom:12px">${FULL_NAME}</div>
+    <table class="pr-table" style="margin-bottom:12px"><tr><th>Date of birth</th><th>Age</th><th>Rubric set</th><th>Expected for age</th><th>Last update</th></tr>
+      <tr><td>${fmtDate(c.dob)}</td><td>${ageLabel(m)}</td><td>${SET[c.set].name}</td><td>${LV[exp-1]} (${exp})</td><td>${fmtDate(lastDate(c))}</td></tr></table>
+    <div style="display:flex;gap:16px;align-items:center"><div style="flex:0 0 58%">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
+      <div style="flex:1;font-size:9pt">${AREAS.map(a => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${a.short}</span><b style="color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b></div>`).join('')}
+      <div style="margin-top:8px;color:var(--mute);font-size:8pt">Solid: child (average per area). Dashed: goal, Proficient (3).</div></div></div>
+    <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>Summary.</b> ${need.length ? `Areas below the goal: <b>${need.map(a => a.name).join(', ')}</b>. These are the priorities for planning.` : 'No area is below the goal (Proficient).'} ${AREAS.filter(a => vals[a.id] > GOAL).length ? `Areas above Proficient, which call for differentiation: ${AREAS.filter(a => vals[a.id] > GOAL).map(a => a.name).join(', ')}.` : ''}</div>
+    ${prFoot()}
+  </section>
+  <section class="pr-page">${prHead('Results by strand', esc(c.name))}
+    ${AREAS.filter(a => p.scores[a.id]).map(a => prBars(a, p.scores[a.id])).join('')}
+    ${mk.length ? `<div class="pr-avoid" style="font-size:9pt;margin-top:8px"><b>Special markers (compared with the class)</b>${mk.map(x => `<div>${x.type === 'below' ? '⚠️ Below the class, but adequate for age' : '⭐ Above the class, but adequate for age'}: ${esc(x.strand)} (${x.area.short})</div>`).join('')}</div>` : ''}
+    ${prFoot()}
+  </section>
+  <section class="pr-page">${prHead('Suggested activities', esc(c.name))}
+    ${(need.length ? need : AREAS.filter(a => vals[a.id] != null)).map(a => `<div class="pr-avoid" style="margin-bottom:12px"><div style="font-weight:700;color:var(--blue);font-size:10.5pt">${a.name} <span style="font-weight:500;color:var(--mute);font-size:9pt">· ${r1(vals[a.id])} · ${status(vals[a.id]).t}</span></div>
+      <div style="display:flex;gap:16px;font-size:9pt"><div style="flex:1"><b>Activities</b><ul style="margin:4px 0;padding-left:16px">${a.activities.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div style="flex:1"><b>Materials</b><ul style="margin:4px 0;padding-left:16px">${a.materials.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
+      <div style="font-size:8.5pt;color:var(--mute);font-style:italic">${esc(a.rationale)}</div></div>`).join('')}
+    <div style="display:flex;gap:30px;margin-top:40px;font-size:9pt"><div style="flex:1;border-top:1px solid #24384B;padding-top:4px">${esc(S.name || 'Professional')}<br><span style="color:var(--mute)">Signature and date</span></div><div style="flex:1;border-top:1px solid #24384B;padding-top:4px">Parent / guardian<br><span style="color:var(--mute)">Signature and date</span></div></div>
+    ${prFoot()}
+  </section>`);
+}
+function printClass(k){
+  const cp = classProfile(k);
+  const vals = Object.fromEntries(AREAS.map(a => [a.id, cp.scores[a.id] ? avg(cp.scores[a.id]) : null]));
+  const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL);
+  doPrint(`
+  <section class="pr-page">${prHead('Class Screening Report', `Issued ${fmtDate(todayISO())}`)}
+    <div style="font-family:'Playfair Display',serif;font-size:24pt;color:var(--blue)">${esc(k.name)}</div>
+    <div style="font-size:9pt;color:var(--mute);margin-bottom:10px">${SET[k.set].name} set · ${cp.n} students · class level = majority (mode) per strand</div>
+    <div style="display:flex;gap:16px;align-items:center"><div style="flex:0 0 58%">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
+    <div style="flex:1;font-size:9pt">${AREAS.map(a => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${a.short}</span><b style="color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b></div>`).join('')}</div></div>
+    <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>Group priorities.</b> ${need.length ? need.map(a => `<b>${a.name}</b>: ${a.activities.join('; ')}.`).join(' ') : 'No area below the goal for the group.'}</div>
+    ${prFoot()}
+  </section>
+  <section class="pr-page">${prHead('Class results by strand', esc(k.name))}${AREAS.filter(a => cp.scores[a.id]).map(a => prBars(a, cp.scores[a.id])).join('')}${prFoot()}</section>
+  <section class="pr-page">${prHead('Students and flags', esc(k.name))}
+    <table class="pr-table"><tr><th>Student</th><th>Age</th>${AREAS.map(a => `<th>${a.short}</th>`).join('')}<th>Markers</th></tr>
+    ${cp.kids.sort((a, b) => a.name.localeCompare(b.name)).map(c => { const p = profile(c), mk = markers(c);
+      return `<tr><td>${esc(c.name)}</td><td>${ageMonths(c.dob)}m</td>${AREAS.map(a => { const v = p.scores[a.id] ? avg(p.scores[a.id]) : null; return `<td style="color:${barColor(v)};font-weight:700">${r1(v)}</td>`; }).join('')}<td>${mk.filter(x => x.type==='below').length ? '⚠️' + mk.filter(x => x.type==='below').length + ' ' : ''}${mk.filter(x => x.type==='above').length ? '⭐' + mk.filter(x => x.type==='above').length : ''}</td></tr>`; }).join('')}</table>
+    <div style="font-size:8pt;color:var(--mute);margin-top:6px">Red: below the goal (intervention) · Green: on target · Amber: above the goal (differentiation). ⚠️ below the class but adequate for age · ⭐ above the class but adequate for age (number of strands).</div>
+    ${prFoot()}
+  </section>`);
+}
+
+/* ---------- Boot ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  // Family plan: set always follows age
+  if (S.role === 'family') { let ch = false; S.children.forEach(c => { const s = suggestSet(ageMonths(c.dob)); if (c.set !== s) { c.set = s; ch = true; } }); if (ch) save(); }
+  route();
+  const sp = $('#splash'); setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 600); }, 900);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+});
+})();

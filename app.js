@@ -1017,6 +1017,7 @@ function viewSettings(){
       <label class="f"><span>I use the app as</span><div class="seg" id="roles">${[['teacher','Teacher'],['therapist','Therapist'],['family','Family']].map(([id, l]) => `<button data-r="${id}" class="${S.role===id?'on':''}">${l}</button>`).join('')}</div></label>
       <button class="btn primary block" id="saveP">Save</button>
     </div>
+    ${S.role === 'teacher' || S.role === 'therapist' ? brandCard() : ''}
     ${S.role ? followUpCard() : ''}
     ${S.admin ? `<a class="card row between" href="#/admin" style="text-decoration:none;color:inherit"><div><b>Admin area</b><div class="tiny muted">Families who shared data with you · ${Object.keys(S.admin.shared||{}).length} children</div></div><span class="chev">${svg('chevron',18)}</span></a>` : ''}
     <div class="card">
@@ -1035,7 +1036,7 @@ function viewSettings(){
     ${AUTH ? `<div id="myfb"></div>` : ''}
     <div style="text-align:center;margin:6px 0 10px"><a href="#/admin" style="font-size:12px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px">🔒 Admin area</a></div>
   `, { tab:'#/settings' });
-  bindFollowUp(); bindAccount(); loadMyFeedback();
+  bindFollowUp(); bindAccount(); loadMyFeedback(); bindBrand();
   let role = S.role;
   $('#roles').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; role = b.dataset.r; document.querySelectorAll('#roles button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#saveP').onclick = () => { S.name = $('#uname').value.trim(); S.role = role; save(); toast('Saved'); route(); };
@@ -1540,15 +1541,54 @@ async function importCloudShares(){
   return n;
 }
 
+/* Report branding for teachers, schools and therapists */
+function brandCard(){
+  const b = S.brand || {};
+  return `<div class="card"><h3>Your reports</h3><p class="small muted">Add your logo and name. They appear at the top of your PDF reports; the DDP / Dr Suellen Balado credit stays small in the footer.</p>
+    <div class="row" style="gap:12px;margin:10px 0 14px">
+      <div style="width:110px;height:64px;border:1.5px dashed var(--line);border-radius:12px;display:grid;place-items:center;background:#fff;overflow:hidden">${b.logo ? `<img src="${b.logo}" alt="Logo" style="max-width:100%;max-height:100%;object-fit:contain">` : '<span class="tiny muted">No logo</span>'}</div>
+      <div class="stack" style="flex:1"><label class="btn soft sm" style="cursor:pointer">${b.logo ? 'Change logo' : 'Upload logo'}<input type="file" id="blogo" accept="image/*" hidden></label>${b.logo ? '<button class="btn ghost sm" id="bdel" style="padding:7px 12px">Remove</button>' : ''}</div>
+    </div>
+    <label class="f"><span>School, clinic or practice name</span><input class="input" id="borg" value="${esc(b.org || '')}" placeholder="e.g. Escola Exemplo"></label>
+    <label class="f"><span>Name of the person who does the screenings</span><input class="input" id="bname" value="${esc(S.name || '')}" placeholder="e.g. Ana Ribeiro"></label>
+    <label class="f"><span>Title / role (optional)</span><input class="input" id="btitle" value="${esc(b.title || '')}" placeholder="e.g. PreK teacher, Psychopedagogue"></label>
+    <button class="btn primary block" id="bsave">Save</button></div>`;
+}
+function bindBrand(){
+  const file = $('#blogo'); if (!file) return;
+  file.onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => {
+      const max = 480, k = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      S.brand = { ...(S.brand || {}), logo: cv.toDataURL('image/png') }; URL.revokeObjectURL(url); save(); toast('Logo saved'); route();
+    };
+    img.onerror = () => toast('This file is not an image');
+    img.src = url;
+  };
+  $('#bdel')?.addEventListener('click', () => { if (S.brand) delete S.brand.logo; save(); route(); });
+  $('#bsave').onclick = () => { S.brand = { ...(S.brand || {}), org: $('#borg').value.trim(), title: $('#btitle').value.trim() }; S.name = $('#bname').value.trim(); save(); toast('Saved'); route(); };
+}
 /* ================= PRINT / PDF ================= */
+const brandOn = () => S.role !== 'family' && S.brand && (S.brand.logo || S.brand.org);
 function prHead(title, right){
-  return `<div class="pr-head"><img src="assets/logo-full.png" alt="Balado"><div class="r"><b style="color:var(--blue);font-size:10pt">${esc(title)}</b><br>${right}</div></div>`;
+  const b = S.brand || {};
+  const left = brandOn()
+    ? `<div style="display:flex;align-items:center;gap:10px">${b.logo ? `<img src="${b.logo}" alt="" style="height:48px;max-width:180px;object-fit:contain">` : ''}${b.org ? `<b style="font-size:11pt;color:var(--ink)">${esc(b.org)}</b>` : ''}</div>`
+    : `<img src="assets/logo-full.png" alt="Balado">`;
+  return `<div class="pr-head">${left}<div class="r"><b style="color:var(--blue);font-size:10pt">${esc(title)}</b><br>${right}</div></div>`;
 }
 function prBars(a, sc){
   return `<div class="pr-avoid" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-weight:700;color:var(--blue);font-size:10pt;margin-bottom:4px"><span>${a.name}</span><span>${r1(avg(sc))} · ${status(avg(sc)).t}</span></div>
    ${a.strands.map((s, i) => `<div style="display:flex;align-items:center;gap:8px;font-size:8.5pt;margin:3px 0"><span style="flex:0 0 52%">${esc(s)}</span><span style="flex:1;height:8px;background:#EEE8DE;border-radius:4px;position:relative"><i style="display:block;height:100%;width:${sc[i]/4*100}%;background:${barColor(sc[i])};border-radius:4px"></i><i style="position:absolute;left:75%;top:-2px;bottom:-2px;width:1.5px;background:#24384B;opacity:.5"></i></span><span style="flex:0 0 88px;text-align:right;white-space:nowrap">${sc[i]} · ${LV[sc[i]-1]}</span></div>`).join('')}</div>`;
 }
-const prFoot = () => `<div class="pr-foot">${FULL_NAME}. Developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.${S.name ? ' Prepared by ' + esc(S.name) + '.' : ''}</div>`;
+const preparedBy = () => { const b = S.brand || {}; const who = [S.name, b.title, brandOn() ? b.org : ''].filter(Boolean).map(esc).join(', '); return who ? `Assessed by ${who}.` : ''; };
+const prFoot = () => `<div class="pr-foot" style="display:flex;gap:10px;align-items:center">
+  <img src="assets/logo-mark.png" alt="Balado" style="height:22px;flex:0 0 auto">
+  <div>${preparedBy() ? `<b style="color:var(--ink)">${preparedBy()}</b> ` : ''}Developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.<br>
+  <span style="color:var(--blue)">DDP Screening · Development Driven Planning — methodology, rubrics and materials © Dr Suellen Balado · Balado Neuro Education · baladoneuroeducation.com.br</span></div></div>`;
 function doPrint(html){
   $('#print').innerHTML = html;
   const imgs = [...$('#print').querySelectorAll('img')];
@@ -1623,7 +1663,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.145507';
+const APP_VERSION = '20261129.150454';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

@@ -1018,7 +1018,7 @@ function viewAdmin(){
     const sh = Object.values(S.admin.shared || {}), cl = Object.values(S.admin.classes || {});
     const groups = {};
     const g = x => { const f = senderOf(x); const key = f.id || f.parent; return (groups[key] = groups[key] || { s: f, kids: [], classes: [] }); };
-    sh.forEach(x => g(x).kids.push(x));
+    sh.forEach(x => { if (!x.child.classId || !(S.admin.classes||{})[x.child.classId]) g(x).kids.push(x); });  // class students live inside their class
     cl.forEach(x => g(x).classes.push(x));
     let filter = 'all';
     const draw = () => {
@@ -1199,7 +1199,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.130404';
+const APP_VERSION = '20261129.130907';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

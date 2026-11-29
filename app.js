@@ -38,11 +38,12 @@ function ageMonths(dob, at){
   return Math.max(0, m);
 }
 const ageLabel = m => `${m} months` + (m >= 12 ? ` (${Math.floor(m/12)}y ${m%12}m)` : '');
-// Overlaps round up: 37–42m → PreK, 49–54m → Kinder
-function suggestSet(m){ return m <= 36 ? 'nursery' : m <= 48 ? 'prek' : 'kinder'; }
+// A child moves up when reaching the next set's Emerging marker (overlaps round up)
+function suggestSet(m){ return m < 48 ? 'nursery' : m < 60 ? 'prek' : m < 72 ? 'kinder' : 'grade1'; }
 function expectedScore(set, m){
-  const t = { nursery:[24,30,36], prek:[42,48,54], kinder:[54,61,67] }[set];
-  return m <= t[0] ? 1 : m <= t[1] ? 2 : m <= t[2] ? 3 : 4;
+  // Markers: age at which each level is expected (Emerging, Developing, Proficient, Advanced)
+  const t = SET[set].markers;
+  return m < t[1] ? 1 : m < t[2] ? 2 : m < t[3] ? 3 : 4;
 }
 const GOAL = 3;
 function status(v){
@@ -235,7 +236,7 @@ function viewHome(){
     <img src="img/suellen-portrait.jpg" alt="Dra Suellen Balado" loading="eager">
     <div class="over">
       <h1>See where each child is. Plan what comes next.</h1>
-      <p class="muted">A developmental screening for children from 24 to 73 months, created by Dra Suellen Balado. Observe, get a clear profile across six areas, and plan each session from what the child truly needs.</p>
+      <p class="muted">A developmental screening for children from about 3 to 7 years (Nursery to Grade 1), created by Dra Suellen Balado. Observe, get a clear profile across six areas, and plan each session from what the child truly needs.</p>
       <div class="stack">
         <a class="btn primary block" href="${started ? '#/children' : '#/start'}">${started ? 'Open my children' : 'Start screening'}</a>
         <a class="btn ghost block" href="#/about">Meet Dra Suellen</a>
@@ -247,7 +248,7 @@ function viewHome(){
   <div class="section-head"><h2>How it works</h2></div>
   <div class="hscroll">
     ${[['Register','Add a child or a whole class with name and date of birth. Age in months is calculated and kept up to date.'],
-       ['Choose the set','Nursery (24–41m), PreK (42–60m) or Kinder (61–72m). The app suggests the right set by age.'],
+       ['Choose the set','Nursery, PreK, Kinder or Grade 1. The app suggests the right set by age and tells you when it is time to move up.'],
        ['Observe','Answer 33 strands across six areas, one child at a time or the whole class in a quick table.'],
        ['Plan','Get a radar profile, alerts by area, recommended activities, and a session plan that updates after every session.']]
       .map(([t, d], i) => `<div class="card"><div class="step-n">${i+1}</div><h3>${t}</h3><p class="small muted">${d}</p></div>`).join('')}
@@ -347,7 +348,7 @@ function addChildSheet(prefClass){
     ${S.role === 'teacher' && classes.length ? `<label class="f"><span>Class</span><select class="input" id="cc"><option value="">No class</option>${classes.map(k => `<option value="${k.id}" ${prefClass===k.id?'selected':''}>${esc(k.name)} (${SET[k.set].name})</option>`).join('')}</select></label>` : ''}
     <button class="btn primary block" id="ok">Save</button>`, (el, close) => {
     const hint = () => { const d = el.querySelector('#cd').value; if (!d) return el.querySelector('#agehint').textContent = '';
-      const m = ageMonths(d); el.querySelector('#agehint').innerHTML = `Age: <b>${ageLabel(m)}</b> · Suggested set: <b>${SET[suggestSet(m)].name}</b>${m < 24 || m > 73 ? ' · <span style="color:var(--red)">outside the 24–73 month range</span>' : ''}`; };
+      const m = ageMonths(d); el.querySelector('#agehint').innerHTML = `Age: <b>${ageLabel(m)}</b> · Suggested set: <b>${SET[suggestSet(m)].name}</b>${m < 30 || m > 96 ? ' · <span style="color:var(--red)">outside the age range of the rubric sets</span>' : ''}`; };
     el.querySelector('#cd').oninput = hint;
     el.querySelector('#ok').onclick = () => {
       const name = el.querySelector('#cn').value.trim(), dob = el.querySelector('#cd').value;
@@ -745,7 +746,7 @@ function viewSettings(){
       <button class="btn ghost block" id="wipe" style="border-color:var(--red);color:var(--red)">Erase all data on this device</button></div>
     </div>
     <div class="card flat small muted">
-      <b>${FULL_NAME}</b><br>Rubric sets: Nursery 24–41m · PreK 42–60m · Kinder 61–72m.<br>Levels: Emerging (1) · Developing (2) · Proficient (3) · Advanced (4). Goal: Proficient.<br><br>
+      <b>${FULL_NAME}</b><br>Rubric sets (Emerging · Developing · Proficient · Advanced): ${D.sets.map(s => s.name + ' ' + s.markers.join('/') + 'm').join(' · ')}.<br>Levels: Emerging (1) · Developing (2) · Proficient (3) · Advanced (4). Goal: Proficient.<br><br>
       This is a developmental screening, not a clinical diagnosis. It supports, and does not replace, professional judgement.
     </div>
   `, { tab:'#/settings' });
@@ -762,7 +763,7 @@ function loadDemo(){
   const mkDob = m => { const d = new Date(); d.setMonth(d.getMonth() - m); return d.toISOString().slice(0, 10); };
   if (!S.role) S.role = 'teacher';
   const k = { id: uid(), name:'Sample class · PreK A', set:'prek', created: todayISO() }; S.classes.push(k);
-  [['Sample Child A', 52], ['Sample Child B', 49], ['Sample Child C', 55], ['Sample Child D', 47], ['Sample Child E', 53]].forEach(([n, m], j) => {
+  [['Sample Child A', 52], ['Sample Child B', 49], ['Sample Child C', 57], ['Sample Child D', 50], ['Sample Child E', 54]].forEach(([n, m], j) => {
     const sc = Object.fromEntries(AREAS.map((a, ai) => [a.id, a.strands.map(() => rnd(ai === 3 || ai === 5 ? 2 : 3))]));
     S.children.push({ id: uid(), name: n, dob: mkDob(m), set:'prek', classId: k.id, records:[{ id: uid(), date: todayISO(), ts: Date.now(), set:'prek', age:m, scores: sc, kind:'class' }], sessions:[], created: todayISO(), demo:true });
   });

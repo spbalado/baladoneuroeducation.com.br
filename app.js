@@ -214,7 +214,10 @@ const routes = [
   [/^#\/class\/(\w+)\/assess$/, viewClassAssess],
   [/^#\/class\/(\w+)\/report$/, viewClassReport],
   [/^#\/about$/, viewAbout],
-  [/^#\/settings$/, viewSettings]
+  [/^#\/settings$/, viewSettings],
+  [/^#\/admin$/, viewAdmin],
+  [/^#\/admin\/child\/(\w+)$/, viewAdminChild],
+  [/^#\/import\/(.+)$/, viewImport]
 ];
 function route(){
   const h = location.hash || '#/';
@@ -323,11 +326,13 @@ function viewChildren(){
   topbar({ title:'Children', sub: roleLabel() });
   const list = S.children.slice().sort((a, b) => a.name.localeCompare(b.name));
   render(`
+    ${S.role === 'family' ? followUpCard() : ''}
     ${list.length ? `<div class="list">${list.map(childItem).join('')}</div>` :
       `<div class="card empty"><div class="big">🌱</div><h2>No children yet</h2><p class="muted">${S.role==='teacher' ? 'Create a class to add your students, or add a single child here.' : 'Add the first child to start the screening.'}</p>
        <button class="btn primary" id="add1">Add a child</button> ${S.role==='teacher' ? '<a class="btn ghost" href="#/classes">Create a class</a>' : ''}</div>`}
   `, { tab:'#/children' });
   $('#add1')?.addEventListener('click', addChildSheet);
+  bindFollowUp();
   fab(addChildSheet, 'Add child');
 }
 function roleLabel(){ return { teacher:'Teacher', therapist:'Therapist', family:'Family' }[S.role] || ''; }
@@ -423,14 +428,14 @@ function viewChild(id){
   $('#startsession')?.addEventListener('click', () => location.hash = `#/child/${c.id}/assess/${plan.area.id}`);
   $('#focusSel')?.addEventListener('change', e => { c.focusArea = e.target.value || null; save(); route(); });
 }
-function childSummary(c){
+function childSummary(c, reportHref){
   const p = profile(c), vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
   const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((x, y) => vals[x.id] - vals[y.id]);
   const diff = AREAS.filter(a => vals[a.id] != null && vals[a.id] > GOAL);
   const picks = []; for (let r = 0; picks.length < 3 && r < 3; r++) need.forEach(a => { if (picks.length < 3 && a.activities[r]) picks.push({ a, t: a.activities[r] }); });
   const mk = markers(c), below = mk.filter(x => x.type === 'below').length, above = mk.filter(x => x.type === 'above').length;
   const k = c.classId && klass(c.classId) ? klass(c.classId) : { set: c.set }, f = ageFit(c, k);
-  return `<div class="section-head"><h2>Summary</h2><a class="small" href="#/child/${c.id}/report">Full report ›</a></div>
+  return `<div class="section-head"><h2>Summary</h2><a class="small" href="${reportHref || '#/child/' + c.id + '/report'}">Full report ›</a></div>
   <div class="card">
     ${AREAS.map(a => `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)"><span class="small" style="flex:1;font-weight:600">${a.name}</span><b class="small" style="width:34px;text-align:right;color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b><span style="width:12px"></span>${vals[a.id] == null ? '<span class="chip grey">Not assessed</span>' : `<span class="dot ${status(vals[a.id]).k}" title="${status(vals[a.id]).t}"></span>`}</div>`).join('')}
     <div style="margin-top:12px" class="small">
@@ -800,6 +805,8 @@ function viewSettings(){
       <label class="f"><span>I use the app as</span><div class="seg" id="roles">${[['teacher','Teacher'],['therapist','Therapist'],['family','Family']].map(([id, l]) => `<button data-r="${id}" class="${S.role===id?'on':''}">${l}</button>`).join('')}</div></label>
       <button class="btn primary block" id="saveP">Save</button>
     </div>
+    ${S.role === 'family' ? followUpCard() : ''}
+    ${S.admin ? `<a class="card row between" href="#/admin" style="text-decoration:none;color:inherit"><div><b>Admin area</b><div class="tiny muted">Families who shared data with you · ${Object.keys(S.admin.shared||{}).length} children</div></div><span class="chev">${svg('chevron',18)}</span></a>` : ''}
     <div class="card">
       <h3>Your data</h3>
       <p class="small muted">${S.children.length} children · ${S.classes.length} classes · ${nRec} assessments. Everything is stored only on this device and browser.</p>
@@ -813,6 +820,7 @@ function viewSettings(){
       This is a developmental screening, not a clinical diagnosis. It supports, and does not replace, professional judgement.
     </div>
   `, { tab:'#/settings' });
+  bindFollowUp();
   let role = S.role;
   $('#roles').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; role = b.dataset.r; document.querySelectorAll('#roles button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#saveP').onclick = () => { S.name = $('#uname').value.trim(); S.role = role; save(); toast('Saved'); route(); };
@@ -831,6 +839,161 @@ function loadDemo(){
     S.children.push({ id: uid(), name: n, dob: mkDob(m), set:'prek', classId: k.id, records:[{ id: uid(), date: todayISO(), ts: Date.now(), set:'prek', age:m, scores: sc, kind:'class' }], sessions:[], created: todayISO(), demo:true });
   });
   save(); location.hash = '#/class/' + k.id;
+}
+
+
+/* ================= PEDAGOGICAL FOLLOW-UP (families → Dra Suellen) =================
+   No server: the family sends a private link (data inside the link's #fragment, never sent to any server).
+   Dra Suellen opens it on her device and the data is kept in her Admin area. */
+const FOLLOWUP = { name:'Pedagogical follow-up with Dra Suellen Balado', price:'' }; // set price text, e.g. 'R$ 150/month'
+function followUpCard(){
+  const sharedN = S.children.filter(c => c.sharedAt).length;
+  return `<div class="card pink" style="margin-bottom:14px">
+    <div class="eyebrow">Paid service</div><h3>${FOLLOWUP.name}</h3>
+    <p class="small" style="margin-bottom:10px">Dra Suellen follows your child's development with you: she reviews the screenings you record here and guides you with activities and next steps for home.${FOLLOWUP.price ? ' <b>' + esc(FOLLOWUP.price) + '</b>.' : ''}</p>
+    <div class="stack">
+      <button class="btn primary block" id="hireFU">Hire the follow-up service</button>
+      <button class="btn ghost block" id="shareFU" ${S.children.length ? '' : 'disabled'}>${sharedN ? 'Send updated data to Dra Suellen' : 'Share my data with Dra Suellen'}</button>
+    </div>
+    ${sharedN ? `<div class="tiny muted" style="margin-top:8px">Last sent: ${fmtDate(S.children.map(c => c.sharedAt).filter(Boolean).sort().pop())}</div>` : ''}
+  </div>`;
+}
+function bindFollowUp(){
+  $('#hireFU')?.addEventListener('click', () => {
+    const msg = `Hello Dra Suellen! I would like to hire the pedagogical follow-up service for my child.`;
+    if (CONFIG.whatsapp) return window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
+    if (CONFIG.email) return location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent('Pedagogical follow-up')}&body=${encodeURIComponent(msg)}`;
+    toast('Contact details coming soon');
+  });
+  $('#shareFU')?.addEventListener('click', shareSheet);
+}
+async function packData(obj){
+  const json = JSON.stringify(obj);
+  try {
+    const cs = new CompressionStream('deflate-raw');
+    const buf = await new Response(new Blob([json]).stream().pipeThrough(cs)).arrayBuffer();
+    return 'z.' + b64url(new Uint8Array(buf));
+  } catch(e) { return 'p.' + b64url(new TextEncoder().encode(json)); }
+}
+async function unpackData(str){
+  const [kind, data] = [str.slice(0, 1), str.slice(2)];
+  const bytes = unb64url(data);
+  if (kind === 'z'){ const ds = new DecompressionStream('deflate-raw'); return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text()); }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function b64url(u8){ let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function unb64url(s){ s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function shareSheet(){
+  const fam = S.family || {};
+  sheet(`<h2>Share with Dra Suellen</h2>
+    <p class="small muted">Only the children you tick are shared. You can send an update whenever you record a new screening.</p>
+    <label class="f"><span>Your name</span><input class="input" id="pn" value="${esc(fam.parent || S.name || '')}" autocomplete="name"></label>
+    <label class="f"><span>Your WhatsApp or e-mail (so Dra Suellen can reply)</span><input class="input" id="pc" value="${esc(fam.contact || '')}"></label>
+    <div class="f"><span class="small" style="font-weight:600;color:var(--mute)">Children</span>
+      ${S.children.map(c => `<label class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" class="sc" value="${c.id}" checked style="width:20px;height:20px"> <span><b>${esc(c.name)}</b> <span class="tiny muted">${ageMonths(c.dob)} months · ${assessedCount(profile(c))}/6 areas</span></span></label>`).join('')}</div>
+    <label class="row small" style="align-items:flex-start;gap:10px;margin:14px 0"><input type="checkbox" id="consent" style="width:22px;height:22px;flex:0 0 22px"> <span>I am the parent or legal guardian and I authorise sharing these children's names, dates of birth and screening results with Dra Suellen Balado for pedagogical follow-up. I can ask for this data to be deleted at any time.</span></label>
+    <button class="btn primary block" id="send" disabled>Create and send the link</button>`, (el, close) => {
+    const upd = () => el.querySelector('#send').disabled = !(el.querySelector('#consent').checked && el.querySelector('#pn').value.trim() && el.querySelectorAll('.sc:checked').length);
+    el.addEventListener('input', upd); el.addEventListener('change', upd);
+    el.querySelector('#send').onclick = async () => {
+      const parent = el.querySelector('#pn').value.trim(), contact = el.querySelector('#pc').value.trim();
+      const ids = [...el.querySelectorAll('.sc:checked')].map(x => x.value);
+      S.family = { parent, contact, id: (S.family && S.family.id) || uid() };
+      const kids = S.children.filter(c => ids.includes(c.id)).map(c => ({ id: c.id, name: c.name, dob: c.dob, set: c.set, records: c.records || [], sessions: c.sessions || [] }));
+      const payload = { t:'ddp-share', v:1, at: new Date().toISOString(), family: S.family, consent: true, children: kids };
+      const link = location.origin + location.pathname + '#/import/' + await packData(payload);
+      const now = todayISO(); S.children.forEach(c => { if (ids.includes(c.id)) c.sharedAt = now; }); save();
+      close();
+      const text = `Dra Suellen, here is the DDP Screening data of ${kids.map(k => k.name.split(' ')[0]).join(', ')} (from ${parent}). Open the link to receive it:`;
+      sheet(`<h2>Link ready</h2><p class="small muted">Send it only to Dra Suellen. Anyone with this link can see the data inside it.</p>
+        <div class="stack">
+          ${CONFIG.whatsapp ? `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text + ' ' + link)}">Send by WhatsApp</a>` : ''}
+          ${navigator.share ? `<button class="btn ${CONFIG.whatsapp ? 'ghost' : 'primary'} block" id="nshare">Share…</button>` : ''}
+          ${CONFIG.email ? `<a class="btn ghost block" href="mailto:${CONFIG.email}?subject=${encodeURIComponent('DDP Screening data')}&body=${encodeURIComponent(text + '\n\n' + link)}">Send by e-mail</a>` : ''}
+          <button class="btn soft block" id="copy">Copy link</button>
+        </div>`, (el2) => {
+        el2.querySelector('#nshare')?.addEventListener('click', () => navigator.share({ title:'DDP Screening data', text, url: link }).catch(() => {}));
+        el2.querySelector('#copy').onclick = () => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => { prompt('Copy this link:', link); });
+      });
+      route();
+    };
+  });
+}
+
+/* ---------- Admin area (Dra Suellen) ---------- */
+async function sha(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ddp:' + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function adminUnlocked(){ try { return sessionStorage.getItem('ddp.admin') === '1'; } catch(e) { return false; } }
+function adminGate(then){
+  S.admin = S.admin || { shared: {} };
+  if (adminUnlocked()) return then();
+  topbar({ back:'#/', title:'Admin', sub:'Dra Suellen Balado' });
+  const first = !S.admin.pin;
+  render(`<div class="card" style="margin-top:10px"><h2>${first ? 'Create your admin PIN' : 'Admin area'}</h2>
+    <p class="small muted">${first ? 'Choose a PIN (4+ digits) to protect the families\' data on this device.' : 'Enter your PIN.'}</p>
+    <label class="f"><input class="input" id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"></label>
+    ${first ? '<label class="f"><input class="input" id="pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="Repeat PIN"></label>' : ''}
+    <button class="btn primary block" id="go">${first ? 'Create PIN' : 'Open'}</button></div>`, { tab:'' });
+  const go = async () => {
+    const p = $('#pin').value.trim(); if (p.length < 4) return toast('Use at least 4 digits');
+    if (first){ if (p !== $('#pin2').value.trim()) return toast('The PINs do not match'); S.admin.pin = await sha(p); save(); }
+    else if (await sha(p) !== S.admin.pin) return toast('Wrong PIN');
+    try { sessionStorage.setItem('ddp.admin', '1'); } catch(e) {}
+    then();
+  };
+  $('#go').onclick = go; $('#pin').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+function viewAdmin(){
+  adminGate(() => {
+    topbar({ back:'#/settings', title:'Admin', sub:'Families in follow-up' });
+    const sh = Object.values(S.admin.shared || {});
+    const fams = {}; sh.forEach(x => { const f = x.family.id || x.family.parent; (fams[f] = fams[f] || { family: x.family, kids: [] }).kids.push(x); });
+    render(`
+      <div class="card sky"><b>How families share</b><p class="small" style="margin:6px 0 0">In the Family profile, a parent taps <b>Share my data with Dra Suellen</b>, gives consent and sends you a link. Open that link on this device and the data appears here.</p></div>
+      <div class="section-head"><h2>Families</h2><span class="tiny muted">${Object.keys(fams).length} · ${sh.length} children</span></div>
+      ${sh.length ? Object.values(fams).map(f => `<div class="card" style="padding:12px 14px">
+        <div class="row between"><div><b>${esc(f.family.parent)}</b><div class="tiny muted">${esc(f.family.contact || 'no contact given')}</div></div>
+        ${/^\+?[\d\s()-]{8,}$/.test(f.family.contact || '') ? `<a class="btn sm soft" target="_blank" rel="noopener" href="https://wa.me/${(f.family.contact||'').replace(/\D/g,'')}">WhatsApp</a>` : /@/.test(f.family.contact || '') ? `<a class="btn sm soft" href="mailto:${esc(f.family.contact)}">E-mail</a>` : ''}</div>
+        <div class="list" style="margin:10px 0 0;box-shadow:none;border:1px solid var(--line)">${f.kids.map(x => { const c = x.child, p = profile(c), red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).length;
+          return `<a class="item" href="#/admin/child/${c.id}"><div class="avatar p">${initials(c.name)}</div><div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)} months · ${SET[suggestSet(ageMonths(c.dob))].name} · received ${fmtDate(x.receivedAt)}</div></div>${assessedCount(p) ? (red ? `<span class="chip red">${red} area${red>1?'s':''}</span>` : '<span class="chip green">On target</span>') : '<span class="chip grey">No data</span>'}<span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div></div>`).join('')
+      : `<div class="card empty"><div class="big">📬</div><p class="muted">No family has shared data yet.</p></div>`}
+      <button class="btn ghost block" id="lock" style="margin-top:6px">Lock admin area</button>
+    `, { tab:'#/settings' });
+    $('#lock').onclick = () => { try { sessionStorage.removeItem('ddp.admin'); } catch(e) {} location.hash = '#/'; };
+  });
+}
+function viewAdminChild(id){
+  adminGate(() => {
+    const x = (S.admin.shared || {})[id]; if (!x) return location.hash = '#/admin';
+    const c = x.child, p = profile(c), m = ageMonths(c.dob), n = assessedCount(p);
+    const vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
+    topbar({ back:'#/admin', title: c.name, sub: `${m} months · ${SET[c.set].name} · family`, actions:`<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` });
+    render(`
+      <div class="banner info"><div>👪</div><div>Shared by <b>${esc(x.family.parent)}</b>${x.family.contact ? ' · ' + esc(x.family.contact) : ''} · received ${fmtDate(x.receivedAt)}. Read-only copy.</div></div>
+      <div class="card"><div class="row between"><div><div class="eyebrow">Profile</div><b>${n} of 6 areas assessed</b></div>${setChip(c.set)}</div>
+        <div class="small muted">Born ${fmtDate(c.dob)} · Expected for age: <b>${LV[expectedScore(c.set, m)-1]}</b></div>
+        ${n ? radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }]) + '<div class="legend-row"><span><i></i>Child</span><span><i class="d"></i>Goal: Proficient</span></div>' : '<p class="muted small">No screening recorded yet.</p>'}</div>
+      ${n ? childSummary(c, 'javascript:void 0" id="pdf2') : ''}
+      ${n ? `<div class="section-head"><h2>By strand</h2></div>${AREAS.filter(a => p.scores[a.id]).map(a => { const sc = p.scores[a.id]; return `<details class="card acc"><summary><div class="row">${areaIcon(a)}<div style="flex:1"><b class="small">${a.name}</b><div>${stChip(avg(sc))}</div></div><b>${r1(avg(sc))}</b><span class="chev">${svg('chevron',16)}</span></div></summary><div style="margin-top:10px">${a.strands.map((s, i) => `<div class="strandrow"><div style="flex:1">${esc(s)}</div><span class="chip ${status(sc[i]).k}">${LV[sc[i]-1]}</span></div>`).join('')}</div></details>`; }).join('')}` : ''}
+      ${(c.records||[]).length ? `<div class="section-head"><h2>History</h2></div><div class="card"><div class="timeline">${c.records.slice().reverse().map(r => `<div class="tl done"><b class="small">${fmtDate(r.date)}</b> · <span class="small">${Object.keys(r.scores).length === 6 ? 'All six areas' : Object.keys(r.scores).map(a => AREAS.find(z => z.id === a).short).join(', ')}</span></div>`).join('')}</div></div>` : ''}
+      <button class="btn ghost block" id="del" style="border-color:var(--red);color:var(--red)">Delete this child's data</button>
+    `, { tab:'#/settings' });
+    const pdf = () => printChild(c);
+    $('#pdf').onclick = pdf; $('#pdf2')?.addEventListener('click', e => { e.preventDefault(); pdf(); });
+    $('#del').onclick = () => confirmSheet('Delete ' + c.name + '?', 'The shared data will be removed from this device (for example, at the family\'s request).', 'Delete', () => { delete S.admin.shared[id]; save(); location.hash = '#/admin'; });
+  });
+}
+function viewImport(data){
+  unpackData(data).then(x => {
+    if (!x || x.t !== 'ddp-share' || !Array.isArray(x.children)) throw new Error('bad');
+    adminGate(() => {
+      topbar({ back:'#/admin', title:'Receive shared data' });
+      render(`<div class="card"><div class="eyebrow">From a family</div><h2>${esc(x.family.parent)}</h2>
+        <div class="small muted">${esc(x.family.contact || '')} · sent ${fmtDate(x.at.slice(0,10))} · consent given ✓</div><hr>
+        ${x.children.map(c => `<div class="row" style="padding:6px 0"><div class="avatar p">${initials(c.name)}</div><div><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)} months · ${(c.records||[]).length} record(s)${S.admin.shared?.[c.id] ? ' · <b>updates existing</b>' : ''}</div></div></div>`).join('')}
+        <button class="btn primary block" id="ok" style="margin-top:12px">Save to my admin area</button></div>`, { tab:'' });
+      $('#ok').onclick = () => { S.admin.shared = S.admin.shared || {}; x.children.forEach(c => S.admin.shared[c.id] = { family: x.family, child: c, receivedAt: todayISO(), sentAt: x.at }); save(); toast('Saved'); location.hash = '#/admin'; };
+    });
+  }).catch(() => { render(`<div class="card empty"><div class="big">⚠️</div><h2>This link could not be read</h2><p class="muted">It may be incomplete. Ask the family to send it again.</p></div>`, { tab:'' }); });
 }
 
 /* ================= PRINT / PDF ================= */
@@ -914,7 +1077,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.123225';
+const APP_VERSION = '20261129.123615';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

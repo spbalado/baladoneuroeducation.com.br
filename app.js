@@ -336,7 +336,7 @@ function childItem(c){
   const sug = suggestSet(m), alert = sug !== c.set && S.role !== 'teacher';
   return `<a class="item" href="#/child/${c.id}"><div class="avatar ${n===6?'':'p'}">${initials(c.name)}</div>
    <div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${m} months · ${SET[c.set].name}${c.classId && klass(c.classId) ? ' · ' + esc(klass(c.classId).name) : ''}</div></div>
-   ${alert ? '<span class="chip amber">Set change</span>' : n===6 ? '' : `<span class="chip grey">${n}/6</span>`}<span class="chev">${svg('chevron', 18)}</span></a>`;
+   ${Object.keys(c.drafts||{}).length ? '<span class="chip pink">In progress</span>' : alert ? '<span class="chip amber">Set change</span>' : n===6 ? '' : `<span class="chip grey">${n}/6</span>`}<span class="chev">${svg('chevron', 18)}</span></a>`;
 }
 /* Age fit of a student against the class set: -1 younger, 0 fits, +1 older */
 const SET_ORDER = D.sets.map(x => x.id);
@@ -356,7 +356,7 @@ function classChildItem(c, k){
   const m = ageMonths(c.dob), n = assessedCount(profile(c));
   return `<a class="item" href="#/child/${c.id}"><div class="avatar ${n===6?'':'p'}" style="position:relative">${initials(c.name)}${fitDot(c, k)}</div>
    <div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${m} months${fitText(c, k)}</div></div>
-   ${n===6 ? '' : `<span class="chip grey">${n}/6</span>`}<span class="chev">${svg('chevron', 18)}</span></a>`;
+   ${Object.keys(c.drafts||{}).length ? '<span class="chip pink">In progress</span>' : n===6 ? '' : `<span class="chip grey">${n}/6</span>`}<span class="chev">${svg('chevron', 18)}</span></a>`;
 }
 function addChildSheet(prefClass){
   if (S.role === 'family' && S.children.length >= 3) return toast('The Family plan follows up to 3 children');
@@ -395,6 +395,9 @@ function viewChild(id){
   const vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
   render(`
     ${sug !== c.set && S.role !== 'teacher' ? `<div class="banner warn"><div>🔔</div><div><b>Set transition suggested:</b> ${SET[c.set].name} → ${SET[sug].name} (${m} months). <button class="btn sm soft" id="applyset" style="margin-top:8px">Switch to ${SET[sug].name}</button></div></div>` : ''}
+    ${Object.values(c.drafts || {}).map(d => { const ar = d.key.startsWith('session:') ? AREAS.find(x => x.id === d.key.slice(8)) : null, rated = Object.values(d.scores).reduce((t, v) => t + v.filter(Boolean).length, 0), tot = ar ? ar.strands.length : 33;
+      return `<div class="banner pink"><div>📝</div><div style="flex:1"><b>Unfinished ${ar ? 'session (' + ar.short + ')' : 'screening'}</b> · ${rated} of ${tot} strands rated · ${fmtDate(new Date(d.updated).toISOString().slice(0,10))}
+      <div class="row" style="margin-top:8px;gap:8px"><a class="btn sm primary" href="#/child/${c.id}/assess${ar ? '/' + ar.id : ''}">Continue</a><button class="btn sm ghost" data-discard="${d.key}" style="padding:8px 12px">Discard</button></div></div></div>`; }).join('')}
     ${due ? `<div class="banner warn"><div>⏰</div><div>Last assessment was on ${fmtDate(last)}. A new screening is due (6-month cycle).</div></div>` : ''}
     <div class="card">
       <div class="row between"><div><div class="eyebrow">Profile</div><b>${n === 6 ? 'Screening complete' : `${n} of 6 areas assessed`}</b></div>${setChip(c.set)}</div>
@@ -402,7 +405,7 @@ function viewChild(id){
       ${n ? `<div style="margin-top:6px">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
       <div class="legend-row"><span><i></i>${esc(c.name.split(' ')[0])}</span><span><i class="d"></i>Goal: Proficient</span></div>` : ''}
       <div class="grid2" style="margin-top:8px">
-        <a class="btn primary sm" href="#/child/${c.id}/assess">${n ? 'Full reassessment' : 'Full screening'}</a>
+        <a class="btn primary sm" href="#/child/${c.id}/assess">${c.drafts?.full ? 'Continue screening' : n ? 'Full reassessment' : 'Full screening'}</a>
         <a class="btn soft sm ${n ? '' : 'disabled'}" href="${n ? '#/child/' + c.id + '/report' : 'javascript:void 0'}" ${n ? '' : 'style="opacity:.45;pointer-events:none"'}>View report</a>
       </div>
     </div>
@@ -415,6 +418,7 @@ function viewChild(id){
   `, { tab:'#/children' });
   $('#applyset')?.addEventListener('click', () => { c.set = sug; save(); toast('Set updated to ' + SET[sug].name); route(); });
   $('#edit').onclick = () => editChildSheet(c);
+  document.querySelectorAll('[data-discard]').forEach(btn => btn.addEventListener('click', () => confirmSheet('Discard the unfinished questionnaire?', 'Answers that were not saved will be lost.', 'Discard', () => { delete c.drafts[btn.dataset.discard]; save(); route(); })));
   $('#startsession')?.addEventListener('click', () => location.hash = `#/child/${c.id}/assess/${plan.area.id}`);
   $('#focusSel')?.addEventListener('change', e => { c.focusArea = e.target.value || null; save(); route(); });
 }
@@ -462,8 +466,13 @@ function viewAssess(id, onlyArea){
   const isSession = !!onlyArea;
   const areas = onlyArea ? AREAS.filter(a => a.id === onlyArea) : AREAS;
   const prev = profile(c).scores;
-  const draft = { scores: Object.fromEntries(areas.map(a => [a.id, (prev[a.id] || a.strands.map(() => 0)).slice()])) };
-  let step = onlyArea ? 1 : 0; // 0 = intro
+  const key = onlyArea ? 'session:' + onlyArea : 'full';
+  c.drafts = c.drafts || {}; if (c.draft){ c.drafts[c.draft.key] = c.draft; delete c.draft; }
+  const saved = c.drafts[key] && c.drafts[key].set === c.set ? c.drafts[key] : null;
+  const draft = { scores: saved ? JSON.parse(JSON.stringify(saved.scores)) : Object.fromEntries(areas.map(a => [a.id, (prev[a.id] || a.strands.map(() => 0)).slice()])), note: saved?.note || '' };
+  let step = saved ? Math.max(onlyArea ? 1 : 0, Math.min(saved.step, areas.length)) : (onlyArea ? 1 : 0); // 0 = intro
+  function persist(){ c.drafts[key] = { key, set: c.set, scores: draft.scores, step, note: draft.note, updated: Date.now() }; save(); }
+  if (saved) setTimeout(() => toast('Continuing where you left off'), 300);
   const total = areas.reduce((s, a) => s + a.strands.length, 0);
   const done = () => areas.reduce((s, a) => s + draft.scores[a.id].filter(Boolean).length, 0);
 
@@ -475,40 +484,41 @@ function viewAssess(id, onlyArea){
         <div class="stack">${AREAS.map((a, i) => `<div class="area-tile">${areaIcon(a)}<div><div class="tiny muted">Part ${i+1} · ${a.strands.length} strands</div><b>${a.name}</b></div></div>`).join('')}</div>
         <div class="banner pink" style="margin-top:14px"><div>💡</div><div>Previous answers are pre-selected, so a reassessment only needs changes. The child may show a skill in either language.</div></div>
         <div class="bottombar"><a class="btn ghost" href="#/child/${c.id}">Cancel</a><button class="btn primary" id="next">Start</button></div>`, { q:true });
-      $('#next').onclick = () => { step = 1; draw(); };
+      $('#next').onclick = () => { step = 1; persist(); draw(); };
       return;
     }
     const a = areas[step - 1];
     topbar({ back:'#/child/' + c.id, title: isSession ? `Session ${plan.n} · ${plan.type === 'assessment' ? 'assessment' : 'reassessment'}` : `Part ${AREAS.indexOf(a) + 1} of 6`, sub: `${c.name} · ${SET[c.set].name}` });
     const marks = SET[c.set].markers;
     render(`
-      <div class="qhead"><div class="row between small" style="margin-bottom:6px"><b>${a.name}</b><span class="muted">${done()}/${total}</span></div><div class="progress"><i style="width:${done()/total*100}%"></i></div></div>
+      <div class="qhead"><div class="row between small" style="margin-bottom:6px"><b>${a.name}</b><span class="muted">${done()}/${total}</span></div><div class="progress"><i style="width:${done()/total*100}%"></i></div><div class="tiny muted" style="margin-top:5px">✓ Progress is saved automatically. You can leave and continue later.</div></div>
       ${a.id === 'language' ? `<div class="legend" style="margin-bottom:12px"><b>L1</b> = child's native/home language. <b>L2</b> = the language the child is currently learning.</div>` : ''}
       ${a.principles.length ? `<details class="card flat acc" style="padding:12px 14px"><summary class="row between"><b class="small">Bilingual lens for this area</b><span class="chev">${svg('chevron', 16)}</span></summary><ul class="small" style="margin:8px 0 0;padding-left:18px">${a.principles.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
       ${a.strands.map((s, i) => `<div class="strand" id="s${i}"><h3>${esc(s)}</h3>
         ${D.rubrics[c.set][a.id][i].map((txt, l) => `<button class="opt ${draft.scores[a.id][i] === l+1 ? 'on' : ''}" data-i="${i}" data-l="${l+1}"><div class="lv"><span>${LV[l]} · ${l+1}</span><span class="row" style="gap:8px"><span class="tiny" style="text-transform:none;letter-spacing:0;font-weight:500">${marks[l]}m</span><span class="radio"></span></span></div>${esc(txt)}</button>`).join('')}
       </div>`).join('')}
-      ${isSession ? `<label class="f"><span>Session notes (optional)</span><textarea class="input" id="note" placeholder="What was worked on, strategies used, observations…"></textarea></label>` : ''}
+      ${isSession ? `<label class="f"><span>Session notes (optional)</span><textarea class="input" id="note" placeholder="What was worked on, strategies used, observations…">${esc(draft.note)}</textarea></label>` : ''}
       <div class="bottombar"><button class="btn ghost" id="prev">${step === 1 && !isSession ? 'Intro' : step === 1 ? 'Cancel' : 'Back'}</button><button class="btn primary" id="next">${step === areas.length ? 'Save' : 'Next area'}</button></div>
     `, { q:true });
     $('#view').onclick = e => {
       const b = e.target.closest('.opt'); if (!b) return;
-      const i = +b.dataset.i, l = +b.dataset.l; draft.scores[a.id][i] = l;
+      const i = +b.dataset.i, l = +b.dataset.l; draft.scores[a.id][i] = l; persist();
       b.parentElement.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b));
       $('.qhead .muted').textContent = `${done()}/${total}`; $('.progress i').style.width = done()/total*100 + '%';
       const nx = document.getElementById('s' + (i + 1)); if (nx && !draft.scores[a.id][i+1]) setTimeout(() => nx.scrollIntoView({ behavior:'smooth', block:'start' }), 180);
     };
-    $('#prev').onclick = () => { if (step === 1 && isSession) return location.hash = '#/child/' + c.id; step--; draw(); };
+    $('#note')?.addEventListener('input', e => { draft.note = e.target.value; persist(); });
+    $('#prev').onclick = () => { if (step === 1 && isSession) return location.hash = '#/child/' + c.id; step--; persist(); draw(); };
     $('#next').onclick = () => {
       const miss = draft.scores[a.id].findIndex(v => !v);
       if (miss >= 0){ toast('Please rate every strand'); document.getElementById('s' + miss).scrollIntoView({ behavior:'smooth', block:'center' }); return; }
-      if (step < areas.length){ step++; return draw(); }
+      if (step < areas.length){ step++; persist(); return draw(); }
       const rec = { id: uid(), date: todayISO(), ts: Date.now(), set: c.set, age: ageMonths(c.dob), scores: draft.scores, kind: isSession ? 'session' : 'screening' };
       if (isSession){
         rec.session = plan.n; rec.note = ($('#note')?.value || '').trim();
         c.sessions = c.sessions || []; c.sessions.push({ n: plan.n, date: rec.date, area: onlyArea, type: plan.type });
       }
-      c.records = c.records || []; c.records.push(rec); save();
+      c.records = c.records || []; c.records.push(rec); delete c.drafts[key]; save();
       toast(isSession ? 'Session saved · next session planned' : 'Screening saved');
       location.hash = isSession ? '#/child/' + c.id : '#/child/' + c.id + '/report';
     };
@@ -633,7 +643,8 @@ function viewClass(id){
     <div class="card">
       <div class="row between"><div><div class="eyebrow">Class screening</div><b>${assessed} of ${kids.length} students fully assessed</b></div>${setChip(k.set)}</div>
       <div class="progress" style="margin:10px 0 14px"><i style="width:${kids.length ? assessed/kids.length*100 : 0}%"></i></div>
-      <div class="grid2"><a class="btn primary sm ${kids.length?'':'disabled'}" href="#/class/${k.id}/assess" ${kids.length?'':'style="opacity:.45;pointer-events:none"'}>Assess class</a>
+      ${k.draft ? `<div class="banner pink" style="margin:0 0 12px"><div>📝</div><div><b>Unfinished class assessment</b> — stopped at strand ${(k.draft.idx||0)+1} of 33 · ${fmtDate(new Date(k.draft.updated).toISOString().slice(0,10))}. <button class="btn sm ghost" id="discardK" style="margin-top:8px;padding:6px 12px">Discard</button></div></div>` : ''}
+      <div class="grid2"><a class="btn primary sm ${kids.length?'':'disabled'}" href="#/class/${k.id}/assess" ${kids.length?'':'style="opacity:.45;pointer-events:none"'}>${k.draft ? 'Continue assessment' : 'Assess class'}</a>
       <a class="btn soft sm" href="#/class/${k.id}/report" ${Object.keys(cp.scores).length?'':'style="opacity:.45;pointer-events:none"'}>Class report</a></div>
     </div>
     ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set (marked with a dot below). The class keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
@@ -641,6 +652,7 @@ function viewClass(id){
     ${kids.length ? `<div class="list">${kids.map(c => classChildItem(c, k)).join('')}</div>${fitKey(k, kids)}` : `<div class="card empty"><p class="muted">No students in this class yet.</p></div>`}
   `, { tab:'#/classes' });
   $('#edit').onclick = () => classSheet(k);
+  $('#discardK')?.addEventListener('click', () => confirmSheet('Discard the unfinished assessment?', 'Answers that were not saved as a finished assessment will be lost.', 'Discard', () => { delete k.draft; save(); route(); }));
   $('#addmany').onclick = () => sheet(`<h2>Add students</h2><label class="f"><span>One per line: <b>name and date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="8" placeholder="Ana Silva, 14/03/2022"></textarea></label><button class="btn primary block" id="ok">Add</button>`,
     (el, close) => el.querySelector('#ok').onclick = () => { const r = parseStudents(el.querySelector('#ks').value, k); save(); close(); route(); importResult(r); });
 }
@@ -650,13 +662,17 @@ function viewClassAssess(id){
   const k = klass(id); if (!k) return location.hash = '#/classes';
   const kids = S.children.filter(c => c.classId === k.id).sort((a, b) => a.name.localeCompare(b.name));
   const flat = AREAS.flatMap(a => a.strands.map((s, i) => ({ a, s, i })));
-  const draft = Object.fromEntries(kids.map(c => { const p = profile(c).scores; return [c.id, Object.fromEntries(AREAS.map(a => [a.id, (p[a.id] || a.strands.map(() => 0)).slice()]))]; }));
-  let idx = 0;
+  const saved = k.draft && k.draft.set === k.set ? k.draft : null;
+  const draft = Object.fromEntries(kids.map(c => { const p = profile(c).scores; const d = saved?.scores?.[c.id];
+    return [c.id, Object.fromEntries(AREAS.map(a => [a.id, (d?.[a.id] || p[a.id] || a.strands.map(() => 0)).slice()]))]; }));
+  let idx = saved ? Math.min(saved.idx || 0, flat.length - 1) : 0;
+  function persist(){ k.draft = { set: k.set, idx, scores: draft, updated: Date.now() }; save(); }
+  if (saved) setTimeout(() => toast(`Continuing at strand ${idx + 1} of ${flat.length}`), 300);
   function draw(){
     const { a, s, i } = flat[idx];
     topbar({ back:'#/class/' + k.id, title:`Class assessment`, sub:`${k.name} · ${SET[k.set].name}` });
     render(`
-      <div class="qhead"><div class="row between small" style="margin-bottom:6px"><b>${a.short}</b><span class="muted">Strand ${idx+1} of ${flat.length}</span></div><div class="progress"><i style="width:${(idx+1)/flat.length*100}%"></i></div></div>
+      <div class="qhead"><div class="row between small" style="margin-bottom:6px"><b>${a.short}</b><span class="muted">Strand ${idx+1} of ${flat.length}</span></div><div class="progress"><i style="width:${(idx+1)/flat.length*100}%"></i></div><div class="tiny muted" style="margin-top:5px">✓ Progress is saved automatically. You can leave and continue later.</div></div>
       <div class="card">
         <div class="eyebrow">${a.name}</div><h2 style="font-size:20px">${esc(s)}</h2>
         ${a.id === 'language' ? `<div class="legend" style="margin-bottom:10px"><b>L1</b> = child's native/home language. <b>L2</b> = the language the child is currently learning.</div>` : ''}
@@ -668,19 +684,19 @@ function viewClassAssess(id){
         return `<tr><td>${esc(c.name)}<div class="tiny muted">${ageMonths(c.dob)}m${fitText(c, k)}</div></td><td style="width:150px"><select data-c="${c.id}" class="${v?'set'+v:''}"><option value="0">—</option>${LV.map((l, j) => `<option value="${j+1}" ${v===j+1?'selected':''}>${j+1} · ${l}</option>`).join('')}</select></td></tr>`; }).join('')}</table></div>
       <div class="bottombar"><button class="btn ghost" id="prev">${idx ? 'Back' : 'Cancel'}</button><button class="btn primary" id="next">${idx === flat.length - 1 ? 'Save' : 'Next strand'}</button></div>
     `, { q:true });
-    $('#view').onchange = e => { const sel = e.target.closest('select[data-c]'); if (!sel) return; draft[sel.dataset.c][a.id][i] = +sel.value; sel.className = +sel.value ? 'set' + sel.value : ''; };
+    $('#view').onchange = e => { const sel = e.target.closest('select[data-c]'); if (!sel) return; draft[sel.dataset.c][a.id][i] = +sel.value; persist(); sel.className = +sel.value ? 'set' + sel.value : ''; };
     $('#fill').onclick = () => sheet(`<h3>Set every empty row in this strand to:</h3><div class="stack">${LV.map((l, j) => `<button class="btn soft block" data-v="${j+1}">${j+1} · ${l}</button>`).join('')}</div>`,
-      (el, close) => el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; kids.forEach(c => { if (!draft[c.id][a.id][i]) draft[c.id][a.id][i] = +b.dataset.v; }); close(); draw(); });
-    $('#prev').onclick = () => { if (!idx) return location.hash = '#/class/' + k.id; idx--; draw(); };
+      (el, close) => el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; kids.forEach(c => { if (!draft[c.id][a.id][i]) draft[c.id][a.id][i] = +b.dataset.v; }); persist(); close(); draw(); });
+    $('#prev').onclick = () => { if (!idx) return location.hash = '#/class/' + k.id; idx--; persist(); draw(); };
     $('#next').onclick = () => {
-      if (idx < flat.length - 1){ idx++; return draw(); }
+      if (idx < flat.length - 1){ idx++; persist(); return draw(); }
       const date = todayISO(), ts = Date.now();
       kids.forEach(c => {
         const sc = {}; AREAS.forEach(a2 => { if (draft[c.id][a2.id].every(Boolean)) sc[a2.id] = draft[c.id][a2.id]; });
         const prevP = profile(c).scores; const changed = Object.keys(sc).filter(x => JSON.stringify(sc[x]) !== JSON.stringify(prevP[x]));
         if (changed.length){ c.records = c.records || []; c.records.push({ id: uid(), date, ts, set: k.set, age: ageMonths(c.dob, date), scores: Object.fromEntries(changed.map(x => [x, sc[x]])), kind:'class' }); }
       });
-      save(); toast('Class assessment saved'); location.hash = '#/class/' + k.id + '/report';
+      delete k.draft; save(); toast('Class assessment saved'); location.hash = '#/class/' + k.id + '/report';
     };
   }
   draw();
@@ -872,7 +888,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.122726';
+const APP_VERSION = '20261129.123101';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

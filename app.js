@@ -24,7 +24,7 @@ const KEY = 'ddp.v1';
 let S = load();
 function load(){
   try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.children) return x; } catch(e) {}
-  return { role: null, name: '', children: [], classes: [], created: todayISO() };
+  return { role: null, name: '', children: [], classes: [], created: todayISO(), markersVersion: 2 };
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast('Could not save on this device'); } }
 const child = id => S.children.find(c => c.id === id);
@@ -840,6 +840,21 @@ function printClass(k){
 
 /* ---------- Boot ---------- */
 document.addEventListener('DOMContentLoaded', () => {
+  // One-time update to the new age markers (Nov 2026): every child moves to the set for their age;
+  // each class takes the set most of its students now belong to.
+  if ((S.markersVersion || 1) < 2){
+    let moved = 0;
+    S.children.forEach(c => { if (!c.classId || !klass(c.classId)){ const s = suggestSet(ageMonths(c.dob)); if (c.set !== s){ c.set = s; moved++; } } });
+    S.classes.forEach(k => {
+      const kids = S.children.filter(c => c.classId === k.id); if (!kids.length) return;
+      const cnt = {}; kids.forEach(c => { const s = suggestSet(ageMonths(c.dob)); cnt[s] = (cnt[s]||0) + 1; });
+      const best = D.sets.map(x => x.id).filter(id => cnt[id]).sort((x, y) => cnt[y] - cnt[x])[0];
+      if (best && best !== k.set) k.set = best;
+      kids.forEach(c => { if (c.set !== k.set){ c.set = k.set; moved++; } });
+    });
+    S.markersVersion = 2; save();
+    if (moved) setTimeout(() => toast(`${moved} child${moved===1?'':'ren'} moved to the set for their age`), 1300);
+  }
   // Family plan: set always follows age
   if (S.role === 'family') { let ch = false; S.children.forEach(c => { const s = suggestSet(ageMonths(c.dob)); if (c.set !== s) { c.set = s; ch = true; } }); if (ch) save(); }
   route();

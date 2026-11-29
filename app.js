@@ -696,26 +696,33 @@ function viewAssess(id, onlyArea){
 }
 
 /* --- Child report (on screen) --- */
-/* Pop-up shown once, right after a complete screening is saved */
+/* Pop-up shown once, right after a complete screening is saved (content depends on the profile) */
 function doneSheet(key, printFn){
   let flag = ''; try { flag = sessionStorage.getItem('ddp.done') || ''; } catch(e) {}
   if (flag !== key) return;
   try { sessionStorage.removeItem('ddp.done'); } catch(e) {}
-  const fam = S.role === 'family', isClass = key.startsWith('k:');
-  const svcName = fam ? 'pedagogical follow-up' : 'pedagogical mentoring';
-  const msg = `Hello Dr Suellen Balado! I have just completed a DDP screening${isClass ? ' of my class' : ''} and I would like guidance through ${svcName}.`;
+  const role = S.role, isClass = key.startsWith('k:');
+  const wa = msg => CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}` : '#/about';
+  let body = '';
+  if (role === 'family'){
+    body = `<p class="small muted" style="text-align:center">Your child's report is ready, with activities, materials and ideas for the areas that need support.</p>
+      <div class="stack" style="margin:14px 0"><button class="btn primary block" id="see">See the report</button></div>
+      <div class="card pink" style="margin:0"><h3>Questions? Talk to the specialist</h3>
+        <p class="small" style="margin-bottom:10px">Dr Suellen Balado offers <b>pedagogical follow-up</b> for families: she reviews your child's results with you and guides the next steps at home.</p>
+        <a class="btn primary block" target="_blank" rel="noopener" href="${wa('Hello Dr Suellen Balado! I have just completed my child\'s DDP screening and I would like pedagogical follow-up.')}">Talk to Dr Suellen Balado</a></div>`;
+  } else if (role === 'teacher' && isClass){
+    body = `<p class="small muted" style="text-align:center">The class report is ready, with the group profile and the intervention recommendation for the areas where the class needs support.</p>
+      <div class="stack" style="margin:14px 0"><button class="btn primary block" id="dl">${svg('print', 18)} Download the class report (PDF)</button><button class="btn ghost block" id="see">See the report on screen</button></div>
+      <p class="tiny muted" style="text-align:center;margin:0 0 12px">You can also download each student's individual report: open the student and tap <b>Full PDF report</b>.</p>
+      <div class="row" style="gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:12px"><span class="small" style="flex:1">Want support with the planning? <b>Pedagogical mentoring</b> with Dr Suellen Balado.</span>
+        <a class="btn sm soft" target="_blank" rel="noopener" href="${wa('Hello Dr Suellen Balado! I have just completed a DDP class assessment and I would like pedagogical mentoring.')}">Talk to her</a></div>`;
+  } else {
+    body = `<p class="small muted" style="text-align:center">The individual report is ready, with the intervention recommendation (activities, materials and environment check) for each area that needs support.</p>
+      <div class="stack" style="margin:14px 0 0"><button class="btn primary block" id="dl">${svg('print', 18)} Download the report (PDF)</button><button class="btn ghost block" id="see">See the report on screen</button></div>
+      ${role === 'teacher' ? `<div class="row" style="gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:12px;margin-top:14px"><span class="small" style="flex:1"><b>Pedagogical mentoring</b> with Dr Suellen Balado.</span><a class="btn sm soft" target="_blank" rel="noopener" href="${wa('Hello Dr Suellen Balado! I would like pedagogical mentoring.')}">Talk to her</a></div>` : ''}`;
+  }
   setTimeout(() => sheet(`<div style="text-align:center;font-size:42px;margin:4px 0">🎉</div>
-    <h2 style="text-align:center">${isClass ? 'Class assessment complete' : 'Screening complete'}</h2>
-    <p class="small muted" style="text-align:center">The report is ready, with the <b>intervention recommendation</b> (activities, materials and environment check) for each area that needs support.</p>
-    <div class="stack" style="margin:14px 0">
-      ${fam ? '' : `<button class="btn primary block" id="dl">${svg('print', 18)} Download the report (PDF)</button>`}
-      <button class="btn ${fam ? 'primary' : 'ghost'} block" id="see">See the report on screen</button>
-    </div>
-    <div class="card pink" style="margin:0">
-      <h3>Questions? Talk to the specialist</h3>
-      <p class="small" style="margin-bottom:10px">Dr Suellen Balado offers ${svcName} to help you understand the results and put the intervention plan into practice.</p>
-      ${CONFIG.whatsapp ? `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}">Talk to Dr Suellen Balado</a>` : ''}
-    </div>`, (el, close) => {
+    <h2 style="text-align:center">${isClass ? 'Class assessment complete' : 'Screening complete'}</h2>${body}`, (el, close) => {
       el.querySelector('#dl')?.addEventListener('click', () => { close(); printFn(); });
       el.querySelector('#see').onclick = close;
     }), 450);
@@ -1593,7 +1600,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.144316';
+const APP_VERSION = '20261129.144418';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

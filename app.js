@@ -97,6 +97,18 @@ function progressOf(c, atTs){
   const cur = list[i], prev = list[i - 1];
   return { prevDate: prev.date, curDate: cur.date, before: profile(c, prev.ts), now: profile(c, atTs != null ? atTs : undefined) };
 }
+/* Age milestones: every full year and half year (2, 2½, 3, 3½ …). A new screening is due when the child
+   reaches a milestone after their last complete screening. */
+function addMonthsISO(iso, n){ const d = new Date(iso + 'T12:00:00'), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); return d.toISOString().slice(0, 10); }
+const yearsLabel = M => `${Math.floor(M / 12)}${M % 12 ? '½' : ''} years`;
+function screeningDue(c){
+  const m = ageMonths(c.dob), M = Math.floor(m / 6) * 6; if (M < 24) return null;
+  const last = screenings(c).slice(-1)[0]; if (!last) return null;
+  const date = addMonthsISO(c.dob, M);
+  return last.date < date ? { M, date, label: yearsLabel(M), lastDate: last.date } : null;
+}
+const dueChip = c => screeningDue(c) ? `<span class="chip amber">🔔 Re-screen</span>` : '';
+
 /* Class assessments = moments when the class questionnaire was saved */
 function classAssessments(k){
   const kids = S.children.filter(c => c.classId === k.id), m = new Map();
@@ -271,7 +283,9 @@ function tabs(active){
   const t = [['home','Home','#/'],['kids','Children','#/children']];
   if (S.role === 'teacher') t.push(['class','Classes','#/classes']);
   t.push(['user','About','#/about'],['gear','Settings','#/settings']);
-  $('#tabbar').innerHTML = t.map(([i, l, h]) => `<a href="${h}" class="${active === h ? 'on' : ''}">${svg(i, 24)}<span>${l}</span></a>`).join('');
+  const nDue = S.children.filter(c => screeningDue(c)).length;
+  const badge = h => nDue && (h === '#/children' || (h === '#/classes' && S.children.some(c => c.classId && screeningDue(c)))) ? `<b style="position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:var(--pink-ink);color:#fff;font-size:10px;line-height:17px;text-align:center;padding:0 4px">${h === '#/classes' ? S.children.filter(c => c.classId && screeningDue(c)).length : nDue}</b>` : '';
+  $('#tabbar').innerHTML = t.map(([i, l, h]) => `<a href="${h}" class="${active === h ? 'on' : ''}" style="position:relative">${svg(i, 24)}<span>${l}</span>${badge(h)}</a>`).join('');
 }
 function render(html, { tab, q = false } = {}){
   document.body.classList.toggle('qmode', q);
@@ -439,6 +453,7 @@ function viewChildren(){
   topbar({ title:'Children', sub: roleLabel() });
   const list = S.children.slice().sort((a, b) => a.name.localeCompare(b.name));
   render(`
+    ${(() => { const d = S.children.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length} child${d.length > 1 ? 'ren have' : ' has'} reached a new age milestone</b> (full or half year) since the last screening: ${d.map(c => esc(c.name.split(' ')[0])).join(', ')}. It's time to redo the screening.</div></div>` : ''; })()}
     ${signInNudge()}
     ${S.role !== 'teacher' ? followUpCard() : ''}
     ${list.length ? `<div class="list">${list.map(childItem).join('')}</div>` :
@@ -455,7 +470,7 @@ function childItem(c){
   const sug = suggestSet(m), alert = sug !== c.set && S.role !== 'teacher';
   return `<a class="item" href="#/child/${c.id}"><div class="avatar ${n===6?'':'p'}">${initials(c.name)}</div>
    <div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${m} months · ${SET[c.set].name}${c.classId && klass(c.classId) ? ' · ' + esc(klass(c.classId).name) : ''}</div></div>
-   ${Object.keys(c.drafts||{}).length ? '<span class="chip pink">In progress</span>' : alert ? '<span class="chip amber">Set change</span>' : n===6 ? '' : `<span class="chip grey">${n}/6</span>`}<span class="chev">${svg('chevron', 18)}</span></a>`;
+   ${Object.keys(c.drafts||{}).length ? '<span class="chip pink">In progress</span>' : screeningDue(c) ? dueChip(c) : alert ? '<span class="chip amber">Set change</span>' : n===6 ? '' : `<span class="chip grey">${n}/6</span>`}<span class="chev">${svg('chevron', 18)}</span></a>`;
 }
 /* Age fit of a student against the class set: -1 younger, 0 fits, +1 older */
 const SET_ORDER = D.sets.map(x => x.id);
@@ -475,7 +490,7 @@ function classChildItem(c, k){
   const m = ageMonths(c.dob), n = assessedCount(profile(c));
   return `<a class="item" href="#/child/${c.id}"><div class="avatar ${n===6?'':'p'}" style="position:relative">${initials(c.name)}${fitDot(c, k)}</div>
    <div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${m} months${fitText(c, k)}</div></div>
-   ${Object.keys(c.drafts||{}).length ? '<span class="chip pink">In progress</span>' : n===6 ? '' : `<span class="chip grey">${n}/6</span>`}<span class="chev">${svg('chevron', 18)}</span></a>`;
+   ${Object.keys(c.drafts||{}).length ? '<span class="chip pink">In progress</span>' : screeningDue(c) ? dueChip(c) : n===6 ? '' : `<span class="chip grey">${n}/6</span>`}<span class="chev">${svg('chevron', 18)}</span></a>`;
 }
 function addChildSheet(prefClass){
   if (S.role === 'family' && S.children.length >= 3) return toast('The Family plan follows up to 3 children');
@@ -517,7 +532,8 @@ function viewChild(id){
     ${Object.values(c.drafts || {}).map(d => { const ar = d.key.startsWith('session:') ? AREAS.find(x => x.id === d.key.slice(8)) : null, rated = Object.values(d.scores).reduce((t, v) => t + v.filter(Boolean).length, 0), tot = ar ? ar.strands.length : 33;
       return `<div class="banner pink"><div>📝</div><div style="flex:1"><b>Unfinished ${ar ? W().session + ' (' + ar.short + ')' : 'screening'}</b> · ${rated} of ${tot} strands rated · ${fmtDate(new Date(d.updated).toISOString().slice(0,10))}
       <div class="row" style="margin-top:8px;gap:8px"><a class="btn sm primary" href="#/child/${c.id}/assess${ar ? '/' + ar.id : ''}">Continue</a><button class="btn sm ghost" data-discard="${d.key}" style="padding:8px 12px">Discard</button></div></div></div>`; }).join('')}
-    ${due ? `<div class="banner warn"><div>⏰</div><div>Last assessment was on ${fmtDate(last)}. A new screening is due (6-month cycle).</div></div>` : ''}
+    ${(() => { const d = screeningDue(c); return d ? `<div class="banner warn"><div>🔔</div><div style="flex:1"><b>Time to redo the screening.</b> ${esc(c.name.split(' ')[0])} turned <b>${d.label}</b> on ${fmtDate(d.date)}; the last complete screening was on ${fmtDate(d.lastDate)}.
+      <div style="margin-top:8px"><a class="btn sm primary" href="#/child/${c.id}/assess">Start a new screening</a></div></div></div>` : ''; })()}
     <div class="card">
       <div class="row between"><div><div class="eyebrow">Profile</div><b>${n === 6 ? 'Screening complete' : `${n} of 6 areas assessed`}</b></div>${setChip(c.set)}</div>
       <div class="small muted" style="margin-top:4px">Born ${fmtDate(c.dob)} · Expected for age: <b>${LV[exp-1]} (${exp})</b>${last ? ` · Updated ${fmtDate(last)}` : ''}</div>
@@ -868,6 +884,7 @@ function viewClass(id){
         <div class="legend-row"><span><i></i>Class (mode per strand)</span><span><i class="d"></i>Goal: Proficient</span></div>
         <div class="row wrap" style="gap:6px;justify-content:center"><span class="chip red"><span class="dot red"></span>Intervention</span><span class="chip green"><span class="dot green"></span>On target</span><span class="chip amber"><span class="dot amber"></span>Differentiation</span></div></div>`
       : `<div class="card flat small muted" style="text-align:center">The class graph appears here after the first class assessment.</div>`; })()}
+    ${(() => { const d = kids.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length} student${d.length > 1 ? 's have' : ' has'} reached a new age milestone</b> (full or half year) since the last assessment: ${d.map(c => esc(c.name.split(' ')[0])).join(', ')}. Time to reassess the class.</div></div>` : ''; })()}
     ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set (marked with a dot below). The class keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
     <div class="section-head"><h2>Students</h2><button class="btn sm soft" id="addmany">Add students</button></div>
     ${kids.length ? `<div class="list">${kids.map(c => classChildItem(c, k)).join('')}</div>${fitKey(k, kids)}` : `<div class="card empty"><p class="muted">No students in this class yet.</p></div>`}
@@ -1606,7 +1623,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.144845';
+const APP_VERSION = '20261129.145201';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

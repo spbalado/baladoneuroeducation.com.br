@@ -243,3 +243,6 @@ details.lvls .l{font-size:13px;padding:8px 0;border-bottom:1px dashed var(--line
 .pr-foot{font-size:8pt;color:var(--mute);border-top:1px solid var(--line);padding-top:6px;margin-top:16px}
 
 @media (min-width:560px){body{padding:0}}
+
+.fitdot{position:absolute;right:-3px;top:-3px;width:14px;height:14px;border-radius:50%;border:2.5px solid var(--paper)}
+.fitdot.static{position:static;flex:0 0 14px;border:1.5px solid transparent}

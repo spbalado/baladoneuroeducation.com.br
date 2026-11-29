@@ -338,6 +338,26 @@ function childItem(c){
    <div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${m} months · ${SET[c.set].name}${c.classId && klass(c.classId) ? ' · ' + esc(klass(c.classId).name) : ''}</div></div>
    ${alert ? '<span class="chip amber">Set change</span>' : n===6 ? '' : `<span class="chip grey">${n}/6</span>`}<span class="chev">${svg('chevron', 18)}</span></a>`;
 }
+/* Age fit of a student against the class set: -1 younger, 0 fits, +1 older */
+const SET_ORDER = D.sets.map(x => x.id);
+function ageFit(c, k){ return Math.sign(SET_ORDER.indexOf(suggestSet(ageMonths(c.dob))) - SET_ORDER.indexOf(k.set)); }
+const FIT_COL = { '-1':'#4A79A6', '1':'#B8506A' };
+function fitDot(c, k){ const f = ageFit(c, k); return f ? `<span class="fitdot" style="background:${FIT_COL[f]}" title="${f < 0 ? 'Younger' : 'Older'} than the ${SET[k.set].name} range"></span>` : ''; }
+function fitText(c, k){ const f = ageFit(c, k); return f ? ` · <span style="color:${FIT_COL[f]};font-weight:600">${f < 0 ? 'younger' : 'older'}: ${SET[suggestSet(ageMonths(c.dob))].name} age</span>` : ''; }
+function fitKey(k, kids){
+  const y = kids.filter(c => ageFit(c, k) < 0).length, o = kids.filter(c => ageFit(c, k) > 0).length;
+  if (!y && !o) return '';
+  return `<div class="card flat small" style="padding:12px 14px"><b>Key: age vs. the ${SET[k.set].name} set (${SET[k.set].range})</b>
+    ${y ? `<div class="row" style="margin-top:6px"><span class="fitdot static" style="background:${FIT_COL[-1]}"></span><span><b>Younger</b> than the set's range (${y}) — the age fits an earlier set</span></div>` : ''}
+    ${o ? `<div class="row" style="margin-top:6px"><span class="fitdot static" style="background:${FIT_COL[1]}"></span><span><b>Older</b> than the set's range (${o}) — the age fits a later set</span></div>` : ''}
+    <div class="row" style="margin-top:6px"><span class="fitdot static" style="background:#fff;border-color:#C9C1B4"></span><span>No dot: the age fits the ${SET[k.set].name} set</span></div></div>`;
+}
+function classChildItem(c, k){
+  const m = ageMonths(c.dob), n = assessedCount(profile(c));
+  return `<a class="item" href="#/child/${c.id}"><div class="avatar ${n===6?'':'p'}" style="position:relative">${initials(c.name)}${fitDot(c, k)}</div>
+   <div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${m} months${fitText(c, k)}</div></div>
+   ${n===6 ? '' : `<span class="chip grey">${n}/6</span>`}<span class="chev">${svg('chevron', 18)}</span></a>`;
+}
 function addChildSheet(prefClass){
   if (S.role === 'family' && S.children.length >= 3) return toast('The Family plan follows up to 3 children');
   const classes = S.classes;
@@ -616,9 +636,9 @@ function viewClass(id){
       <div class="grid2"><a class="btn primary sm ${kids.length?'':'disabled'}" href="#/class/${k.id}/assess" ${kids.length?'':'style="opacity:.45;pointer-events:none"'}>Assess class</a>
       <a class="btn soft sm" href="#/class/${k.id}/report" ${Object.keys(cp.scores).length?'':'style="opacity:.45;pointer-events:none"'}>Class report</a></div>
     </div>
-    ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set. The class keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
+    ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set (marked with a dot below). The class keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
     <div class="section-head"><h2>Students</h2><button class="btn sm soft" id="addmany">Add students</button></div>
-    ${kids.length ? `<div class="list">${kids.map(childItem).join('')}</div>` : `<div class="card empty"><p class="muted">No students in this class yet.</p></div>`}
+    ${kids.length ? `<div class="list">${kids.map(c => classChildItem(c, k)).join('')}</div>${fitKey(k, kids)}` : `<div class="card empty"><p class="muted">No students in this class yet.</p></div>`}
   `, { tab:'#/classes' });
   $('#edit').onclick = () => classSheet(k);
   $('#addmany').onclick = () => sheet(`<h2>Add students</h2><label class="f"><span>One per line: <b>name and date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="8" placeholder="Ana Silva, 14/03/2022"></textarea></label><button class="btn primary block" id="ok">Add</button>`,
@@ -644,7 +664,7 @@ function viewClassAssess(id){
           ${D.rubrics[k.set][a.id][i].map((t, l) => `<div class="l"><b>${l+1} · ${LV[l]}</b> — ${esc(t)}</div>`).join('')}</details>
       </div>
       <div class="card" style="padding:6px 12px"><table class="ctable">${kids.map(c => { const v = draft[c.id][a.id][i];
-        return `<tr><td>${esc(c.name)}<div class="tiny muted">${ageMonths(c.dob)}m</div></td><td style="width:150px"><select data-c="${c.id}" class="${v?'set'+v:''}"><option value="0">—</option>${LV.map((l, j) => `<option value="${j+1}" ${v===j+1?'selected':''}>${j+1} · ${l}</option>`).join('')}</select></td></tr>`; }).join('')}</table></div>
+        return `<tr><td>${esc(c.name)}<div class="tiny muted">${ageMonths(c.dob)}m${fitText(c, k)}</div></td><td style="width:150px"><select data-c="${c.id}" class="${v?'set'+v:''}"><option value="0">—</option>${LV.map((l, j) => `<option value="${j+1}" ${v===j+1?'selected':''}>${j+1} · ${l}</option>`).join('')}</select></td></tr>`; }).join('')}</table></div>
       <button class="btn soft sm" id="fill">Set all empty to…</button>
       <div class="bottombar"><button class="btn ghost" id="prev">${idx ? 'Back' : 'Cancel'}</button><button class="btn primary" id="next">${idx === flat.length - 1 ? 'Save' : 'Next strand'}</button></div>
     `, { q:true });
@@ -683,7 +703,8 @@ function viewClassReport(id){
     ${need.length ? `<div class="card pink"><h3>Where the group needs you most</h3>${need.map(a => `<div style="margin:10px 0"><div class="row between small"><b>${a.name}</b><span>${r1(vals[a.id])}</span></div><div class="tiny" style="margin-top:4px">💡 ${a.activities.join(' · ')}</div></div>`).join('')}</div>` : `<div class="card sky"><h3>No area below the goal for the group</h3></div>`}
     <div class="section-head"><h2>Areas</h2></div><div class="card">${AREAS.map(a => areaBar(a, vals[a.id])).join('')}</div>
     <div class="section-head"><h2>Students</h2></div>
-    <div class="list">${rows.map(r => `<a class="item" href="#/child/${r.c.id}/report"><div class="avatar ${r.red.length?'p':''}">${initials(r.c.name)}</div><div class="grow"><b>${esc(r.c.name)}</b><div class="tiny muted">${r.n < 6 ? `${r.n}/6 areas · ` : ''}${r.red.length ? '🔴 ' + r.red.join(', ') : '🟢 No area below goal'}</div></div>${r.below ? `<span class="chip amber">⚠️ ${r.below}</span>` : ''}${r.above ? `<span class="chip set">⭐ ${r.above}</span>` : ''}</a>`).join('')}</div>
+    <div class="list">${rows.map(r => `<a class="item" href="#/child/${r.c.id}/report"><div class="avatar ${r.red.length?'p':''}" style="position:relative">${initials(r.c.name)}${fitDot(r.c, k)}</div><div class="grow"><b>${esc(r.c.name)}</b><div class="tiny muted">${ageMonths(r.c.dob)}m${fitText(r.c, k)} · ${r.n < 6 ? `${r.n}/6 areas · ` : ''}${r.red.length ? '🔴 ' + r.red.join(', ') : '🟢 No area below goal'}</div></div>${r.below ? `<span class="chip amber">⚠️ ${r.below}</span>` : ''}${r.above ? `<span class="chip set">⭐ ${r.above}</span>` : ''}</a>`).join('')}</div>
+    ${fitKey(k, cp.kids)}
     <p class="tiny muted">⚠️ below the class but adequate for age · ⭐ above the class but adequate for age (number of strands).</p>
     <button class="btn primary block" id="pdf2">${svg('print', 18)} Full PDF report</button>
   `, { tab:'#/classes' });

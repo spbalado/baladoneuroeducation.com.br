@@ -62,9 +62,9 @@ function mode(vals){
 }
 
 /* Profile = most recent score for each area (records can cover one area or all six) */
-function profile(c){
+function profile(c, uptoTs){
   const p = {}, when = {};
-  (c.records || []).slice().sort((a,b) => a.date.localeCompare(b.date) || a.ts - b.ts).forEach(r => {
+  (c.records || []).filter(r => uptoTs == null || r.ts <= uptoTs).slice().sort((a,b) => a.date.localeCompare(b.date) || a.ts - b.ts).forEach(r => {
     Object.keys(r.scores).forEach(a => { if (r.scores[a].some(Boolean)) { p[a] = r.scores[a]; when[a] = r.date; } });
   });
   return { scores: p, when };
@@ -72,6 +72,81 @@ function profile(c){
 const areaAvg = (p, a) => p.scores[a] ? avg(p.scores[a]) : null;
 const assessedCount = p => AREAS.filter(a => p.scores[a.id]).length;
 function lastDate(c){ const r = (c.records||[]).map(r => r.date).sort(); return r[r.length-1]; }
+/* Completed screenings are never overwritten: each one is a record covering all six areas */
+function screenings(c){
+  // a screening is complete each time all six areas have been rated since the previous one (in one go or across sessions)
+  const out = []; let seen = new Set();
+  (c.records || []).slice().sort((a, b) => a.ts - b.ts).forEach(r => {
+    Object.keys(r.scores).forEach(a => { if (r.scores[a].every(Boolean)) seen.add(a); });
+    if (AREAS.every(a => seen.has(a.id))) { out.push(r); seen = new Set(); }
+  });
+  return out;
+}
+function progressOf(c, atTs){
+  const list = screenings(c); if (list.length < 2) return null;
+  let i = atTs != null ? list.findIndex(r => r.ts === atTs) : list.length - 1;
+  if (i < 0) i = list.filter(r => r.ts <= atTs).length - 1;
+  if (i < 1) return null;
+  const cur = list[i], prev = list[i - 1];
+  return { prevDate: prev.date, curDate: cur.date, before: profile(c, prev.ts), now: profile(c, atTs != null ? atTs : undefined) };
+}
+/* Class assessments = moments when the class questionnaire was saved */
+function classAssessments(k){
+  const kids = S.children.filter(c => c.classId === k.id), m = new Map();
+  kids.forEach(c => (c.records || []).forEach(r => { if (r.kind === 'class') m.set(r.ts, r.date); }));
+  return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([ts, date]) => ({ ts, date }));
+}
+function classProfileAt(k, ts){
+  const kids = S.children.filter(c => c.classId === k.id), out = {};
+  AREAS.forEach(a => { const arr = a.strands.map((_, i) => mode(kids.map(c => (profile(c, ts).scores[a.id]||[])[i]))); if (arr.some(Boolean)) out[a.id] = arr; });
+  return { scores: out };
+}
+function classProgress(k){
+  const list = classAssessments(k); if (list.length < 2) return null;
+  const cur = list[list.length - 1], prev = list[list.length - 2];
+  return { prevDate: prev.date, curDate: cur.date, before: classProfileAt(k, prev.ts), now: classProfile(k) };
+}
+function progressRows(pr){
+  return AREAS.map(a => { const b = pr.before.scores[a.id] ? avg(pr.before.scores[a.id]) : null, n = pr.now.scores[a.id] ? avg(pr.now.scores[a.id]) : null;
+    const d = b != null && n != null ? Math.round((n - b) * 10) / 10 : null;
+    const ups = [], downs = [];
+    if (pr.before.scores[a.id] && pr.now.scores[a.id]) a.strands.forEach((s, i) => { const x = pr.before.scores[a.id][i], y = pr.now.scores[a.id][i]; if (y > x) ups.push({ s, x, y }); if (y < x) downs.push({ s, x, y }); });
+    return { a, b, n, d, ups, downs }; });
+}
+const deltaTxt = d => d == null ? '–' : d > 0 ? `▲ +${d.toFixed(1)}` : d < 0 ? `▼ ${d.toFixed(1)}` : '= 0.0';
+const deltaCol = d => d == null || d === 0 ? 'var(--mute)' : d > 0 ? 'var(--green)' : 'var(--red)';
+function progressHTML(pr, who){
+  if (!pr) return '';
+  const rows = progressRows(pr), bv = Object.fromEntries(rows.map(r => [r.a.id, r.b])), nv = Object.fromEntries(rows.map(r => [r.a.id, r.n]));
+  const ups = rows.flatMap(r => r.ups.map(u => ({ ...u, a: r.a }))), downs = rows.flatMap(r => r.downs.map(u => ({ ...u, a: r.a })));
+  return `<div class="section-head"><h2>Progress</h2><span class="tiny muted">${fmtDate(pr.prevDate)} → ${fmtDate(pr.curDate)}</span></div>
+  <div class="card">
+    ${radar([{ values: bv, color:'#9AA6B2', ghost:true }, { values: nv, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}
+    <div class="legend-row"><span><i style="border-top-color:#9AA6B2"></i>${fmtDate(pr.prevDate)}</span><span><i></i>${fmtDate(pr.curDate)}</span><span><i class="d"></i>Goal</span></div>
+    ${rows.map(r => `<div class="row between small" style="padding:7px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-weight:600">${r.a.name}</span><span class="muted" style="width:76px;text-align:right">${r1(r.b)} → <b style="color:${barColor(r.n)}">${r1(r.n)}</b></span><b style="width:62px;text-align:right;color:${deltaCol(r.d)}">${deltaTxt(r.d)}</b></div>`).join('')}
+    <div class="small" style="margin-top:12px">
+      <div style="margin-bottom:6px">🟢 <b>${ups.length} strand${ups.length===1?'':'s'} moved up</b> · 🔴 <b>${downs.length} moved down</b> · ${33 - ups.length - downs.length} unchanged</div>
+      ${ups.length ? `<details class="acc"><summary class="row between" style="padding:6px 0"><b>Strands that moved up</b><span class="chev">${svg('chevron',16)}</span></summary>${ups.map(u => `<div class="tiny" style="padding:4px 0;border-top:1px solid var(--line)">${esc(u.s)} <span class="muted">(${u.a.short})</span> · ${LV[u.x-1]} → <b style="color:var(--green)">${LV[u.y-1]}</b></div>`).join('')}</details>` : ''}
+      ${downs.length ? `<details class="acc"><summary class="row between" style="padding:6px 0"><b>Strands that moved down</b><span class="chev">${svg('chevron',16)}</span></summary>${downs.map(u => `<div class="tiny" style="padding:4px 0;border-top:1px solid var(--line)">${esc(u.s)} <span class="muted">(${u.a.short})</span> · ${LV[u.x-1]} → <b style="color:var(--red)">${LV[u.y-1]}</b></div>`).join('')}</details>` : ''}
+    </div>
+  </div>`;
+}
+function prProgress(pr, title, sub){
+  if (!pr) return '';
+  const rows = progressRows(pr), bv = Object.fromEntries(rows.map(r => [r.a.id, r.b])), nv = Object.fromEntries(rows.map(r => [r.a.id, r.n]));
+  const ups = rows.flatMap(r => r.ups.map(u => ({ ...u, a: r.a }))), downs = rows.flatMap(r => r.downs.map(u => ({ ...u, a: r.a })));
+  return `<section class="pr-page">${prHead(title, sub)}
+    <div style="font-size:9.5pt;color:var(--mute);margin-bottom:6px">Comparison between the screening of <b>${fmtDate(pr.prevDate)}</b> and the screening of <b>${fmtDate(pr.curDate)}</b>.</div>
+    <div style="display:flex;gap:16px;align-items:center"><div style="flex:0 0 52%">${radar([{ values: bv, color:'#9AA6B2', ghost:true }, { values: nv, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}
+      <div style="font-size:8pt;color:var(--mute);text-align:center">Grey: ${fmtDate(pr.prevDate)} · Blue: ${fmtDate(pr.curDate)} · Dashed: goal</div></div>
+      <table class="pr-table" style="flex:1"><tr><th>Area</th><th>Before</th><th>Now</th><th>Change</th></tr>
+      ${rows.map(r => `<tr><td>${r.a.short}</td><td>${r1(r.b)}</td><td style="color:${barColor(r.n)};font-weight:700">${r1(r.n)}</td><td style="color:${deltaCol(r.d)};font-weight:700">${deltaTxt(r.d)}</td></tr>`).join('')}</table></div>
+    <div style="display:flex;gap:16px;font-size:8.8pt;margin-top:10px">
+      <div style="flex:1"><b style="color:var(--green)">Strands that moved up (${ups.length})</b>${ups.length ? `<ul style="margin:4px 0;padding-left:15px">${ups.map(u => `<li>${esc(u.s)} (${u.a.short}): ${LV[u.x-1]} → ${LV[u.y-1]}</li>`).join('')}</ul>` : '<div style="color:var(--mute)">None</div>'}</div>
+      <div style="flex:1"><b style="color:var(--red)">Strands that moved down (${downs.length})</b>${downs.length ? `<ul style="margin:4px 0;padding-left:15px">${downs.map(u => `<li>${esc(u.s)} (${u.a.short}): ${LV[u.x-1]} → ${LV[u.y-1]}</li>`).join('')}</ul>` : '<div style="color:var(--mute)">None</div>'}</div>
+    </div>
+    ${prFoot()}</section>`;
+}
 
 /* Class representative level per strand = mode (majority) */
 function classProfile(k, kidsList){
@@ -154,6 +229,7 @@ function radar(series, opts = {}){
   series.forEach(s => {
     const pts = AREAS.map((a, i) => pt(i, R * Math.max(0, (s.values[a.id] || 0)) / 4));
     if (s.dashed) g += `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${s.color}" stroke-width="2" stroke-dasharray="5 4"/>`;
+    else if (s.ghost) g += `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="${s.color}" fill-opacity=".10" stroke="${s.color}" stroke-width="1.8" stroke-linejoin="round"/>`;
     else {
       g += `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="${s.color}" fill-opacity=".18" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round"/>`;
       AREAS.forEach((a, i) => { const v = s.values[a.id]; if (!v) return; const st = status(v).k; const col = {red:'#C8445F', amber:'#E0A33A', green:'#2F7D5B'}[st];
@@ -208,7 +284,7 @@ const routes = [
   [/^#\/children$/, viewChildren],
   [/^#\/child\/(\w+)$/, viewChild],
   [/^#\/child\/(\w+)\/assess(?:\/(\w+))?$/, viewAssess],
-  [/^#\/child\/(\w+)\/report$/, viewChildReport],
+  [/^#\/child\/(\w+)\/report(?:\/(\d+))?$/, viewChildReport],
   [/^#\/classes$/, viewClasses],
   [/^#\/class\/(\w+)$/, viewClass],
   [/^#\/class\/(\w+)\/assess$/, viewClassAssess],
@@ -444,7 +520,9 @@ function viewChild(id){
     ${S.role !== 'teacher' || !c.classId ? sessionCard(c, plan) : ''}
 
 
-    ${(c.records||[]).length ? `<div class="section-head"><h2>History</h2></div><div class="card"><div class="timeline">${(c.records||[]).slice().reverse().map(r => `<div class="tl done"><b class="small">${fmtDate(r.date)}</b> · <span class="small">${r.kind === 'session' ? 'Session ' + r.session + ' · ' : r.kind === 'class' ? 'Class assessment · ' : ''}${Object.keys(r.scores).length === 6 ? 'All six areas' : Object.keys(r.scores).map(a => AREAS.find(x => x.id === a).short).join(', ')}</span>${r.note ? `<div class="tiny muted">${esc(r.note)}</div>` : ''}</div>`).join('')}</div></div>` : ''}
+    ${(() => { const sc = screenings(c), full = new Set(sc.map(r => r.ts));
+      return (c.records||[]).length ? `${sc.length ? `<div class="section-head"><h2>Saved screenings</h2><span class="tiny muted">${sc.length}</span></div><div class="list">${sc.slice().reverse().map((r, i) => `<a class="item" href="#/child/${c.id}/report${i ? '/' + r.ts : ''}"><div class="avatar">${svg('book',20)}</div><div class="grow"><b>${fmtDate(r.date)}${i ? '' : ' · latest'}</b><div class="tiny muted">${SET[r.set].name} · ${r.age} months · ${r.kind === 'class' ? 'class assessment' : r.kind === 'session' ? 'completed over sessions' : 'screening'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`).join('')}</div>` : ''}
+      <div class="section-head"><h2>History</h2></div><div class="card"><div class="timeline">${(c.records||[]).slice().reverse().map(r => `<div class="tl done"><b class="small">${fmtDate(r.date)}</b> · <span class="small">${r.kind === 'session' ? 'Session ' + r.session + ' · ' : r.kind === 'class' ? 'Class assessment · ' : ''}${full.has(r.ts) ? 'Complete screening' : Object.keys(r.scores).map(a => AREAS.find(x => x.id === a).short).join(', ')}</span>${r.note ? `<div class="tiny muted">${esc(r.note)}</div>` : ''}</div>`).join('')}</div></div>` : ''; })()}
   `, { tab:'#/children' });
   $('#applyset')?.addEventListener('click', () => { c.set = sug; save(); toast('Set updated to ' + SET[sug].name); route(); });
   $('#edit').onclick = () => editChildSheet(c);
@@ -595,22 +673,27 @@ function viewAssess(id, onlyArea){
 }
 
 /* --- Child report (on screen) --- */
-function viewChildReport(id){
+function viewChildReport(id, tsStr){
   const c = child(id); if (!c) return location.hash = '#/children';
-  const p = profile(c), m = ageMonths(c.dob), exp = expectedScore(c.set, m);
+  const ts = tsStr ? +tsStr : null, rec = ts ? (c.records||[]).find(r => r.ts === ts) : null;
+  const p = profile(c, ts ?? undefined), m = rec ? rec.age : ageMonths(c.dob), exp = expectedScore(rec ? rec.set : c.set, m);
+  const pr = progressOf(c, ts ?? undefined);
   const vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
   const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((x, y) => vals[x.id] - vals[y.id]);
   const diff = AREAS.filter(a => vals[a.id] != null && vals[a.id] > GOAL);
   const mk = markers(c);
-  topbar({ back:'#/child/' + c.id, title:'Report', sub: c.name, actions: S.role !== 'family' ? `<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` : '' });
+  topbar({ back:'#/child/' + c.id, title: rec ? 'Report · ' + fmtDate(rec.date) : 'Report', sub: c.name, actions: S.role !== 'family' ? `<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` : '' });
   render(`
+    ${rec ? `<div class="banner info"><div>🗂️</div><div>Saved report from the screening of <b>${fmtDate(rec.date)}</b>. <a href="#/child/${c.id}/report">See the latest report</a></div></div>` : ''}
     <div class="card">
-      <div class="row between"><div><div class="eyebrow">Development profile</div><h2 style="margin:0">${esc(c.name)}</h2></div>${setChip(c.set)}</div>
+      <div class="row between"><div><div class="eyebrow">Development profile${rec ? ' · ' + fmtDate(rec.date) : ''}</div><h2 style="margin:0">${esc(c.name)}</h2></div>${setChip(rec ? rec.set : c.set)}</div>
       <div class="small muted">${ageLabel(m)} · Expected for age: <b>${LV[exp-1]} (${exp})</b> · Goal: <b>Proficient (3)</b></div>
       ${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}
       <div class="legend-row"><span><i></i>Child</span><span><i class="d"></i>Goal: Proficient</span></div>
       <div class="row wrap" style="gap:6px;justify-content:center"><span class="chip red"><span class="dot red"></span>Intervention</span><span class="chip green"><span class="dot green"></span>On target</span><span class="chip amber"><span class="dot amber"></span>Differentiation</span></div>
     </div>
+
+    ${progressHTML(pr)}
 
     ${need.length ? `<div class="card pink"><h3>Areas that need attention</h3>${need.map(a => `<div class="row between small" style="margin:6px 0"><span>${a.name}</span><b>${r1(vals[a.id])}</b></div>`).join('')}</div>` : `<div class="card sky"><h3>No area below the goal</h3><p class="small" style="margin:0">Keep observing and offering open-ended challenges.</p></div>`}
     ${diff.length ? `<div class="banner warn"><div>⬆️</div><div><b>Differentiation:</b> ${diff.map(a => a.short).join(', ')} ${diff.length > 1 ? 'are' : 'is'} above Proficient. Offer extra challenge so learning keeps moving.</div></div>` : ''}
@@ -628,7 +711,7 @@ function viewChildReport(id){
     ${S.role !== 'family' ? `<button class="btn primary block" id="pdf2">${svg('print', 18)} Full PDF report</button>` : `<div class="banner info"><div>📄</div><div>The full PDF report with strand-by-strand charts is part of the professional plans.</div></div>`}
     <p class="tiny muted" style="margin-top:14px">This is a developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.</p>
   `, { tab:'#/children' });
-  const go = () => printChild(c);
+  const go = () => printChild(c, ts ?? undefined);
   $('#pdf')?.addEventListener('click', go); $('#pdf2')?.addEventListener('click', go);
 }
 
@@ -769,8 +852,8 @@ function viewClassAssess(id){
       const date = todayISO(), ts = Date.now();
       kids.forEach(c => {
         const sc = {}; AREAS.forEach(a2 => { if (draft[c.id][a2.id].every(Boolean)) sc[a2.id] = draft[c.id][a2.id]; });
-        const prevP = profile(c).scores; const changed = Object.keys(sc).filter(x => JSON.stringify(sc[x]) !== JSON.stringify(prevP[x]));
-        if (changed.length){ c.records = c.records || []; c.records.push({ id: uid(), date, ts, set: k.set, age: ageMonths(c.dob, date), scores: Object.fromEntries(changed.map(x => [x, sc[x]])), kind:'class' }); }
+        // each class assessment is kept as its own snapshot (earlier assessments are never overwritten)
+        if (Object.keys(sc).length){ c.records = c.records || []; c.records.push({ id: uid(), date, ts, set: k.set, age: ageMonths(c.dob, date), scores: sc, kind:'class' }); }
       });
       delete k.draft; save(); toast('Class assessment saved'); location.hash = '#/class/' + k.id + '/report';
     };
@@ -792,6 +875,7 @@ function viewClassReport(id){
       ${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}
       <div class="legend-row"><span><i></i>Class (mode per strand)</span><span><i class="d"></i>Goal</span></div>
     </div>
+    ${progressHTML(classProgress(k))}
     ${need.length ? `<div class="card pink"><h3>Where the group needs you most</h3>${need.map(a => `<div class="row between small" style="margin:6px 0"><span>${a.name}</span><b>${r1(vals[a.id])}</b></div>`).join('')}</div>` : ''}
     <div class="section-head"><h2>Intervention recommendation</h2></div>
     ${interventionHTML(need, vals, false)}
@@ -1141,18 +1225,19 @@ function prAgeNote(c){
     <span style="flex:0 0 11px;height:11px;border-radius:50%;background:${col};margin-top:3px"></span>
     <div><b style="color:${col}">Age note: ${f < 0 ? 'younger' : 'older'} than the group.</b> At ${m} months, ${esc(c.name.split(' ')[0])} is ${f < 0 ? 'below' : 'above'} the age range of ${grp}, ${SET[k.set].range}; the age fits the <b>${fit}</b> set. Results were rated with the ${SET[k.set].name} rubrics; the expected level for age (${LV[expectedScore(k.set, m)-1]}) takes this into account.</div></div>`;
 }
-function printChild(c){
-  const p = profile(c), m = ageMonths(c.dob), exp = expectedScore(c.set, m);
+function printChild(c, ts){
+  const rec = ts != null ? (c.records||[]).find(r => r.ts === ts) : null;
+  const p = profile(c, ts), m = rec ? rec.age : ageMonths(c.dob), exp = expectedScore(rec ? rec.set : c.set, m), pr = progressOf(c, ts);
   const vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
   const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL);
   const mk = markers(c);
-  const right = `Issued ${fmtDate(todayISO())}`;
+  const right = rec ? `Screening of ${fmtDate(rec.date)} · issued ${fmtDate(todayISO())}` : `Issued ${fmtDate(todayISO())}`;
   doPrint(`
   <section class="pr-page">${prHead('Development Screening Report', right)}
     <div style="font-family:'Playfair Display',serif;font-size:24pt;color:var(--blue);line-height:1.1;margin:6px 0">${esc(c.name)}</div>
     <div style="font-size:9pt;color:var(--mute);margin-bottom:12px">${FULL_NAME}</div>
     <table class="pr-table" style="margin-bottom:12px"><tr><th>Date of birth</th><th>Age</th><th>Rubric set</th><th>Expected for age</th><th>Last update</th></tr>
-      <tr><td>${fmtDate(c.dob)}</td><td>${ageLabel(m)}</td><td>${SET[c.set].name}</td><td>${LV[exp-1]} (${exp})</td><td>${fmtDate(lastDate(c))}</td></tr></table>
+      <tr><td>${fmtDate(c.dob)}</td><td>${ageLabel(m)}</td><td>${SET[rec ? rec.set : c.set].name}</td><td>${LV[exp-1]} (${exp})</td><td>${fmtDate(rec ? rec.date : lastDate(c))}</td></tr></table>
     ${prAgeNote(c)}
     <div style="display:flex;gap:16px;align-items:center"><div style="flex:0 0 58%">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
       <div style="flex:1;font-size:9pt">${AREAS.map(a => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${a.short}</span><b style="color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b></div>`).join('')}
@@ -1160,6 +1245,7 @@ function printChild(c){
     <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>Summary.</b> ${need.length ? `Areas below the goal: <b>${need.map(a => a.name).join(', ')}</b>. These are the priorities for planning.` : 'No area is below the goal (Proficient).'} ${AREAS.filter(a => vals[a.id] > GOAL).length ? `Areas above Proficient, which call for differentiation: ${AREAS.filter(a => vals[a.id] > GOAL).map(a => a.name).join(', ')}.` : ''}</div>
     ${prFoot()}
   </section>
+  ${prProgress(pr, 'Progress', esc(c.name))}
   <section class="pr-page">${prHead('Results by strand', esc(c.name))}
     ${AREAS.filter(a => p.scores[a.id]).map(a => prBars(a, p.scores[a.id])).join('')}
     ${mk.length ? `<div class="pr-avoid" style="font-size:9pt;margin-top:8px"><b>Special markers (compared with the class)</b>${mk.map(x => `<div>${x.type === 'below' ? '⚠️ Below the class, but adequate for age' : '⭐ Above the class, but adequate for age'}: ${esc(x.strand)} (${x.area.short})</div>`).join('')}</div>` : ''}
@@ -1184,6 +1270,7 @@ function printClass(k){
     <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>Group priorities.</b> ${need.length ? need.map(a => a.name).join(', ') + '. See the intervention recommendation.' : 'No area below the goal for the group.'}</div>
     ${prFoot()}
   </section>
+  ${prProgress(classProgress(k), 'Class progress', esc(k.name))}
   <section class="pr-page">${prHead('Intervention recommendation', esc(k.name))}${prIntervention(need, vals)}${prFoot()}</section>
   <section class="pr-page">${prHead('Class results by strand', esc(k.name))}${AREAS.filter(a => cp.scores[a.id]).map(a => prBars(a, cp.scores[a.id])).join('')}${prFoot()}</section>
   <section class="pr-page">${prHead('Students and flags', esc(k.name))}
@@ -1199,7 +1286,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.130907';
+const APP_VERSION = '20261129.133154';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

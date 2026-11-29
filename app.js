@@ -571,10 +571,19 @@ function childSummary(c, reportHref){
     ${need.length ? need.map(a => `<div class="row between small" style="padding:4px 0"><span>🔴 ${a.name}</span>${reportHref === false ? '' : `<a href="${reportHref || '#/child/' + c.id + '/report'}" style="white-space:nowrap">See list ›</a>`}</div>`).join('') : '<div class="small">No area below the goal.</div>'}
   </div>`;
 }
+function sessionPlanHTML(a, assessing){
+  const ul = arr => `<ul style="margin:4px 0 10px;padding-left:18px">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  return `<div class="card flat" style="background:var(--sky-3);border-color:var(--sky-2);padding:12px 14px;margin:12px 0">
+    <div class="eyebrow" style="color:var(--blue)">Intervention plan</div>
+    <div class="small" style="margin-bottom:8px"><b>Use this set of materials</b> for ${a.name}${assessing ? ' while you observe the child' : ''}:</div>
+    <div class="small"><b>Activities</b>${ul(a.activities)}<b>Materials</b>${ul(a.materials)}<b>Environment check</b>${ul(a.environment)}</div>
+    <div class="tiny muted" style="font-style:italic">${esc(a.rationale)}</div></div>`;
+}
 function sessionCard(c, plan){
   if (plan.type === 'assessment') return `<div class="section-head"><h2>Next session</h2><span class="chip pink">Session ${plan.n}</span></div>
     <div class="card session-card"><div class="row">${areaIcon(plan.area)}<div><div class="eyebrow">Assessment session</div><b>${plan.area.name}</b></div></div>
     <p class="small muted" style="margin-top:10px">Sessions 1 to 6 assess one area each. After all six, the app plans the next sessions from the areas that need the most support.</p>
+    ${sessionPlanHTML(plan.area, true)}
     <button class="btn primary block" id="startsession">Assess ${plan.area.short} now</button></div>`;
   const sc = profile(c).scores[plan.area.id];
   return `<div class="section-head"><h2>Next session</h2><span class="chip pink">Session ${plan.n}</span></div>
@@ -584,7 +593,7 @@ function sessionCard(c, plan){
       ${plan.focus.map(f => { const next = Math.min(4, f.v + 1); const txt = D.rubrics[c.set][plan.area.id][f.i][next - 1];
         return `<div style="margin-bottom:12px"><div class="row between"><b class="small">${esc(f.s)}</b><span class="chip ${status(f.v).k}">${LV[f.v-1]}</span></div>
         <div class="goal-box">${f.v >= 4 ? '<b>Extend:</b> keep offering open, more complex challenges in this strand.' : `<b>Next step (${LV[next-1]}):</b> ${esc(txt)}`}</div></div>`; }).join('')}
-      <div class="small"><b>Try in this session</b><ul style="margin:6px 0 10px;padding-left:18px">${plan.area.activities.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>
+      ${sessionPlanHTML(plan.area, false)}
       <label class="f"><span>Intervention focus</span><select class="input" id="focusSel"><option value="">Automatic (area that needs the most support)</option>${AREAS.map(a => `<option value="${a.id}" ${c.focusArea===a.id?'selected':''}>${a.name}</option>`).join('')}</select></label>
       <button class="btn primary block" id="startsession">End session & reassess ${plan.area.short}</button>
     </div>`;
@@ -1291,7 +1300,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.134547';
+const APP_VERSION = '20261129.135245';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

@@ -331,7 +331,7 @@ function needRole(){ if (!S.role){ location.hash = '#/start'; return true; } ret
 function viewHome(){
   topbar({ sub:'Balado Neuro Education', actions: AUTH
     ? `<a href="#/settings" class="btn sm soft" style="padding:8px 12px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(AUTH.user.email)}">${svg('user', 16)} ${esc(AUTH.user.email.split('@')[0])}</a>`
-    : `<button class="btn sm primary" data-auth="in" style="padding:9px 16px">Log in</button>` });
+    : `<div class="row" style="gap:6px;flex:0 0 auto"><button class="btn sm ghost" data-auth="in" style="padding:7px 12px">Log in</button><button class="btn sm primary" data-auth="up" style="padding:8px 12px">Sign up</button></div>` });
   const started = S.role && S.children.length;
   render(`
   <div class="hero">
@@ -1623,7 +1623,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.145201';
+const APP_VERSION = '20261129.145402';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

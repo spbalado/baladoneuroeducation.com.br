@@ -252,3 +252,4 @@ div.lvls .l:last-child{border-bottom:0}
 summary.item{list-style:none}
 summary.item::-webkit-details-marker{display:none}
 #nextstep{scroll-margin-top:76px}
+.topbar .title small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

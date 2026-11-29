@@ -274,11 +274,34 @@ function viewHome(){
       .map(([i, t, d]) => `<div class="row" style="align-items:flex-start;margin:12px 0"><div class="area-ico" style="background:rgba(255,255,255,.12)">${svg(i, 22, 'style="stroke:#F6C7CF"')}</div><div><h3 style="font-family:Montserrat;font-size:15px">${t}</h3><p class="small" style="opacity:.85;margin:0">${d}</p></div></div>`).join('')}
   </div>
 
+  ${servicesHTML()}
+
   ${plansHTML()}
   ${footerHTML()}
   `, { tab:'#/' });
 }
 
+function servicesHTML(){
+  const wa = msg => CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}` : '#/about';
+  const svcCard = (sv, who, bullets) => `<div class="card" style="border-top:4px solid var(--pink)">
+      <div class="eyebrow">${who}</div><h3>${sv.name.replace(' with Dra Suellen Balado','')}</h3>
+      <p class="small muted">${sv.desc}${sv.price ? ' <b>' + esc(sv.price) + '</b>' : ''}</p>
+      <ul class="small" style="padding-left:18px;margin:6px 0 12px">${bullets.map(b => `<li>${b}</li>`).join('')}</ul>
+      <a class="btn primary block" target="_blank" rel="noopener" href="${wa(sv.hire)}">Hire on WhatsApp</a></div>`;
+  return `<div class="section-head"><h2>Work with Dra Suellen</h2></div>
+  <p class="muted small" style="margin:-4px 2px 12px">Besides the app, Dra Suellen offers professional guidance based on the screenings you record. Both are paid services.</p>
+  ${svcCard(SERVICES.family, 'For families', ['Review of your child\'s screenings', 'Activities and next steps for home', 'Guidance as your child grows and changes set'])}
+  ${svcCard(SERVICES.teacher, 'For teachers & therapists', ['Review of your class or the children you follow', 'Support turning results into lessons, groupings and sessions', 'Professional counselling for your planning'])}
+  <div class="card sky">
+    <h3>How to share your data with Dra Suellen</h3>
+    ${[['Record','Register the children (or your class) and complete the screening in the app.'],
+       ['Share','Open <b>Children</b> or <b>Classes</b> (or Settings) and tap <b>Share my data with Dra Suellen</b>. Choose what to share and confirm consent.'],
+       ['Send','The app creates a private link. Send it to Dra Suellen on WhatsApp in one tap.'],
+       ['Get guidance','Dra Suellen reviews the profile and talks with you about the next steps. Send an update whenever you reassess.']]
+      .map(([t, d], i) => `<div class="row" style="align-items:flex-start;margin:10px 0"><div class="step-n" style="flex:0 0 30px;margin:0">${i+1}</div><div class="small"><b>${t}.</b> ${d}</div></div>`).join('')}
+    <p class="tiny muted" style="margin:8px 0 0">Only what you choose is shared. The data travels inside the link to Dra Suellen and is not stored on any server; you can ask for it to be deleted at any time.</p>
+  </div>`;
+}
 function plansHTML(){
   return `<div class="section-head"><h2>Plans</h2><span class="tiny muted">Monthly</span></div>
   <div class="hscroll">
@@ -1153,7 +1176,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.125050';
+const APP_VERSION = '20261129.125807';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

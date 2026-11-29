@@ -7,7 +7,9 @@
 const CONFIG = {
   whatsapp: '5521999864676', // e.g. '5521999999999' (country + area code + number, digits only)
   email: '',               // e.g. 'contact@baladoneuroeducation.com.br'
-  instagram: ''            // e.g. 'baladoneuroeducation'
+  instagram: '',           // e.g. 'baladoneuroeducation'
+  supabaseUrl: 'https://ocvonhpzqdjlayrywfak.supabase.co',
+  supabaseKey: 'sb_publishable_1hkodeV8gWiM_L2oWX-hoA_fvTBEG5F'   // publishable key (safe to be public)
 };
 
 const D = window.DDP, AREAS = D.areas, LV = D.levels;
@@ -26,7 +28,8 @@ function load(){
   try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.children) return x; } catch(e) {}
   return { role: null, name: '', children: [], classes: [], created: todayISO() };
 }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast('Could not save on this device'); } }
+function save(opts){ if (!(opts && opts.fromSync)) S.updatedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast('Could not save on this device'); } if (!(opts && opts.fromSync)) cloudDirty(); }
+const markDeleted = id => { S.deleted = S.deleted || []; if (!S.deleted.includes(id)) S.deleted.push(id); };
 const child = id => S.children.find(c => c.id === id);
 const klass = id => S.classes.find(c => c.id === id);
 
@@ -392,7 +395,7 @@ function plansHTML(){
   </div>
   <p class="tiny muted">Need more room? Plus add-on: +100 children for R$ 67/month on Basic and Pro.</p>
   <div class="banner pink" style="margin-top:10px"><div>🌱</div><div><b>Testing phase:</b> every plan is free to try while we fine-tune the app. Your feedback helps us improve it.
-    ${CONFIG.whatsapp ? `<div style="margin-top:8px"><a class="btn sm primary" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Feedback about DDP Screening: ')}">Send feedback</a></div>` : ''}</div></div>`;
+    <div style="margin-top:8px"><button class="btn sm primary" data-feedback>Send feedback</button></div></div></div>`;
 }
 function contactBtn(msg){
   if (CONFIG.whatsapp) return `<a class="btn primary sm" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}">Talk to us</a>`;
@@ -433,6 +436,7 @@ function viewChildren(){
   topbar({ title:'Children', sub: roleLabel() });
   const list = S.children.slice().sort((a, b) => a.name.localeCompare(b.name));
   render(`
+    ${signInNudge()}
     ${S.role !== 'teacher' ? followUpCard() : ''}
     ${list.length ? `<div class="list">${list.map(childItem).join('')}</div>` :
       `<div class="card empty"><div class="big">🌱</div><h2>No children yet</h2><p class="muted">${S.role==='teacher' ? 'Create a class to add your students, or add a single child here.' : 'Add the first child to start the screening.'}</p>
@@ -617,7 +621,7 @@ function editChildSheet(c){
     let set = c.set;
     el.querySelector('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || b.disabled) return; set = b.dataset.s; el.querySelectorAll('#sets button').forEach(x => x.classList.toggle('on', x === b)); };
     el.querySelector('#ok').onclick = () => { c.name = el.querySelector('#cn').value.trim() || c.name; c.dob = el.querySelector('#cd').value || c.dob; c.set = S.role === 'family' ? suggestSet(ageMonths(c.dob)) : set; if (el.querySelector('#cc')) c.classId = el.querySelector('#cc').value; save(); close(); route(); };
-    el.querySelector('#del').onclick = () => { close(); confirmSheet('Delete ' + c.name + '?', 'All assessments and sessions for this child will be removed from this device.', 'Delete', () => { S.children = S.children.filter(x => x !== c); save(); location.hash = '#/children'; }); };
+    el.querySelector('#del').onclick = () => { close(); confirmSheet('Delete ' + c.name + '?', 'All assessments and sessions for this child will be removed from this device.', 'Delete', () => { S.children = S.children.filter(x => x !== c); markDeleted(c.id); save(); location.hash = '#/children'; }); };
   });
 }
 
@@ -736,6 +740,7 @@ function viewClasses(){
   if (needRole()) return;
   topbar({ title:'Classes', sub:'Teacher' });
   render(`
+    ${signInNudge()}
     ${S.classes.length ? `<div class="list">${S.classes.map(k => { const n = S.children.filter(c => c.classId === k.id).length;
       return `<a class="item" href="#/class/${k.id}"><div class="avatar">${svg('class', 22)}</div><div class="grow"><b>${esc(k.name)}</b><div class="tiny muted">${SET[k.set].name} · ${n} student${n===1?'':'s'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div>` :
       `<div class="card empty"><div class="big">🏫</div><h2>Create your first class</h2><p class="muted">Add all your students at once, choose the rubric set for the group and assess everyone in one table.</p><button class="btn primary" id="add1">New class</button></div>`}
@@ -763,7 +768,7 @@ function classSheet(k){
       save(); close(); location.hash = '#/class/' + nk.id;
       setTimeout(() => importResult(r), 300);
     };
-    el.querySelector('#del')?.addEventListener('click', () => { close(); confirmSheet('Delete ' + k.name + '?', 'Students stay in your children list, without a class.', 'Delete class', () => { S.children.forEach(c => { if (c.classId === k.id) c.classId = ''; }); S.classes = S.classes.filter(x => x !== k); save(); location.hash = '#/classes'; }); });
+    el.querySelector('#del')?.addEventListener('click', () => { close(); confirmSheet('Delete ' + k.name + '?', 'Students stay in your children list, without a class.', 'Delete class', () => { S.children.forEach(c => { if (c.classId === k.id) c.classId = ''; }); S.classes = S.classes.filter(x => x !== k); markDeleted(k.id); save(); location.hash = '#/classes'; }); });
   });
 }
 const MONTHS = {jan:1,january:1,janeiro:1,feb:2,february:2,fev:2,fevereiro:2,mar:3,march:3,marco:3,'março':3,apr:4,april:4,abr:4,abril:4,may:5,mai:5,maio:5,jun:6,june:6,junho:6,jul:7,july:7,julho:7,aug:8,august:8,ago:8,agosto:8,sep:9,sept:9,september:9,set:9,setembro:9,oct:10,october:10,out:10,outubro:10,nov:11,november:11,novembro:11,dec:12,december:12,dez:12,dezembro:12};
@@ -946,6 +951,7 @@ function viewSettings(){
   topbar({ title:'Settings' });
   const nRec = S.children.reduce((s, c) => s + (c.records||[]).length, 0);
   render(`
+    ${accountCard()}
     <div class="card">
       <h3>Profile</h3>
       <label class="f"><span>Your name (appears on reports)</span><input class="input" id="uname" value="${esc(S.name)}"></label>
@@ -966,16 +972,17 @@ function viewSettings(){
       <b>${FULL_NAME}</b><br>Rubric sets (Emerging · Developing · Proficient · Advanced): ${D.sets.map(s => s.name + ' ' + s.markers.join('/') + 'm').join(' · ')}.<br>Levels: Emerging (1) · Developing (2) · Proficient (3) · Advanced (4). Goal: Proficient.<br><br>
       This is a developmental screening, not a clinical diagnosis. It supports, and does not replace, professional judgement.
     </div>
-    ${CONFIG.whatsapp ? `<a class="btn soft block" style="margin-bottom:14px" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Feedback about DDP Screening: ')}">💬 Send feedback about the app</a>` : ''}
+    <button class="btn soft block" style="margin-bottom:14px" data-feedback>💬 Send feedback about the app</button>
+    ${AUTH ? `<div id="myfb"></div>` : ''}
     <div style="text-align:center;margin:6px 0 10px"><a href="#/admin" style="font-size:12px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px">🔒 Admin area</a></div>
   `, { tab:'#/settings' });
-  bindFollowUp();
+  bindFollowUp(); bindAccount(); loadMyFeedback();
   let role = S.role;
   $('#roles').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; role = b.dataset.r; document.querySelectorAll('#roles button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#saveP').onclick = () => { S.name = $('#uname').value.trim(); S.role = role; save(); toast('Saved'); route(); };
   $('#exp').onclick = () => { const b = new Blob([JSON.stringify(S, null, 1)], { type:'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `ddp-backup-${todayISO()}.json`; a.click(); };
   $('#imp').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const x = JSON.parse(t); if (!x.children) throw 0; S = x; save(); toast('Backup restored'); route(); } catch(_) { toast('This file is not a DDP backup'); } }); };
-  $('#wipe').onclick = () => confirmSheet('Erase everything?', 'All children, classes and assessments on this device will be deleted. Make a backup first if you need it.', 'Erase', () => { S = { role: null, name:'', children:[], classes:[], created: todayISO() }; save(); location.hash = '#/'; });
+  $('#wipe').onclick = () => confirmSheet('Erase everything?', AUTH ? 'You will be signed out and this device will be cleared. Your data stays safe in your account.' : 'All children, classes and assessments on this device will be deleted. Make a backup first if you need it.', 'Erase', async () => { if (AUTH){ await cloudSignOut(true); return; } S = { role: null, name:'', children:[], classes:[], created: todayISO() }; save(); location.hash = '#/'; });
   $('#demo').onclick = () => { loadDemo(); toast('Sample data added'); };
 }
 function loadDemo(){
@@ -1058,7 +1065,8 @@ function shareSheet(){
     <label class="row small" style="align-items:flex-start;gap:10px;margin:14px 0"><input type="checkbox" id="consent" style="width:22px;height:22px;flex:0 0 22px"> <span>${prof
       ? 'I confirm that I am authorised by the families and/or my school or clinic to share these children\'s names, dates of birth and screening results with Dr Suellen Balado for pedagogical mentoring, and that the data can be deleted on request.'
       : 'I am the parent or legal guardian and I authorise sharing these children\'s names, dates of birth and screening results with Dr Suellen Balado for pedagogical follow-up. I can ask for this data to be deleted at any time.'}</span></label>
-    <button class="btn primary block" id="send" disabled>Create and send the link</button>`, (el, close) => {
+    <button class="btn primary block" id="send" disabled>${AUTH ? 'Send to Dr Suellen Balado' : 'Create and send the link'}</button>
+    ${AUTH ? '' : '<p class="tiny muted" style="margin-top:8px">Tip: with an account, your data goes straight to Dr Suellen Balado, no link needed.</p>'}`, (el, close) => {
     const upd = () => el.querySelector('#send').disabled = !(el.querySelector('#consent').checked && el.querySelector('#pn').value.trim() && el.querySelectorAll('.sc:checked,.sk:checked').length);
     el.addEventListener('input', upd); el.addEventListener('change', upd);
     el.querySelector('#send').onclick = async () => {
@@ -1070,6 +1078,13 @@ function shareSheet(){
       const kids = S.children.filter(c => ids.has(c.id)).map(c => ({ id: c.id, name: c.name, dob: c.dob, set: c.set, classId: classIds.includes(c.classId) ? c.classId : '', records: c.records || [], sessions: c.sessions || [] }));
       const classes = S.classes.filter(k => classIds.includes(k.id)).map(k => ({ id: k.id, name: k.name, set: k.set }));
       const payload = { t:'ddp-share', v:2, service: svc().key, at: new Date().toISOString(), sender: S.family, family: S.family, consent: true, children: kids, classes };
+      if (AUTH){
+        try { await sbFetch('/rest/v1/shares', { method:'POST', headers:{ Prefer:'return=minimal' }, body:{ service: payload.service, sender: payload.sender, payload } });
+          const now = todayISO(); S.children.forEach(c => { if (ids.has(c.id)) c.sharedAt = now; }); save(); close();
+          sheet(`<h2>Sent ✓</h2><p class="small">Your data was sent to Dr Suellen Balado. She'll contact you${contact ? ' at ' + esc(contact) : ''}.</p>${CONFIG.whatsapp ? `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Hello Dr Suellen Balado! I have just shared my DDP Screening data with you in the app.')}">Let her know on WhatsApp</a>` : ''}`);
+          return route();
+        } catch(e) { toast('Could not send directly (' + e.message + '). Creating a link instead.'); }
+      }
       const link = location.origin + location.pathname + '#/import/' + await packData(payload);
       const now = todayISO(); S.children.forEach(c => { if (ids.has(c.id)) c.sharedAt = now; }); save();
       close();
@@ -1142,13 +1157,23 @@ function viewAdmin(){
         </div></div>`; }).join('') : `<div class="card empty"><div class="big">📬</div><p class="muted">Nothing shared yet.</p></div>`;
     };
     render(`
+      <div class="seg" id="atabs" style="margin:6px 0 14px"><button data-t="shared" class="on">Shared with you</button><button data-t="feedback">Feedback</button></div>
+      <div id="tab-feedback" style="display:none"></div>
+      <div id="tab-shared">
       <div class="card sky"><b>How sharing works</b><p class="small" style="margin:6px 0 0">Families (follow-up) and teachers or therapists (mentoring) tap <b>Share my data with Dr Suellen Balado</b>, confirm consent and send you a link. Open the link on this device and the data appears here.</p></div>
       <div class="seg" id="flt" style="margin:16px 0 4px"><button data-f="all" class="on">All</button><button data-f="family">Families</button><button data-f="prof">Professionals</button></div>
       <div class="section-head"><h2>Shared with you</h2><span class="tiny muted">${Object.keys(groups).length} senders · ${sh.length} children</span></div>
       <div id="glist"></div>
+      </div>
       <button class="btn ghost block" id="lock" style="margin-top:6px">Lock admin area</button>
     `, { tab:'#/settings' });
     draw();
+    let fbLoaded = false;
+    $('#atabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; document.querySelectorAll('#atabs button').forEach(x => x.classList.toggle('on', x === b));
+      $('#tab-shared').style.display = b.dataset.t === 'shared' ? '' : 'none'; $('#tab-feedback').style.display = b.dataset.t === 'feedback' ? '' : 'none';
+      if (b.dataset.t === 'feedback' && !fbLoaded){ fbLoaded = true; adminFeedbackHTML($('#tab-feedback')); } };
+    if (AUTH && !S.admin._checking){ (async () => { if (!AUTH.isAdmin) await checkAdmin(); const n = await importCloudShares(); if (n){ toast(n + ' new share' + (n > 1 ? 's' : '') + ' received'); viewAdmin(); } })(); }
+    if (!AUTH) $('#glist').insertAdjacentHTML('beforebegin', `<div class="card small" style="padding:12px 14px">Sign in with your admin account to receive shares directly and see the feedback forum. <button class="btn sm primary" data-auth="in" style="margin-top:8px">Sign in</button></div>`);
     $('#flt').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('#flt button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
     $('#lock').onclick = () => { try { sessionStorage.removeItem('ddp.admin'); } catch(e) {} location.hash = '#/'; };
   });
@@ -1175,7 +1200,7 @@ function viewAdminClass(id){
       ${fitKey(k, kids)}
       <button class="btn ghost block" id="del" style="border-color:var(--red);color:var(--red)">Delete this class and its students</button>
     `, { tab:'#/settings' });
-    $('#del').onclick = () => confirmSheet('Delete ' + k.name + '?', 'The class and its students\' shared data will be removed from this device.', 'Delete', () => { kids.forEach(c => delete S.admin.shared[c.id]); delete S.admin.classes[id]; save(); location.hash = '#/admin'; });
+    $('#del').onclick = () => confirmSheet('Delete ' + k.name + '?', 'The class and its students\' shared data will be removed from this device.', 'Delete', () => { kids.forEach(c => { delete S.admin.shared[c.id]; markDeleted('a:' + c.id); }); delete S.admin.classes[id]; markDeleted('ac:' + id); save(); location.hash = '#/admin'; });
   });
 }
 function viewAdminChild(id){
@@ -1197,7 +1222,7 @@ function viewAdminChild(id){
     `, { tab:'#/settings' });
     const pdf = () => printChild(c);
     $('#pdf').onclick = pdf; $('#pdf2')?.addEventListener('click', e => { e.preventDefault(); pdf(); });
-    $('#del').onclick = () => confirmSheet('Delete ' + c.name + '?', 'The shared data will be removed from this device (for example, at the family\'s request).', 'Delete', () => { delete S.admin.shared[id]; save(); location.hash = '#/admin'; });
+    $('#del').onclick = () => confirmSheet('Delete ' + c.name + '?', 'The shared data will be removed from this device (for example, at the family\'s request).', 'Delete', () => { delete S.admin.shared[id]; markDeleted('a:' + id); save(); location.hash = '#/admin'; });
   });
 }
 function viewImport(data){
@@ -1221,6 +1246,241 @@ function viewImport(data){
     });
   }).catch(() => { render(`<div class="card empty"><div class="big">⚠️</div><h2>This link could not be read</h2><p class="muted">It may be incomplete. Ask the sender to send it again.</p></div>`, { tab:'' }); });
 }
+/* ================= CLOUD (Supabase): accounts, sync, feedback, direct sharing =================
+   Plain fetch calls to Supabase Auth and REST APIs, no external library. */
+const AKEY = 'ddp.auth';
+let AUTH = (() => { try { return JSON.parse(localStorage.getItem(AKEY)) || null; } catch(e) { return null; } })();
+let syncState = { status: AUTH ? 'idle' : 'off', at: null, err: '' }, pushTimer = null, syncing = false;
+const isAdminEmail = () => !!(AUTH && AUTH.isAdmin);
+function setAuth(a){ AUTH = a; try { a ? localStorage.setItem(AKEY, JSON.stringify(a)) : localStorage.removeItem(AKEY); } catch(e) {} }
+async function sbFetch(path, { method = 'GET', body, auth = true, headers = {} } = {}){
+  const h = { apikey: CONFIG.supabaseKey, 'Content-Type': 'application/json', ...headers };
+  if (auth && AUTH){ await ensureFresh(); if (AUTH) h.Authorization = 'Bearer ' + AUTH.access_token; }
+  const r = await fetch(CONFIG.supabaseUrl + path, { method, headers: h, body: body != null ? JSON.stringify(body) : undefined });
+  const txt = await r.text(); let data = null; try { data = txt ? JSON.parse(txt) : null; } catch(e) { data = txt; }
+  if (!r.ok){ const msg = (data && (data.msg || data.message || data.error_description || data.error)) || ('HTTP ' + r.status); const err = new Error(msg); err.status = r.status; throw err; }
+  return data;
+}
+function sessionFrom(d){ return { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, user: { id: d.user.id, email: d.user.email } }; }
+async function ensureFresh(){
+  if (!AUTH || AUTH.expires_at - Date.now() > 60000) return;
+  try { const d = await fetch(CONFIG.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', { method:'POST', headers:{ apikey: CONFIG.supabaseKey, 'Content-Type':'application/json' }, body: JSON.stringify({ refresh_token: AUTH.refresh_token }) }).then(r => r.ok ? r.json() : Promise.reject(r.status));
+    setAuth({ ...sessionFrom(d), isAdmin: AUTH.isAdmin });
+  } catch(e) { if (e === 400 || e === 401) { setAuth(null); syncState = { status:'off' }; toast('Please sign in again'); } }
+}
+async function checkAdmin(){ try { const r = await sbFetch('/rest/v1/rpc/is_admin', { method:'POST', body:{} }); AUTH.isAdmin = r === true; setAuth(AUTH); } catch(e) {} }
+async function cloudSignIn(email, password, create){
+  const d = create ? await sbFetch('/auth/v1/signup', { method:'POST', auth:false, body:{ email, password } })
+                   : await sbFetch('/auth/v1/token?grant_type=password', { method:'POST', auth:false, body:{ email, password } });
+  if (!d.access_token) throw new Error('Account created. Please confirm your e-mail, then sign in.');
+  setAuth(sessionFrom(d)); await checkAdmin();
+  S.owner = AUTH.user.id; save({ fromSync:true });
+  await cloudSync(true);
+}
+async function cloudSignOut(clear){
+  if (AUTH){ try { await cloudPush(); } catch(e) { if (!clear) { toast('Could not save to your account — check your connection'); return; } } }
+  try { if (AUTH) await sbFetch('/auth/v1/logout', { method:'POST' }); } catch(e) {}
+  setAuth(null); syncState = { status:'off' };
+  S = { role: null, name:'', children:[], classes:[], created: todayISO() }; save({ fromSync:true });
+  try { sessionStorage.removeItem('ddp.admin'); } catch(e) {}
+  toast('Signed out'); location.hash = '#/';
+  route();
+}
+/* Merge two copies of the data (this device + account). Records are never lost; deletions are respected. */
+function mergeState(L, R){
+  if (!R || !R.children) return L; if (!L || !L.children) return R;
+  const empty = x => !x.role && !x.children.length && !(x.classes || []).length && !x.admin;
+  if (empty(R)) return L; if (empty(L)) return { ...R, deleted: [...new Set([...(R.deleted || []), ...(L.deleted || [])])] };
+  const newer = (L.updatedAt || 0) >= (R.updatedAt || 0) ? L : R, older = newer === L ? R : L;
+  const cl = x => JSON.parse(JSON.stringify(x));
+  const out = cl(newer), del = new Set([...(L.deleted || []), ...(R.deleted || [])]); out.deleted = [...del];
+  ['role', 'name', 'family', 'dataVersion'].forEach(k => { if (out[k] == null || out[k] === '') out[k] = older[k]; });
+  const byId = a => Object.fromEntries((a || []).map(x => [x.id, x]));
+  const on = byId(newer.children), oo = byId(older.children);
+  out.children = [...new Set([...Object.keys(on), ...Object.keys(oo)])].filter(id => !del.has(id)).map(id => {
+    const a = on[id], b = oo[id]; if (!a) return cl(b); if (!b) return cl(a);
+    const c = cl(a), recs = byId(a.records); (b.records || []).forEach(r => { if (!recs[r.id]) recs[r.id] = r; });
+    c.records = Object.values(recs).sort((x, y) => x.ts - y.ts);
+    const k = x => x.n + '|' + x.date + '|' + x.area, ss = new Map((a.sessions || []).map(x => [k(x), x])); (b.sessions || []).forEach(x => { if (!ss.has(k(x))) ss.set(k(x), x); }); c.sessions = [...ss.values()];
+    c.drafts = { ...(b.drafts || {}), ...(a.drafts || {}) };
+    return c;
+  });
+  const kn = byId(newer.classes), ko = byId(older.classes);
+  out.classes = [...new Set([...Object.keys(kn), ...Object.keys(ko)])].filter(id => !del.has(id)).map(id => cl(kn[id] || ko[id]));
+  if (newer.admin || older.admin){
+    const an = newer.admin || {}, ao = older.admin || {};
+    out.admin = { ...ao, ...an, shared: {}, classes: {}, importedShares: [...new Set([...(ao.importedShares || []), ...(an.importedShares || [])])] };
+    Object.entries({ ...(ao.shared || {}), ...(an.shared || {}) }).forEach(([k, v]) => { if (!del.has('a:' + k)) out.admin.shared[k] = v; });
+    Object.entries({ ...(ao.classes || {}), ...(an.classes || {}) }).forEach(([k, v]) => { if (!del.has('ac:' + k)) out.admin.classes[k] = v; });
+  }
+  out.updatedAt = Math.max(L.updatedAt || 0, R.updatedAt || 0);
+  return out;
+}
+async function cloudPull(){
+  const rows = await sbFetch(`/rest/v1/user_data?select=data,updated_at&user_id=eq.${AUTH.user.id}`);
+  return rows && rows[0] ? rows[0].data : null;
+}
+async function cloudPush(){
+  if (!AUTH) return;
+  await sbFetch('/rest/v1/user_data', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:{ user_id: AUTH.user.id, data: S, updated_at: new Date().toISOString() } });
+}
+async function cloudSync(force){
+  if (!AUTH || syncing || !navigator.onLine) return; syncing = true; syncState.status = 'syncing'; paintSync();
+  try {
+    const remote = await cloudPull();
+    const before = JSON.stringify(S), merged = mergeState(S, remote);
+    merged.owner = AUTH.user.id;
+    const changedLocal = JSON.stringify(merged) !== before;
+    S = merged; save({ fromSync:true });
+    if (force || !remote || JSON.stringify(remote) !== JSON.stringify(S)) await cloudPush();
+    syncState = { status:'ok', at: Date.now() };
+    if (changedLocal && !document.body.classList.contains('qmode')) route();
+  } catch(e) { syncState = { status:'error', err: e.message }; }
+  syncing = false; paintSync();
+}
+function cloudDirty(){ if (!AUTH) return; clearTimeout(pushTimer); pushTimer = setTimeout(() => cloudSync(), 1500); }
+function paintSync(){ const el = document.getElementById('syncline'); if (el) el.innerHTML = syncText(); }
+function syncText(){
+  if (!AUTH) return '';
+  if (syncState.status === 'syncing') return '⏳ Syncing…';
+  if (syncState.status === 'error') return `⚠️ Not synced (${esc(syncState.err || 'offline')}). It will retry automatically.`;
+  if (syncState.at) return `✓ Synced ${new Date(syncState.at).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}`;
+  return '✓ Signed in';
+}
+function accountCard(){
+  if (!AUTH) return `<div class="card sky"><h3>Your account</h3><p class="small" style="margin-bottom:10px">Sign in to keep your data safe online and use it on <b>any phone or computer</b>.</p>
+    <div class="grid2"><button class="btn primary sm" data-auth="in">Sign in</button><button class="btn ghost sm" data-auth="up">Create account</button></div></div>`;
+  return `<div class="card sky"><h3>Your account</h3><div class="small"><b>${esc(AUTH.user.email)}</b>${AUTH.isAdmin ? ' · <span class="chip set">Admin</span>' : ''}</div>
+    <div class="tiny muted" id="syncline" style="margin:6px 0 10px">${syncText()}</div>
+    <div class="grid2"><button class="btn soft sm" id="syncnow">Sync now</button><button class="btn ghost sm" id="signout">Sign out</button></div></div>`;
+}
+function bindAccount(){
+  document.querySelectorAll('[data-auth]').forEach(b => b.onclick = () => authSheet(b.dataset.auth === 'up'));
+  $('#syncnow')?.addEventListener('click', () => cloudSync(true));
+  $('#signout')?.addEventListener('click', () => confirmSheet('Sign out?', 'Your data stays in your account. This device will be cleared until you sign in again.', 'Sign out', () => cloudSignOut()));
+}
+function authSheet(create){
+  sheet(`<h2>${create ? 'Create your account' : 'Sign in'}</h2>
+    <p class="small muted">${create ? 'Your children, classes and screenings on this device will be saved to your new account.' : 'Your data will appear on this device and stay in sync.'}</p>
+    <label class="f"><span>E-mail</span><input class="input" id="ae" type="email" autocomplete="email" inputmode="email"></label>
+    <label class="f"><span>Password ${create ? '(at least 8 characters)' : ''}</span><input class="input" id="ap" type="password" autocomplete="${create ? 'new-password' : 'current-password'}"></label>
+    ${create ? `<label class="row small" style="align-items:flex-start;gap:10px;margin:4px 0 14px"><input type="checkbox" id="aok" style="width:20px;height:20px;flex:0 0 20px"> <span>I agree that my data (and the children's data I record, with the authorisation of their families or school) is stored securely in my account to provide this service.</span></label>` : ''}
+    <div id="aerr" class="small" style="color:var(--red);margin-bottom:10px"></div>
+    <button class="btn primary block" id="ago">${create ? 'Create account' : 'Sign in'}</button>
+    <button class="btn ghost block" id="aswap" style="margin-top:10px">${create ? 'I already have an account' : 'Create a new account'}</button>
+    ${create ? '' : '<button class="btn block" id="aforgot" style="margin-top:6px;background:none;color:var(--blue);font-size:13px">Forgot your password?</button>'}`, (el, close) => {
+    el.querySelector('#aswap').onclick = () => { close(); authSheet(!create); };
+    el.querySelector('#aforgot')?.addEventListener('click', () => { close(); forgotSheet(); });
+    el.querySelector('#ago').onclick = async () => {
+      const email = el.querySelector('#ae').value.trim(), pw = el.querySelector('#ap').value, err = el.querySelector('#aerr');
+      if (!/^\S+@\S+\.\S+$/.test(email)) return err.textContent = 'Please enter a valid e-mail.';
+      if (pw.length < (create ? 8 : 1)) return err.textContent = create ? 'Use at least 8 characters.' : 'Enter your password.';
+      if (create && !el.querySelector('#aok').checked) return err.textContent = 'Please confirm the consent above.';
+      const btn = el.querySelector('#ago'); btn.disabled = true; btn.textContent = 'Please wait…'; err.textContent = '';
+      try { await cloudSignIn(email, pw, create); close(); toast(create ? 'Account created · data saved online' : 'Signed in · data synced'); route(); }
+      catch(e) { btn.disabled = false; btn.textContent = create ? 'Create account' : 'Sign in';
+        err.textContent = /invalid login/i.test(e.message) ? 'Wrong e-mail or password.' : /already registered/i.test(e.message) ? 'This e-mail already has an account. Sign in instead.' : /fetch|network/i.test(e.message) ? 'No connection. Check your internet and try again.' : e.message; }
+    };
+  });
+}
+function forgotSheet(){
+  sheet(`<h2>Reset your password</h2><p class="small muted">We'll send a reset link to your e-mail.</p>
+    <label class="f"><span>E-mail</span><input class="input" id="fe" type="email" autocomplete="email"></label>
+    <button class="btn primary block" id="fgo">Send link</button>
+    <p class="tiny muted" style="margin-top:10px">If the e-mail doesn't arrive, contact Dr Suellen Balado on WhatsApp.</p>`, (el, close) => {
+    el.querySelector('#fgo').onclick = async () => {
+      try { await sbFetch('/auth/v1/recover', { method:'POST', auth:false, body:{ email: el.querySelector('#fe').value.trim() } }); close(); toast('If the e-mail has an account, a link is on its way'); }
+      catch(e) { toast('Could not send: ' + e.message); }
+    };
+  });
+}
+function signInNudge(){
+  if (AUTH || !S.children.length) return '';
+  let off = false; try { off = localStorage.getItem('ddp.nudgeOff') === '1'; } catch(e) {}
+  return off ? '' : `<div class="banner info" id="nudge"><div>☁️</div><div style="flex:1"><b>Keep your data safe.</b> Create a free account to back it up and use it on any device.
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm primary" data-auth="up">Create account</button><button class="btn sm ghost" data-auth="in" style="padding:8px 12px">Sign in</button><button class="btn sm" id="nudgeX" style="background:none;color:var(--mute);padding:8px">Not now</button></div></div></div>`;
+}
+
+/* ---------- Feedback forum ---------- */
+function openFeedback(){
+  let rating = 0, cat = 'Idea';
+  sheet(`<h2>Send feedback</h2><p class="small muted">Tell us what works, what doesn't and what you'd like to see. It goes straight to Dr Suellen Balado.</p>
+    <div class="seg" id="fcat" style="margin-bottom:12px">${['Problem','Idea','Question','Praise'].map(x => `<button data-c="${x}" class="${x===cat?'on':''}">${x}</button>`).join('')}</div>
+    <div class="f"><span class="small" style="font-weight:600;color:var(--mute)">How is the app so far?</span><div id="fstars" style="font-size:30px;letter-spacing:4px;cursor:pointer;margin-top:4px">${[1,2,3,4,5].map(n => `<span data-n="${n}" style="color:#D8D0C3">★</span>`).join('')}</div></div>
+    <label class="f"><span>Your message</span><textarea class="input" id="fmsg" rows="5" maxlength="4000" placeholder="What happened, on which screen, what you expected…"></textarea></label>
+    <label class="f"><span>Your name (optional)</span><input class="input" id="fname" value="${esc(S.name || '')}"></label>
+    <button class="btn primary block" id="fsend">Send</button>`, (el, close) => {
+    el.querySelector('#fcat').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; cat = b.dataset.c; el.querySelectorAll('#fcat button').forEach(x => x.classList.toggle('on', x === b)); };
+    el.querySelector('#fstars').onclick = e => { const st = e.target.closest('[data-n]'); if (!st) return; rating = +st.dataset.n; el.querySelectorAll('#fstars span').forEach(x => x.style.color = +x.dataset.n <= rating ? '#E0A33A' : '#D8D0C3'); };
+    el.querySelector('#fsend').onclick = async () => {
+      const message = el.querySelector('#fmsg').value.trim(); if (!message) return toast('Please write a message');
+      const btn = el.querySelector('#fsend'); btn.disabled = true; btn.textContent = 'Sending…';
+      const body = { name: el.querySelector('#fname').value.trim() || null, role: S.role || null, category: cat, rating: rating || null, message, page: location.hash || '#/' };
+      try { await sbFetch('/rest/v1/feedback', { method:'POST', auth: !!AUTH, headers:{ Prefer:'return=minimal' }, body }); close(); toast('Thank you! Feedback sent'); route(); }
+      catch(e) { btn.disabled = false; btn.textContent = 'Send'; toast(/fetch|network/i.test(e.message) ? 'No connection. Please try again.' : 'Could not send: ' + e.message); }
+    };
+  });
+}
+async function loadMyFeedback(){
+  const box = document.getElementById('myfb'); if (!box || !AUTH) return;
+  try { const rows = await sbFetch(`/rest/v1/feedback?select=*&user_id=eq.${AUTH.user.id}&order=created_at.desc&limit=20`);
+    if (!rows.length) return;
+    box.innerHTML = `<div class="section-head"><h2>My feedback</h2></div>${rows.map(f => `<div class="card flat small" style="padding:12px 14px">
+      <div class="row between"><b>${esc(f.category || 'Feedback')}</b><span class="chip ${f.status==='done'?'green':'grey'}">${f.status==='done'?'Done':'Open'}</span></div>
+      <div class="tiny muted">${fmtDate(f.created_at.slice(0,10))}</div><p style="margin:6px 0 0">${esc(f.message)}</p>
+      ${f.reply ? `<div class="flagnote" style="margin-top:8px"><b>Dr Suellen Balado:</b> ${esc(f.reply)}</div>` : ''}</div>`).join('')}`;
+  } catch(e) {}
+}
+async function adminFeedbackHTML(box){
+  if (!AUTH) { box.innerHTML = `<div class="card sky small">Sign in with your admin account to see the feedback. <button class="btn sm primary" data-auth="in" style="margin-top:8px">Sign in</button></div>`; bindAccount(); return; }
+  if (!AUTH.isAdmin) await checkAdmin();
+  if (!AUTH.isAdmin) { box.innerHTML = `<div class="card small">This account (${esc(AUTH.user.email)}) is not an admin account.</div>`; return; }
+  box.innerHTML = '<p class="muted small">Loading…</p>';
+  let rows; try { rows = await sbFetch('/rest/v1/feedback?select=*&order=created_at.desc&limit=500'); } catch(e) { box.innerHTML = `<div class="card small">Could not load feedback: ${esc(e.message)}</div>`; return; }
+  let filter = 'open';
+  const draw = () => {
+    const list = rows.filter(f => filter === 'all' || f.status === filter), open = rows.filter(f => f.status === 'open').length;
+    const avgR = rows.filter(f => f.rating).map(f => f.rating), avgRating = avgR.length ? (avgR.reduce((a, b) => a + b, 0) / avgR.length).toFixed(1) : '–';
+    box.innerHTML = `<div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0;text-align:center"><b style="font-size:22px">${open}</b><div class="tiny muted">open</div></div><div class="card" style="margin:0;text-align:center"><b style="font-size:22px">${avgRating} ★</b><div class="tiny muted">average rating (${avgR.length})</div></div></div>
+      <div class="seg" id="fbf" style="margin-bottom:12px">${[['open','Open'],['done','Done'],['all','All']].map(([k, l]) => `<button data-f="${k}" class="${filter===k?'on':''}">${l}</button>`).join('')}</div>
+      ${list.length ? list.map(f => `<div class="card" style="padding:12px 14px" data-id="${f.id}">
+        <div class="row between"><div><b>${esc(f.name || 'Anonymous')}</b> <span class="chip ${f.category==='Problem'?'red':f.category==='Praise'?'green':'set'}">${esc(f.category || '')}</span>${f.role ? ` <span class="chip grey">${esc(f.role)}</span>` : ''}</div><span class="tiny muted">${fmtDate(f.created_at.slice(0,10))}</span></div>
+        ${f.rating ? `<div style="color:#E0A33A;margin-top:4px">${'★'.repeat(f.rating)}<span style="color:#D8D0C3">${'★'.repeat(5 - f.rating)}</span></div>` : ''}
+        <p class="small" style="margin:6px 0">${esc(f.message)}</p>
+        <div class="tiny muted">Screen: ${esc(f.page || '')}${f.user_id ? ' · signed-in user' : ''}</div>
+        ${f.reply ? `<div class="flagnote" style="margin-top:8px"><b>Your reply:</b> ${esc(f.reply)}</div>` : ''}
+        ${f.user_id ? `<textarea class="input" data-reply rows="2" style="margin-top:8px;font-size:14px" placeholder="Reply (the user sees it in Settings → My feedback)">${esc(f.reply || '')}</textarea>` : ''}
+        <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${f.user_id ? '<button class="btn sm primary" data-act="reply">Reply & mark done</button>' : ''}
+          <button class="btn sm soft" data-act="toggle">${f.status === 'open' ? 'Mark done' : 'Reopen'}</button><button class="btn sm ghost" data-act="del" style="border-color:var(--red);color:var(--red);padding:8px 12px">Delete</button></div>
+      </div>`).join('') : '<div class="card empty"><p class="muted">Nothing here.</p></div>'}`;
+    box.querySelector('#fbf').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; draw(); };
+    box.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+      const card = b.closest('[data-id]'), id = +card.dataset.id, f = rows.find(x => x.id === id), act = b.dataset.act;
+      try {
+        if (act === 'del'){ if (!confirm('Delete this feedback?')) return; await sbFetch(`/rest/v1/feedback?id=eq.${id}`, { method:'DELETE' }); rows = rows.filter(x => x.id !== id); }
+        else { const patch = act === 'reply' ? { reply: card.querySelector('[data-reply]').value.trim() || null, replied_at: new Date().toISOString(), status:'done' } : { status: f.status === 'open' ? 'done' : 'open' };
+          await sbFetch(`/rest/v1/feedback?id=eq.${id}`, { method:'PATCH', headers:{ Prefer:'return=minimal' }, body: patch }); Object.assign(f, patch); }
+        draw(); toast('Saved');
+      } catch(e) { toast('Could not save: ' + e.message); }
+    });
+  };
+  draw();
+}
+/* Shares sent directly from signed-in families/professionals are imported into the admin area */
+async function importCloudShares(){
+  if (!AUTH || !AUTH.isAdmin) return 0;
+  let rows; try { rows = await sbFetch('/rest/v1/shares?select=*&order=created_at.asc&limit=1000'); } catch(e) { return 0; }
+  S.admin = S.admin || { shared:{} }; S.admin.shared = S.admin.shared || {}; S.admin.classes = S.admin.classes || {};
+  const done = new Set(S.admin.importedShares || []); let n = 0;
+  rows.forEach(row => { if (done.has(row.id)) return; const x = row.payload || {}, sd = row.sender || x.sender || x.family || {};
+    const rec = { receivedAt: row.created_at.slice(0, 10), sentAt: row.created_at, sender: sd, service: row.service || x.service || 'followup' };
+    (x.classes || []).forEach(k => { Object.values(S.admin.shared).forEach(y => { if (y.child.classId === k.id) delete S.admin.shared[y.child.id]; }); S.admin.classes[k.id] = { ...rec, cls: k }; });
+    (x.children || []).forEach(c => S.admin.shared[c.id] = { ...rec, child: c });
+    done.add(row.id); n++; });
+  if (n){ S.admin.importedShares = [...done]; save(); }
+  return n;
+}
+
 /* ================= PRINT / PDF ================= */
 function prHead(title, right){
   return `<div class="pr-head"><img src="assets/logo-full.png" alt="Balado"><div class="r"><b style="color:var(--blue);font-size:10pt">${esc(title)}</b><br>${right}</div></div>`;
@@ -1304,7 +1564,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.140004';
+const APP_VERSION = '20261129.141621';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;
@@ -1349,6 +1609,12 @@ function watchForUpdates(){
 document.addEventListener('DOMContentLoaded', () => {
   runMigrations();
   watchForUpdates();
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-feedback]')) openFeedback();
+    const au = e.target.closest('[data-auth]'); if (au && !au.onclick) authSheet(au.dataset.auth === 'up');
+    if (e.target.closest('#nudgeX')) { try { localStorage.setItem('ddp.nudgeOff', '1'); } catch(_) {} $('#nudge')?.remove(); }
+  });
+  if (AUTH) { cloudSync(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cloudSync(); }); window.addEventListener('online', () => cloudSync()); }
   // Family plan: set always follows age
   if (S.role === 'family') { let ch = false; S.children.forEach(c => { const s = suggestSet(ageMonths(c.dob)); if (c.set !== s) { c.set = s; ch = true; } }); if (ch) save(); }
   route();

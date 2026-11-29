@@ -1,4 +1,4 @@
-/* DDP Screening — Development Driven Planning by Dra Suellen Balado
+/* DDP Screening — Development Driven Planning by Dr Suellen Balado
    Mobile web app. All records are stored on this device (localStorage). */
 (function(){
 'use strict';
@@ -12,7 +12,7 @@ const CONFIG = {
 
 const D = window.DDP, AREAS = D.areas, LV = D.levels;
 const SET = Object.fromEntries(D.sets.map(s => [s.id, s]));
-const FULL_NAME = 'Development Driven Planning — Diagnosis Screening by Dra Suellen Balado';
+const FULL_NAME = 'Development Driven Planning — Diagnosis Screening by Dr Suellen Balado';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
@@ -313,13 +313,13 @@ function viewHome(){
   render(`
   <div class="hero">
     <span class="tag">Bilingual child development</span>
-    <img src="img/suellen-portrait.jpg" alt="Dra Suellen Balado" loading="eager">
+    <img src="img/suellen-portrait.jpg" alt="Dr Suellen Balado" loading="eager">
     <div class="over">
       <h1>See where each child is. Plan what comes next.</h1>
-      <p class="muted">A developmental screening for children from about 3 to 7 years (Nursery to Grade 1), created by Dra Suellen Balado. Observe, get a clear profile across six areas, and plan each session from what the child truly needs.</p>
+      <p class="muted">A developmental screening for children from about 3 to 7 years (Nursery to Grade 1), created by Dr Suellen Balado. Observe, get a clear profile across six areas, and plan each session from what the child truly needs.</p>
       <div class="stack">
         <a class="btn primary block" href="${started ? '#/children' : '#/start'}">${started ? 'Open my children' : 'Start screening'}</a>
-        <a class="btn ghost block" href="#/about">Meet Dra Suellen</a>
+        <a class="btn ghost block" href="#/about">Meet Dr Suellen Balado</a>
       </div>
     </div>
   </div>
@@ -340,7 +340,7 @@ function viewHome(){
   </div>
   <p class="tiny muted" style="margin-top:10px">Each strand is rated Emerging (1), Developing (2), Proficient (3) or Advanced (4). The goal is Proficient.</p>
 
-  <figure class="photo" style="margin-top:22px"><img src="img/suellen-classroom.jpg" alt="Dra Suellen teaching in a bilingual classroom" loading="lazy"><figcaption>Built from years of work in bilingual early-years classrooms.</figcaption></figure>
+  <figure class="photo" style="margin-top:22px"><img src="img/suellen-classroom.jpg" alt="Dr Suellen Balado teaching in a bilingual classroom" loading="lazy"><figcaption>Built from years of work in bilingual early-years classrooms.</figcaption></figure>
 
   <div class="card navy">
     <div class="eyebrow" style="color:var(--pink)">Who it's for</div>
@@ -360,22 +360,22 @@ function viewHome(){
 function servicesHTML(){
   const wa = msg => CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}` : '#/about';
   const svcCard = (sv, who, bullets) => `<div class="card" style="border-top:4px solid var(--pink)">
-      <div class="eyebrow">${who}</div><h3>${sv.name.replace(' with Dra Suellen Balado','')}</h3>
+      <div class="eyebrow">${who}</div><h3>${sv.name.replace(' with Dr Suellen Balado','')}</h3>
       <p class="small muted">${sv.desc}${sv.price ? ' <b>' + esc(sv.price) + '</b>' : ''}</p>
       <ul class="small" style="padding-left:18px;margin:6px 0 12px">${bullets.map(b => `<li>${b}</li>`).join('')}</ul>
       <a class="btn primary block" target="_blank" rel="noopener" href="${wa(sv.hire)}">Hire on WhatsApp</a></div>`;
-  return `<div class="section-head"><h2>Work with Dra Suellen</h2></div>
-  <p class="muted small" style="margin:-4px 2px 12px">Besides the app, Dra Suellen offers professional guidance based on the screenings you record.</p>
+  return `<div class="section-head"><h2>Work with Dr Suellen Balado</h2></div>
+  <p class="muted small" style="margin:-4px 2px 12px">Besides the app, Dr Suellen Balado offers professional guidance based on the screenings you record.</p>
   ${svcCard(SERVICES.family, 'For families', ['Review of your child\'s screenings', 'Activities and next steps for home', 'Guidance as your child grows and changes set'])}
   ${svcCard(SERVICES.teacher, 'For teachers & therapists', ['Review of your class or the children you follow', 'Support turning results into lessons, groupings and sessions', 'Professional counselling for your planning'])}
   <div class="card sky">
-    <h3>How to share your data with Dra Suellen</h3>
+    <h3>How to share your data with Dr Suellen Balado</h3>
     ${[['Record','Register the children (or your class) and complete the screening in the app.'],
-       ['Share','Open <b>Children</b> or <b>Classes</b> (or Settings) and tap <b>Share my data with Dra Suellen</b>. Choose what to share and confirm consent.'],
-       ['Send','The app creates a private link. Send it to Dra Suellen on WhatsApp in one tap.'],
-       ['Get guidance','Dra Suellen reviews the profile and talks with you about the next steps. Send an update whenever you reassess.']]
+       ['Share','Open <b>Children</b> or <b>Classes</b> (or Settings) and tap <b>Share my data with Dr Suellen Balado</b>. Choose what to share and confirm consent.'],
+       ['Send','The app creates a private link. Send it to Dr Suellen Balado on WhatsApp in one tap.'],
+       ['Get guidance','Dr Suellen Balado reviews the profile and talks with you about the next steps. Send an update whenever you reassess.']]
       .map(([t, d], i) => `<div class="row" style="align-items:flex-start;margin:10px 0"><div class="step-n" style="flex:0 0 30px;margin:0">${i+1}</div><div class="small"><b>${t}.</b> ${d}</div></div>`).join('')}
-    <p class="tiny muted" style="margin:8px 0 0">Only what you choose is shared. The data travels inside the link to Dra Suellen and is not stored on any server; you can ask for it to be deleted at any time.</p>
+    <p class="tiny muted" style="margin:8px 0 0">Only what you choose is shared. The data travels inside the link to Dr Suellen Balado and is not stored on any server; you can ask for it to be deleted at any time.</p>
   </div>`;
 }
 function plansHTML(){
@@ -530,7 +530,7 @@ function viewChild(id){
   $('#startsession')?.addEventListener('click', () => location.hash = `#/child/${c.id}/assess/${plan.area.id}`);
   $('#focusSel')?.addEventListener('change', e => { c.focusArea = e.target.value || null; save(); route(); });
 }
-/* Intervention recommendation: Dra Suellen's activities, full materials list and environment check per area */
+/* Intervention recommendation: Dr Suellen Balado's activities, full materials list and environment check per area */
 function interventionHTML(list, vals, open){
   if (!list.length) return `<div class="card sky small" style="margin-bottom:14px">No area below the goal (Proficient). Keep offering open-ended challenges.</div>`;
   return list.map(a => `<details class="card acc" ${open ? 'open' : ''} style="margin-bottom:10px"><summary><div class="row">${areaIcon(a)}<div style="flex:1;min-width:0"><b class="small">${a.name}</b><div>${stChip(vals[a.id])}</div></div><b>${r1(vals[a.id])}</b><span class="chev">${svg('chevron',16)}</span></div></summary>
@@ -891,19 +891,19 @@ function viewClassReport(id){
 
 /* --- About --- */
 function viewAbout(){
-  topbar({ title:'About', sub:'Dra Suellen Balado' });
+  topbar({ title:'About', sub:'Dr Suellen Balado' });
   const contacts = [CONFIG.whatsapp && `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}">WhatsApp</a>`,
     CONFIG.email && `<a class="btn ghost block" href="mailto:${CONFIG.email}">${esc(CONFIG.email)}</a>`,
     CONFIG.instagram && `<a class="btn soft block" target="_blank" rel="noopener" href="https://instagram.com/${CONFIG.instagram}">@${esc(CONFIG.instagram)}</a>`].filter(Boolean);
   render(`
-    <div class="portrait" style="margin-top:6px"><img src="img/suellen-library.jpg" alt="Dra Suellen Balado"></div>
+    <div class="portrait" style="margin-top:6px"><img src="img/suellen-library.jpg" alt="Dr Suellen Balado"></div>
     <div class="card" style="margin-top:-30px;position:relative">
       <div class="eyebrow">Psychopedagogy · Bilingual child development</div>
-      <h1 style="color:var(--blue)">Dra Suellen Balado</h1>
-      <p>Dra Suellen Balado works with young children, families and schools in bilingual contexts. Her practice brings together psychopedagogy, early-years teaching and child development, always starting from what each child can already do.</p>
+      <h1 style="color:var(--blue)">Dr Suellen Balado</h1>
+      <p>Dr Suellen Balado works with young children, families and schools in bilingual contexts. Her practice brings together psychopedagogy, early-years teaching and child development, always starting from what each child can already do.</p>
       <p>She created <b>Development Driven Planning (DDP)</b> so that teaching and intervention plans start from each child's real developmental profile, across cognition, movement, language, emotions, executive function and literacy in two languages.</p>
     </div>
-    <figure class="photo"><img src="img/suellen-classroom.jpg" alt="Dra Suellen in the classroom" loading="lazy"><figcaption>In the classroom: literacy work with an early-years group.</figcaption></figure>
+    <figure class="photo"><img src="img/suellen-classroom.jpg" alt="Dr Suellen Balado in the classroom" loading="lazy"><figcaption>In the classroom: literacy work with an early-years group.</figcaption></figure>
     <figure class="photo"><img src="img/teacher-training.jpg" alt="Teacher training group" loading="lazy"><figcaption>Professional development with early-childhood educators.</figcaption></figure>
 
     <div class="section-head"><h2>Services</h2></div>
@@ -973,19 +973,19 @@ function loadDemo(){
 }
 
 
-/* ================= PEDAGOGICAL FOLLOW-UP (families → Dra Suellen) =================
+/* ================= PEDAGOGICAL FOLLOW-UP (families → Dr Suellen Balado) =================
    No server: the family sends a private link (data inside the link's #fragment, never sent to any server).
-   Dra Suellen opens it on her device and the data is kept in her Admin area. */
+   Dr Suellen Balado opens it on her device and the data is kept in her Admin area. */
 const SERVICES = {
-  family:   { key:'followup',  name:'Pedagogical follow-up with Dra Suellen Balado', price:'', who:'family',
-              desc:'Dra Suellen follows your child\'s development with you: she reviews the screenings you record here and guides you with activities and next steps for home.',
-              hire:'Hello Dra Suellen! I would like to hire the pedagogical follow-up service for my child.' },
-  teacher:  { key:'mentoring', name:'Pedagogical mentoring with Dra Suellen Balado', price:'', who:'teacher',
-              desc:'Dra Suellen mentors your planning: she reviews your class and student screenings and helps you turn them into lessons, groupings and interventions.',
-              hire:'Hello Dra Suellen! I am a teacher and I would like to hire the pedagogical mentoring service.' },
-  therapist:{ key:'mentoring', name:'Pedagogical mentoring with Dra Suellen Balado', price:'', who:'therapist',
-              desc:'Dra Suellen mentors your clinical-pedagogical work: she reviews the screenings of the children you follow and supports your session planning and family guidance.',
-              hire:'Hello Dra Suellen! I am a therapist and I would like to hire the pedagogical mentoring service.' }
+  family:   { key:'followup',  name:'Pedagogical follow-up with Dr Suellen Balado', price:'', who:'family',
+              desc:'Dr Suellen Balado follows your child\'s development with you: she reviews the screenings you record here and guides you with activities and next steps for home.',
+              hire:'Hello Dr Suellen Balado! I would like to hire the pedagogical follow-up service for my child.' },
+  teacher:  { key:'mentoring', name:'Pedagogical mentoring with Dr Suellen Balado', price:'', who:'teacher',
+              desc:'Dr Suellen Balado mentors your planning: she reviews your class and student screenings and helps you turn them into lessons, groupings and interventions.',
+              hire:'Hello Dr Suellen Balado! I am a teacher and I would like to hire the pedagogical mentoring service.' },
+  therapist:{ key:'mentoring', name:'Pedagogical mentoring with Dr Suellen Balado', price:'', who:'therapist',
+              desc:'Dr Suellen Balado mentors your clinical-pedagogical work: she reviews the screenings of the children you follow and supports your session planning and family guidance.',
+              hire:'Hello Dr Suellen Balado! I am a therapist and I would like to hire the pedagogical mentoring service.' }
 };
 const svc = () => SERVICES[S.role] || SERVICES.family;
 function followUpCard(){
@@ -996,7 +996,7 @@ function followUpCard(){
     <p class="small" style="margin-bottom:10px">${sv.desc}${sv.price ? ' <b>' + esc(sv.price) + '</b>.' : ''}</p>
     <div class="stack">
       <button class="btn primary block" id="hireFU">Hire ${sv.key === 'mentoring' ? 'mentoring' : 'the follow-up service'}</button>
-      <button class="btn ghost block" id="shareFU" ${hasData ? '' : 'disabled'}>${sharedN ? 'Send updated data to Dra Suellen' : 'Share my data with Dra Suellen'}</button>
+      <button class="btn ghost block" id="shareFU" ${hasData ? '' : 'disabled'}>${sharedN ? 'Send updated data to Dr Suellen Balado' : 'Share my data with Dr Suellen Balado'}</button>
     </div>
     ${sharedN ? `<div class="tiny muted" style="margin-top:8px">Last sent: ${fmtDate(S.children.map(c => c.sharedAt).filter(Boolean).sort().pop())}</div>` : ''}
   </div>`;
@@ -1030,16 +1030,16 @@ function shareSheet(){
   const fam = S.family || {}, prof = S.role !== 'family';
   const loose = S.children.filter(c => !c.classId || !klass(c.classId));
   const row = (cls, id, title, sub) => `<label class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" class="${cls}" value="${id}" checked style="width:20px;height:20px"> <span><b>${esc(title)}</b> <span class="tiny muted">${sub}</span></span></label>`;
-  sheet(`<h2>Share with Dra Suellen</h2>
+  sheet(`<h2>Share with Dr Suellen Balado</h2>
     <p class="small muted">Only what you tick is shared. You can send an update whenever you record new assessments.</p>
     <label class="f"><span>Your name</span><input class="input" id="pn" value="${esc(fam.parent || S.name || '')}" autocomplete="name"></label>
     ${prof ? `<label class="f"><span>School / clinic (optional)</span><input class="input" id="po" value="${esc(fam.org || '')}"></label>` : ''}
-    <label class="f"><span>Your WhatsApp or e-mail (so Dra Suellen can reply)</span><input class="input" id="pc" value="${esc(fam.contact || '')}"></label>
+    <label class="f"><span>Your WhatsApp or e-mail (so Dr Suellen Balado can reply)</span><input class="input" id="pc" value="${esc(fam.contact || '')}"></label>
     ${S.role === 'teacher' && S.classes.length ? `<div class="f"><span class="small" style="font-weight:600;color:var(--mute)">Classes (all students of the class)</span>${S.classes.map(k => row('sk', k.id, k.name, `${SET[k.set].name} · ${S.children.filter(c => c.classId === k.id).length} students`)).join('')}</div>` : ''}
     ${(S.role === 'teacher' ? loose : S.children).length ? `<div class="f"><span class="small" style="font-weight:600;color:var(--mute)">${S.role === 'teacher' ? 'Children without a class' : 'Children'}</span>${(S.role === 'teacher' ? loose : S.children).map(c => row('sc', c.id, c.name, `${ageMonths(c.dob)} months · ${assessedCount(profile(c))}/6 areas`)).join('')}</div>` : ''}
     <label class="row small" style="align-items:flex-start;gap:10px;margin:14px 0"><input type="checkbox" id="consent" style="width:22px;height:22px;flex:0 0 22px"> <span>${prof
-      ? 'I confirm that I am authorised by the families and/or my school or clinic to share these children\'s names, dates of birth and screening results with Dra Suellen Balado for pedagogical mentoring, and that the data can be deleted on request.'
-      : 'I am the parent or legal guardian and I authorise sharing these children\'s names, dates of birth and screening results with Dra Suellen Balado for pedagogical follow-up. I can ask for this data to be deleted at any time.'}</span></label>
+      ? 'I confirm that I am authorised by the families and/or my school or clinic to share these children\'s names, dates of birth and screening results with Dr Suellen Balado for pedagogical mentoring, and that the data can be deleted on request.'
+      : 'I am the parent or legal guardian and I authorise sharing these children\'s names, dates of birth and screening results with Dr Suellen Balado for pedagogical follow-up. I can ask for this data to be deleted at any time.'}</span></label>
     <button class="btn primary block" id="send" disabled>Create and send the link</button>`, (el, close) => {
     const upd = () => el.querySelector('#send').disabled = !(el.querySelector('#consent').checked && el.querySelector('#pn').value.trim() && el.querySelectorAll('.sc:checked,.sk:checked').length);
     el.addEventListener('input', upd); el.addEventListener('change', upd);
@@ -1056,8 +1056,8 @@ function shareSheet(){
       const now = todayISO(); S.children.forEach(c => { if (ids.has(c.id)) c.sharedAt = now; }); save();
       close();
       const what = [classes.length ? classes.map(k => k.name).join(', ') : '', kids.filter(k => !k.classId).map(k => k.name.split(' ')[0]).join(', ')].filter(Boolean).join(' · ');
-      const text = `Dra Suellen, here is the DDP Screening data (${what}) from ${parent}${org ? ', ' + org : ''}. Open the link to receive it:`;
-      sheet(`<h2>Link ready</h2><p class="small muted">Send it only to Dra Suellen. Anyone with this link can see the data inside it.</p>
+      const text = `Dr Suellen Balado, here is the DDP Screening data (${what}) from ${parent}${org ? ', ' + org : ''}. Open the link to receive it:`;
+      sheet(`<h2>Link ready</h2><p class="small muted">Send it only to Dr Suellen Balado. Anyone with this link can see the data inside it.</p>
         <div class="stack">
           ${CONFIG.whatsapp ? `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text + ' ' + link)}">Send by WhatsApp</a>` : ''}
           ${navigator.share ? `<button class="btn ${CONFIG.whatsapp ? 'ghost' : 'primary'} block" id="nshare">Share…</button>` : ''}
@@ -1072,13 +1072,13 @@ function shareSheet(){
   });
 }
 
-/* ---------- Admin area (Dra Suellen) ---------- */
+/* ---------- Admin area (Dr Suellen Balado) ---------- */
 async function sha(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ddp:' + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function adminUnlocked(){ try { return sessionStorage.getItem('ddp.admin') === '1'; } catch(e) { return false; } }
 function adminGate(then){
   S.admin = S.admin || { shared: {} };
   if (adminUnlocked()) return then();
-  topbar({ back:'#/', title:'Admin', sub:'Dra Suellen Balado' });
+  topbar({ back:'#/', title:'Admin', sub:'Dr Suellen Balado' });
   const first = !S.admin.pin;
   render(`<div class="card" style="margin-top:10px"><h2>${first ? 'Create your admin PIN' : 'Admin area'}</h2>
     <p class="small muted">${first ? 'Choose a PIN (4+ digits) to protect the families\' data on this device.' : 'Enter your PIN.'}</p>
@@ -1124,7 +1124,7 @@ function viewAdmin(){
         </div></div>`; }).join('') : `<div class="card empty"><div class="big">📬</div><p class="muted">Nothing shared yet.</p></div>`;
     };
     render(`
-      <div class="card sky"><b>How sharing works</b><p class="small" style="margin:6px 0 0">Families (follow-up) and teachers or therapists (mentoring) tap <b>Share my data with Dra Suellen</b>, confirm consent and send you a link. Open the link on this device and the data appears here.</p></div>
+      <div class="card sky"><b>How sharing works</b><p class="small" style="margin:6px 0 0">Families (follow-up) and teachers or therapists (mentoring) tap <b>Share my data with Dr Suellen Balado</b>, confirm consent and send you a link. Open the link on this device and the data appears here.</p></div>
       <div class="seg" id="flt" style="margin:16px 0 4px"><button data-f="all" class="on">All</button><button data-f="family">Families</button><button data-f="prof">Professionals</button></div>
       <div class="section-head"><h2>Shared with you</h2><span class="tiny muted">${Object.keys(groups).length} senders · ${sh.length} children</span></div>
       <div id="glist"></div>
@@ -1286,7 +1286,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.133154';
+const APP_VERSION = '20261129.133619';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

@@ -289,7 +289,7 @@ function servicesHTML(){
       <ul class="small" style="padding-left:18px;margin:6px 0 12px">${bullets.map(b => `<li>${b}</li>`).join('')}</ul>
       <a class="btn primary block" target="_blank" rel="noopener" href="${wa(sv.hire)}">Hire on WhatsApp</a></div>`;
   return `<div class="section-head"><h2>Work with Dra Suellen</h2></div>
-  <p class="muted small" style="margin:-4px 2px 12px">Besides the app, Dra Suellen offers professional guidance based on the screenings you record. Both are paid services.</p>
+  <p class="muted small" style="margin:-4px 2px 12px">Besides the app, Dra Suellen offers professional guidance based on the screenings you record.</p>
   ${svcCard(SERVICES.family, 'For families', ['Review of your child\'s screenings', 'Activities and next steps for home', 'Guidance as your child grows and changes set'])}
   ${svcCard(SERVICES.teacher, 'For teachers & therapists', ['Review of your class or the children you follow', 'Support turning results into lessons, groupings and sessions', 'Professional counselling for your planning'])}
   <div class="card sky">
@@ -452,14 +452,32 @@ function viewChild(id){
   $('#startsession')?.addEventListener('click', () => location.hash = `#/child/${c.id}/assess/${plan.area.id}`);
   $('#focusSel')?.addEventListener('change', e => { c.focusArea = e.target.value || null; save(); route(); });
 }
+/* Intervention recommendation: Dra Suellen's activities, full materials list and environment check per area */
+function interventionHTML(list, vals, open){
+  if (!list.length) return `<div class="card sky small" style="margin-bottom:14px">No area below the goal (Proficient). Keep offering open-ended challenges.</div>`;
+  return list.map(a => `<details class="card acc" ${open ? 'open' : ''} style="margin-bottom:10px"><summary><div class="row">${areaIcon(a)}<div style="flex:1;min-width:0"><b class="small">${a.name}</b><div>${stChip(vals[a.id])}</div></div><b>${r1(vals[a.id])}</b><span class="chev">${svg('chevron',16)}</span></div></summary>
+    <div class="small" style="margin-top:10px">
+      <b>Activities</b><ul style="margin:4px 0 10px;padding-left:18px">${a.activities.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <b>Materials</b><ul style="margin:4px 0 10px;padding-left:18px">${a.materials.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <b>Environment check</b><ul style="margin:4px 0 10px;padding-left:18px">${a.environment.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <div class="tiny muted" style="font-style:italic">${esc(a.rationale)}</div>
+    </div></details>`).join('');
+}
+function prIntervention(list, vals){
+  if (!list.length) return `<p style="font-size:10pt">No area is below the goal (Proficient). Keep offering open-ended challenges.</p>`;
+  const ul = arr => `<ul style="margin:3px 0 6px;padding-left:15px">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  return list.map(a => `<div class="pr-avoid" style="margin-bottom:12px;border:1px solid var(--line);border-radius:8px;padding:8px 10px">
+    <div style="font-weight:700;color:var(--blue);font-size:10.5pt">${a.name} <span style="font-weight:500;color:var(--mute);font-size:9pt">· ${r1(vals[a.id])} · ${status(vals[a.id]).t}</span></div>
+    <div style="display:flex;gap:14px;font-size:8.8pt"><div style="flex:1"><b>Activities</b>${ul(a.activities)}<b>Environment check</b>${ul(a.environment)}</div><div style="flex:1.15"><b>Materials</b>${ul(a.materials)}</div></div>
+    <div style="font-size:8.3pt;color:var(--mute);font-style:italic">${esc(a.rationale)}</div></div>`).join('');
+}
 function childSummary(c, reportHref){
   const p = profile(c), vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
   const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((x, y) => vals[x.id] - vals[y.id]);
   const diff = AREAS.filter(a => vals[a.id] != null && vals[a.id] > GOAL);
-  const picks = []; for (let r = 0; picks.length < 3 && r < 3; r++) need.forEach(a => { if (picks.length < 3 && a.activities[r]) picks.push({ a, t: a.activities[r] }); });
   const mk = markers(c), below = mk.filter(x => x.type === 'below').length, above = mk.filter(x => x.type === 'above').length;
   const k = c.classId && klass(c.classId) ? klass(c.classId) : { set: c.set }, f = ageFit(c, k);
-  return `<div class="section-head"><h2>Summary</h2><a class="small" href="${reportHref || '#/child/' + c.id + '/report'}">Full report ›</a></div>
+  return `<div class="section-head"><h2>Summary</h2>${reportHref === false ? '' : `<a class="small" href="${reportHref || '#/child/' + c.id + '/report'}">Full report ›</a>`}</div>
   <div class="card">
     ${AREAS.map(a => `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)"><span class="small" style="flex:1;font-weight:600">${a.name}</span><b class="small" style="width:34px;text-align:right;color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b><span style="width:12px"></span>${vals[a.id] == null ? '<span class="chip grey">Not assessed</span>' : `<span class="dot ${status(vals[a.id]).k}" title="${status(vals[a.id]).t}"></span>`}</div>`).join('')}
     <div style="margin-top:12px" class="small">
@@ -468,7 +486,8 @@ function childSummary(c, reportHref){
       ${below || above ? `<div style="margin-bottom:6px">${below ? `⚠️ ${below} strand${below>1?'s':''} below the class but adequate for age` : ''}${below && above ? ' · ' : ''}${above ? `⭐ ${above} strand${above>1?'s':''} above the class but adequate for age` : ''}</div>` : ''}
       ${f ? `<div style="margin-bottom:6px"><span class="fitdot static" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${FIT_COL[f]};vertical-align:middle"></span> <b>${f < 0 ? 'Younger' : 'Older'} than the group:</b> the age fits the ${SET[suggestSet(ageMonths(c.dob))].name} set</div>` : ''}
     </div>
-    ${picks.length ? `<hr><div class="small"><b>Top activities</b><ul style="margin:6px 0 0;padding-left:18px">${picks.map(x => `<li>${esc(x.t)} <span class="muted">· ${x.a.short}</span></li>`).join('')}</ul></div>` : ''}
+    <hr><div class="eyebrow" style="margin-bottom:8px">Intervention recommendation</div>
+    ${need.length ? need.map(a => `<div class="row between small" style="padding:4px 0"><span>🔴 ${a.name}</span>${reportHref === false ? '' : `<a href="${reportHref || '#/child/' + c.id + '/report'}" style="white-space:nowrap">See list ›</a>`}</div>`).join('') : '<div class="small">No area below the goal.</div>'}
   </div>`;
 }
 function sessionCard(c, plan){
@@ -583,7 +602,6 @@ function viewChildReport(id){
   const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((x, y) => vals[x.id] - vals[y.id]);
   const diff = AREAS.filter(a => vals[a.id] != null && vals[a.id] > GOAL);
   const mk = markers(c);
-  const picks = []; for (let r = 0; picks.length < 3 && r < 3; r++) need.forEach(a => { if (picks.length < 3 && a.activities[r]) picks.push({ a, t: a.activities[r] }); });
   topbar({ back:'#/child/' + c.id, title:'Report', sub: c.name, actions: S.role !== 'family' ? `<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` : '' });
   render(`
     <div class="card">
@@ -597,14 +615,15 @@ function viewChildReport(id){
     ${need.length ? `<div class="card pink"><h3>Areas that need attention</h3>${need.map(a => `<div class="row between small" style="margin:6px 0"><span>${a.name}</span><b>${r1(vals[a.id])}</b></div>`).join('')}</div>` : `<div class="card sky"><h3>No area below the goal</h3><p class="small" style="margin:0">Keep observing and offering open-ended challenges.</p></div>`}
     ${diff.length ? `<div class="banner warn"><div>⬆️</div><div><b>Differentiation:</b> ${diff.map(a => a.short).join(', ')} ${diff.length > 1 ? 'are' : 'is'} above Proficient. Offer extra challenge so learning keeps moving.</div></div>` : ''}
 
-    ${picks.length ? `<div class="section-head"><h2>Top 3 activities</h2></div><div class="list">${picks.map(x => `<div class="item">${areaIcon(x.a)}<div class="grow"><b style="white-space:normal">${esc(x.t)}</b><div class="tiny muted">${x.a.name}</div></div></div>`).join('')}</div>` : ''}
+    <div class="section-head"><h2>Intervention recommendation</h2></div>
+    ${interventionHTML(need, vals, true)}
 
     ${mk.length ? `<div class="section-head"><h2>Compared with the class</h2></div><div class="card">${mk.map(x => `<div class="small" style="margin:6px 0">${x.type==='below' ? '⚠️ <b>Below the class, but adequate for age</b>' : '⭐ <b>Above the class, but adequate for age</b>'} · ${esc(x.strand)} <span class="muted">(${x.area.short})</span></div>`).join('')}</div>` : ''}
 
     <div class="section-head"><h2>By area</h2></div>
     ${AREAS.map(a => { const sc = p.scores[a.id]; return `<details class="card acc"><summary><div class="row">${areaIcon(a)}<div style="flex:1;min-width:0"><b class="small">${a.name}</b><div>${stChip(vals[a.id])}</div></div><b>${r1(vals[a.id])}</b><span class="chev">${svg('chevron',16)}</span></div></summary>
       <div style="margin-top:10px">${sc ? a.strands.map((s, i) => `<div class="strandrow"><div style="flex:1">${esc(s)}</div><div class="pips">${[1,2,3,4].map(l => `<b class="${sc[i] >= l ? 'on' : ''}"></b>`).join('')}</div><span class="chip ${status(sc[i]).k}" style="min-width:86px;justify-content:center">${LV[sc[i]-1]}</span></div>`).join('') : '<p class="small muted">Not assessed yet.</p>'}
-      ${sc && avg(sc) < GOAL ? `<div class="flagnote"><b>Suggested:</b> ${a.activities.join(' · ')}</div>` : ''}</div></details>`; }).join('')}
+</div></details>`; }).join('')}
 
     ${S.role !== 'family' ? `<button class="btn primary block" id="pdf2">${svg('print', 18)} Full PDF report</button>` : `<div class="banner info"><div>📄</div><div>The full PDF report with strand-by-strand charts is part of the professional plans.</div></div>`}
     <p class="tiny muted" style="margin-top:14px">This is a developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.</p>
@@ -773,7 +792,9 @@ function viewClassReport(id){
       ${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}
       <div class="legend-row"><span><i></i>Class (mode per strand)</span><span><i class="d"></i>Goal</span></div>
     </div>
-    ${need.length ? `<div class="card pink"><h3>Where the group needs you most</h3>${need.map(a => `<div style="margin:10px 0"><div class="row between small"><b>${a.name}</b><span>${r1(vals[a.id])}</span></div><div class="tiny" style="margin-top:4px">💡 ${a.activities.join(' · ')}</div></div>`).join('')}</div>` : `<div class="card sky"><h3>No area below the goal for the group</h3></div>`}
+    ${need.length ? `<div class="card pink"><h3>Where the group needs you most</h3>${need.map(a => `<div class="row between small" style="margin:6px 0"><span>${a.name}</span><b>${r1(vals[a.id])}</b></div>`).join('')}</div>` : ''}
+    <div class="section-head"><h2>Intervention recommendation</h2></div>
+    ${interventionHTML(need, vals, false)}
     <div class="section-head"><h2>Areas</h2></div><div class="card">${AREAS.map(a => areaBar(a, vals[a.id])).join('')}</div>
     <div class="section-head"><h2>Students</h2></div>
     <div class="list">${rows.map(r => `<a class="item" href="#/child/${r.c.id}/report"><div class="avatar ${r.red.length?'p':''}" style="position:relative">${initials(r.c.name)}${fitDot(r.c, k)}</div><div class="grow"><b>${esc(r.c.name)}</b><div class="tiny muted">${ageMonths(r.c.dob)}m${fitText(r.c, k)} · ${r.n < 6 ? `${r.n}/6 areas · ` : ''}${r.red.length ? '🔴 ' + r.red.join(', ') : '🟢 No area below goal'}</div></div>${r.below ? `<span class="chip amber">⚠️ ${r.below}</span>` : ''}${r.above ? `<span class="chip set">⭐ ${r.above}</span>` : ''}</a>`).join('')}</div>
@@ -1043,6 +1064,8 @@ function viewAdminClass(id){
       <div class="card"><div class="eyebrow">Class profile · majority level</div>
         ${Object.keys(cp.scores).length ? radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }]) + '<div class="legend-row"><span><i></i>Class</span><span><i class="d"></i>Goal</span></div>' : '<p class="muted small">No assessment yet.</p>'}</div>
       ${need.length ? `<div class="card pink"><h3>Where the group needs support</h3>${need.map(a => `<div class="row between small" style="margin:6px 0"><span>${a.name}</span><b>${r1(vals[a.id])}</b></div>`).join('')}</div>` : ''}
+      <div class="section-head"><h2>Intervention recommendation</h2></div>
+      ${interventionHTML(need, vals, false)}
       <div class="card">${AREAS.map(a => areaBar(a, vals[a.id])).join('')}</div>
       <div class="section-head"><h2>Students</h2></div>
       <div class="list">${kids.map(c => { const p = profile(c), red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).map(a => a.short), f = ageFit(c, k);
@@ -1064,7 +1087,8 @@ function viewAdminChild(id){
       <div class="card"><div class="row between"><div><div class="eyebrow">Profile</div><b>${n} of 6 areas assessed</b></div>${setChip(c.set)}</div>
         <div class="small muted">Born ${fmtDate(c.dob)} · Expected for age: <b>${LV[expectedScore(c.set, m)-1]}</b></div>
         ${n ? radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }]) + '<div class="legend-row"><span><i></i>Child</span><span><i class="d"></i>Goal: Proficient</span></div>' : '<p class="muted small">No screening recorded yet.</p>'}</div>
-      ${n ? childSummary(c, 'javascript:void 0" id="pdf2') : ''}
+      ${n ? childSummary(c, false) : ''}
+      ${n ? `<div class="section-head"><h2>Intervention recommendation</h2></div>${interventionHTML(AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((p1, p2) => vals[p1.id] - vals[p2.id]), vals, false)}<button class="btn primary block" id="pdf2" style="margin-bottom:14px">${svg('print', 18)} Full PDF report</button>` : ''}
       ${n ? `<div class="section-head"><h2>By strand</h2></div>${AREAS.filter(a => p.scores[a.id]).map(a => { const sc = p.scores[a.id]; return `<details class="card acc"><summary><div class="row">${areaIcon(a)}<div style="flex:1"><b class="small">${a.name}</b><div>${stChip(avg(sc))}</div></div><b>${r1(avg(sc))}</b><span class="chev">${svg('chevron',16)}</span></div></summary><div style="margin-top:10px">${a.strands.map((s, i) => `<div class="strandrow"><div style="flex:1">${esc(s)}</div><span class="chip ${status(sc[i]).k}">${LV[sc[i]-1]}</span></div>`).join('')}</div></details>`; }).join('')}` : ''}
       ${(c.records||[]).length ? `<div class="section-head"><h2>History</h2></div><div class="card"><div class="timeline">${c.records.slice().reverse().map(r => `<div class="tl done"><b class="small">${fmtDate(r.date)}</b> · <span class="small">${Object.keys(r.scores).length === 6 ? 'All six areas' : Object.keys(r.scores).map(a => AREAS.find(z => z.id === a).short).join(', ')}</span></div>`).join('')}</div></div>` : ''}
       <button class="btn ghost block" id="del" style="border-color:var(--red);color:var(--red)">Delete this child's data</button>
@@ -1141,10 +1165,8 @@ function printChild(c){
     ${mk.length ? `<div class="pr-avoid" style="font-size:9pt;margin-top:8px"><b>Special markers (compared with the class)</b>${mk.map(x => `<div>${x.type === 'below' ? '⚠️ Below the class, but adequate for age' : '⭐ Above the class, but adequate for age'}: ${esc(x.strand)} (${x.area.short})</div>`).join('')}</div>` : ''}
     ${prFoot()}
   </section>
-  <section class="pr-page">${prHead('Suggested activities', esc(c.name))}
-    ${(need.length ? need : AREAS.filter(a => vals[a.id] != null)).map(a => `<div class="pr-avoid" style="margin-bottom:12px"><div style="font-weight:700;color:var(--blue);font-size:10.5pt">${a.name} <span style="font-weight:500;color:var(--mute);font-size:9pt">· ${r1(vals[a.id])} · ${status(vals[a.id]).t}</span></div>
-      <div style="display:flex;gap:16px;font-size:9pt"><div style="flex:1"><b>Activities</b><ul style="margin:4px 0;padding-left:16px">${a.activities.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div style="flex:1"><b>Materials</b><ul style="margin:4px 0;padding-left:16px">${a.materials.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
-      <div style="font-size:8.5pt;color:var(--mute);font-style:italic">${esc(a.rationale)}</div></div>`).join('')}
+  <section class="pr-page">${prHead('Intervention recommendation', esc(c.name))}
+    ${prIntervention(need, vals)}
     <div style="display:flex;gap:30px;margin-top:40px;font-size:9pt"><div style="flex:1;border-top:1px solid #24384B;padding-top:4px">${esc(S.name || 'Professional')}<br><span style="color:var(--mute)">Signature and date</span></div><div style="flex:1;border-top:1px solid #24384B;padding-top:4px">Parent / guardian<br><span style="color:var(--mute)">Signature and date</span></div></div>
     ${prFoot()}
   </section>`);
@@ -1159,9 +1181,10 @@ function printClass(k){
     <div style="font-size:9pt;color:var(--mute);margin-bottom:10px">${SET[k.set].name} set · ${cp.n} students · class level = majority (mode) per strand</div>
     <div style="display:flex;gap:16px;align-items:center"><div style="flex:0 0 58%">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
     <div style="flex:1;font-size:9pt">${AREAS.map(a => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${a.short}</span><b style="color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b></div>`).join('')}</div></div>
-    <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>Group priorities.</b> ${need.length ? need.map(a => `<b>${a.name}</b>: ${a.activities.join('; ')}.`).join(' ') : 'No area below the goal for the group.'}</div>
+    <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>Group priorities.</b> ${need.length ? need.map(a => a.name).join(', ') + '. See the intervention recommendation.' : 'No area below the goal for the group.'}</div>
     ${prFoot()}
   </section>
+  <section class="pr-page">${prHead('Intervention recommendation', esc(k.name))}${prIntervention(need, vals)}${prFoot()}</section>
   <section class="pr-page">${prHead('Class results by strand', esc(k.name))}${AREAS.filter(a => cp.scores[a.id]).map(a => prBars(a, cp.scores[a.id])).join('')}${prFoot()}</section>
   <section class="pr-page">${prHead('Students and flags', esc(k.name))}
     <table class="pr-table"><tr><th>Student</th><th>Age</th>${AREAS.map(a => `<th>${a.short}</th>`).join('')}<th>Markers</th></tr>
@@ -1176,7 +1199,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.130038';
+const APP_VERSION = '20261129.130404';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

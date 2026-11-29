@@ -410,9 +410,10 @@ function viewChild(id){
       </div>
     </div>
 
+    ${n ? childSummary(c) : ''}
+
     ${S.role !== 'teacher' || !c.classId ? sessionCard(c, plan) : ''}
 
-    ${n ? `<div class="section-head"><h2>Areas</h2></div><div class="card">${AREAS.map(a => areaBar(a, areaAvg(p, a.id))).join('')}</div>` : ''}
 
     ${(c.records||[]).length ? `<div class="section-head"><h2>History</h2></div><div class="card"><div class="timeline">${(c.records||[]).slice().reverse().map(r => `<div class="tl done"><b class="small">${fmtDate(r.date)}</b> · <span class="small">${r.kind === 'session' ? 'Session ' + r.session + ' · ' : r.kind === 'class' ? 'Class assessment · ' : ''}${Object.keys(r.scores).length === 6 ? 'All six areas' : Object.keys(r.scores).map(a => AREAS.find(x => x.id === a).short).join(', ')}</span>${r.note ? `<div class="tiny muted">${esc(r.note)}</div>` : ''}</div>`).join('')}</div></div>` : ''}
   `, { tab:'#/children' });
@@ -421,6 +422,25 @@ function viewChild(id){
   document.querySelectorAll('[data-discard]').forEach(btn => btn.addEventListener('click', () => confirmSheet('Discard the unfinished questionnaire?', 'Answers that were not saved will be lost.', 'Discard', () => { delete c.drafts[btn.dataset.discard]; save(); route(); })));
   $('#startsession')?.addEventListener('click', () => location.hash = `#/child/${c.id}/assess/${plan.area.id}`);
   $('#focusSel')?.addEventListener('change', e => { c.focusArea = e.target.value || null; save(); route(); });
+}
+function childSummary(c){
+  const p = profile(c), vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
+  const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((x, y) => vals[x.id] - vals[y.id]);
+  const diff = AREAS.filter(a => vals[a.id] != null && vals[a.id] > GOAL);
+  const picks = []; for (let r = 0; picks.length < 3 && r < 3; r++) need.forEach(a => { if (picks.length < 3 && a.activities[r]) picks.push({ a, t: a.activities[r] }); });
+  const mk = markers(c), below = mk.filter(x => x.type === 'below').length, above = mk.filter(x => x.type === 'above').length;
+  const k = c.classId && klass(c.classId) ? klass(c.classId) : { set: c.set }, f = ageFit(c, k);
+  return `<div class="section-head"><h2>Summary</h2><a class="small" href="#/child/${c.id}/report">Full report ›</a></div>
+  <div class="card">
+    ${AREAS.map(a => `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)"><span class="small" style="flex:1;font-weight:600">${a.name}</span><b class="small" style="width:34px;text-align:right;color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b><span style="width:12px"></span>${vals[a.id] == null ? '<span class="chip grey">Not assessed</span>' : `<span class="dot ${status(vals[a.id]).k}" title="${status(vals[a.id]).t}"></span>`}</div>`).join('')}
+    <div style="margin-top:12px" class="small">
+      ${need.length ? `<div style="margin-bottom:6px">🔴 <b>Needs intervention:</b> ${need.map(a => a.short).join(', ')}</div>` : `<div style="margin-bottom:6px">🟢 <b>No area below the goal.</b></div>`}
+      ${diff.length ? `<div style="margin-bottom:6px">🟡 <b>Needs differentiation:</b> ${diff.map(a => a.short).join(', ')}</div>` : ''}
+      ${below || above ? `<div style="margin-bottom:6px">${below ? `⚠️ ${below} strand${below>1?'s':''} below the class but adequate for age` : ''}${below && above ? ' · ' : ''}${above ? `⭐ ${above} strand${above>1?'s':''} above the class but adequate for age` : ''}</div>` : ''}
+      ${f ? `<div style="margin-bottom:6px"><span class="fitdot static" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${FIT_COL[f]};vertical-align:middle"></span> <b>${f < 0 ? 'Younger' : 'Older'} than the group:</b> the age fits the ${SET[suggestSet(ageMonths(c.dob))].name} set</div>` : ''}
+    </div>
+    ${picks.length ? `<hr><div class="small"><b>Top activities</b><ul style="margin:6px 0 0;padding-left:18px">${picks.map(x => `<li>${esc(x.t)} <span class="muted">· ${x.a.short}</span></li>`).join('')}</ul></div>` : ''}
+  </div>`;
 }
 function sessionCard(c, plan){
   if (plan.type === 'assessment') return `<div class="section-head"><h2>Next session</h2><span class="chip pink">Session ${plan.n}</span></div>
@@ -894,7 +914,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.123150';
+const APP_VERSION = '20261129.123225';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

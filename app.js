@@ -550,7 +550,7 @@ function classSheet(k){
   sheet(`<h2>${editing ? 'Edit class' : 'New class'}</h2>
     <label class="f"><span>Class name</span><input class="input" id="kn" value="${esc(k?.name || '')}" placeholder="e.g. PreK A"></label>
     <label class="f"><span>Rubric set for this class</span><div class="seg" id="sets">${D.sets.map(s => `<button data-s="${s.id}" class="${(k?.set||'prek')===s.id?'on':''}">${s.name}<div class="tiny" style="font-weight:500">${s.range}</div></button>`).join('')}</div></label>
-    ${editing ? '' : `<label class="f"><span>Students — one per line: <b>Name, date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="7" placeholder="Ana Silva, 14/03/2022&#10;Pedro Costa, 02/11/2021"></textarea></label><div class="tiny muted" style="margin:-8px 0 14px">You can paste the list straight from a spreadsheet.</div>`}
+    ${editing ? '' : `<label class="f"><span>Students — one per line: <b>name and date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="7" placeholder="Ana Silva 14/03/2022&#10;Pedro Costa 02/11/2021"></textarea></label><div class="tiny muted" style="margin:-8px 0 14px">You can paste the list straight from a spreadsheet.</div>`}
     <button class="btn primary block" id="ok">${editing ? 'Save' : 'Create class'}</button>
     ${editing ? `<button class="btn ghost block" id="del" style="margin-top:10px;border-color:var(--red);color:var(--red)">Delete class</button>` : ''}`, (el, close) => {
     let set = k?.set || 'prek';
@@ -559,28 +559,48 @@ function classSheet(k){
       const name = el.querySelector('#kn').value.trim(); if (!name) return toast('Give the class a name');
       if (editing){ k.name = name; k.set = set; S.children.filter(c => c.classId === k.id).forEach(c => c.set = set); save(); close(); return route(); }
       const nk = { id: uid(), name, set, created: todayISO() }; S.classes.push(nk);
-      const { added, bad } = parseStudents(el.querySelector('#ks').value, nk);
-      save(); close(); toast(`Class created · ${added} student${added===1?'':'s'}` + (bad ? ` · ${bad} line(s) skipped` : ''));
-      location.hash = '#/class/' + nk.id;
+      const r = parseStudents(el.querySelector('#ks').value, nk);
+      save(); close(); location.hash = '#/class/' + nk.id;
+      setTimeout(() => importResult(r), 300);
     };
     el.querySelector('#del')?.addEventListener('click', () => { close(); confirmSheet('Delete ' + k.name + '?', 'Students stay in your children list, without a class.', 'Delete class', () => { S.children.forEach(c => { if (c.classId === k.id) c.classId = ''; }); S.classes = S.classes.filter(x => x !== k); save(); location.hash = '#/classes'; }); });
   });
 }
-function parseDate(s){
-  s = s.trim(); let m;
-  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
-  if ((m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/))) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; }
-  return null;
+const MONTHS = {jan:1,january:1,janeiro:1,feb:2,february:2,fev:2,fevereiro:2,mar:3,march:3,marco:3,'março':3,apr:4,april:4,abr:4,abril:4,may:5,mai:5,maio:5,jun:6,june:6,junho:6,jul:7,july:7,julho:7,aug:8,august:8,ago:8,agosto:8,sep:9,sept:9,september:9,set:9,setembro:9,oct:10,october:10,out:10,outubro:10,nov:11,november:11,novembro:11,dec:12,december:12,dez:12,dezembro:12};
+function mkDate(y, mo, d){
+  y = +y; mo = +mo; d = +d;
+  if (y < 100) y += 2000;
+  if (mo > 12 && d <= 12) [mo, d] = [d, mo];          // MM/DD/YYYY written by mistake
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 2000 || y > new Date().getFullYear()) return null;
+  const iso = `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const t = new Date(iso + 'T12:00:00'); if (isNaN(t) || t.getDate() !== d || t > new Date()) return null;
+  return iso;
+}
+/* Finds a date anywhere in the line; returns { dob, rest } */
+function findDate(line){
+  let m;
+  if ((m = line.match(/(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})/))) return { dob: mkDate(m[1], m[2], m[3]), rest: line.replace(m[0], ' ') };
+  if ((m = line.match(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{2,4})(?!\d)/))) return { dob: mkDate(m[3], m[2], m[1]), rest: line.replace(m[0], ' ') };
+  if ((m = line.match(/(\d{1,2})\s*(?:de\s+)?([A-Za-zÀ-ÿ]{3,10})\.?\s*(?:de\s+)?(\d{4})/i)) && MONTHS[m[2].toLowerCase()]) return { dob: mkDate(m[3], MONTHS[m[2].toLowerCase()], m[1]), rest: line.replace(m[0], ' ') };
+  return { dob: null, rest: line };
 }
 function parseStudents(txt, k){
-  let added = 0, bad = 0;
-  (txt || '').split(/\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
-    const parts = l.split(/[,;\t]/).map(x => x.trim()).filter(Boolean);
-    const dob = parseDate(parts[parts.length - 1] || ''); const name = parts.slice(0, -1).join(' ');
-    if (!dob || !name || isNaN(new Date(dob))) { bad++; return; }
+  let added = 0; const bad = [];
+  (txt || '').split(/\r?\n/).map(l => l.replace(/ /g, ' ').trim()).filter(Boolean).forEach(l => {
+    if (/^(name|nome|student|aluno)\b/i.test(l) && !/\d/.test(l)) return;   // header row
+    const { dob, rest } = findDate(l);
+    const name = rest.replace(/^\s*\d+[.)-]\s+/, '').replace(/[,;\t|]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–—:.]+|[\s\-–—:.]+$/g, '').trim();
+    if (!dob || !name){ bad.push(l); return; }
     S.children.push({ id: uid(), name, dob, set: k.set, classId: k.id, records: [], sessions: [], created: todayISO() }); added++;
   });
   return { added, bad };
+}
+function importResult(r, then){
+  if (!r.bad.length){ toast(`${r.added} student${r.added===1?'':'s'} added`); return then && then(); }
+  sheet(`<h2>${r.added} added · ${r.bad.length} not understood</h2>
+    <p class="small muted">These lines need a name and a valid date of birth (for example <b>Ana Silva 14/03/2022</b>):</p>
+    <div class="card flat small" style="max-height:40dvh;overflow:auto">${r.bad.map(l => `<div style="padding:4px 0;border-bottom:1px solid var(--line)">${esc(l)}</div>`).join('')}</div>
+    <button class="btn primary block" id="ok">OK</button>`, (el, close) => el.querySelector('#ok').onclick = () => { close(); then && then(); });
 }
 function viewClass(id){
   const k = klass(id); if (!k) return location.hash = '#/classes';
@@ -600,8 +620,8 @@ function viewClass(id){
     ${kids.length ? `<div class="list">${kids.map(childItem).join('')}</div>` : `<div class="card empty"><p class="muted">No students in this class yet.</p></div>`}
   `, { tab:'#/classes' });
   $('#edit').onclick = () => classSheet(k);
-  $('#addmany').onclick = () => sheet(`<h2>Add students</h2><label class="f"><span>One per line: <b>Name, date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="8" placeholder="Ana Silva, 14/03/2022"></textarea></label><button class="btn primary block" id="ok">Add</button>`,
-    (el, close) => el.querySelector('#ok').onclick = () => { const r = parseStudents(el.querySelector('#ks').value, k); save(); close(); toast(`${r.added} added` + (r.bad ? ` · ${r.bad} skipped` : '')); route(); });
+  $('#addmany').onclick = () => sheet(`<h2>Add students</h2><label class="f"><span>One per line: <b>name and date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="8" placeholder="Ana Silva, 14/03/2022"></textarea></label><button class="btn primary block" id="ok">Add</button>`,
+    (el, close) => el.querySelector('#ok').onclick = () => { const r = parseStudents(el.querySelector('#ks').value, k); save(); close(); route(); importResult(r); });
 }
 
 /* --- Class questionnaire: one strand at a time, a row per student --- */

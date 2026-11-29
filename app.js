@@ -1010,7 +1010,7 @@ function followUpCard(){
   const sv = svc(), sharedN = S.children.filter(c => c.sharedAt).length;
   const hasData = S.children.length || S.classes.length;
   return `<div class="card pink" style="margin-bottom:14px">
-    <div class="eyebrow">Paid service</div><h3>${sv.name}</h3>
+    <h3>${sv.name}</h3>
     <p class="small" style="margin-bottom:10px">${sv.desc}${sv.price ? ' <b>' + esc(sv.price) + '</b>.' : ''}</p>
     <div class="stack">
       <button class="btn primary block" id="hireFU">Hire ${sv.key === 'mentoring' ? 'mentoring' : 'the follow-up service'}</button>
@@ -1304,7 +1304,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.135537';
+const APP_VERSION = '20261129.140004';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

@@ -684,15 +684,42 @@ function viewAssess(id, onlyArea){
         rec.session = plan.n; rec.note = ($('#note')?.value || '').trim();
         c.sessions = c.sessions || []; c.sessions.push({ n: plan.n, date: rec.date, area: onlyArea, type: plan.type });
       }
+      const nBefore = screenings(c).length;
       c.records = c.records || []; c.records.push(rec); delete c.drafts[key]; save();
-      toast(isSession ? W().saved : 'Screening saved');
-      location.hash = isSession ? '#/child/' + c.id : '#/child/' + c.id + '/report';
+      const completed = screenings(c).length > nBefore;
+      if (completed) { try { sessionStorage.setItem('ddp.done', 'c:' + c.id); } catch(e) {} }
+      if (!completed) toast(isSession ? W().saved : 'Screening saved');
+      location.hash = isSession && !completed ? '#/child/' + c.id : '#/child/' + c.id + '/report';
     };
   }
   draw();
 }
 
 /* --- Child report (on screen) --- */
+/* Pop-up shown once, right after a complete screening is saved */
+function doneSheet(key, printFn){
+  let flag = ''; try { flag = sessionStorage.getItem('ddp.done') || ''; } catch(e) {}
+  if (flag !== key) return;
+  try { sessionStorage.removeItem('ddp.done'); } catch(e) {}
+  const fam = S.role === 'family', isClass = key.startsWith('k:');
+  const svcName = fam ? 'pedagogical follow-up' : 'pedagogical mentoring';
+  const msg = `Hello Dr Suellen Balado! I have just completed a DDP screening${isClass ? ' of my class' : ''} and I would like guidance through ${svcName}.`;
+  setTimeout(() => sheet(`<div style="text-align:center;font-size:42px;margin:4px 0">🎉</div>
+    <h2 style="text-align:center">${isClass ? 'Class assessment complete' : 'Screening complete'}</h2>
+    <p class="small muted" style="text-align:center">The report is ready, with the <b>intervention recommendation</b> (activities, materials and environment check) for each area that needs support.</p>
+    <div class="stack" style="margin:14px 0">
+      ${fam ? '' : `<button class="btn primary block" id="dl">${svg('print', 18)} Download the report (PDF)</button>`}
+      <button class="btn ${fam ? 'primary' : 'ghost'} block" id="see">See the report on screen</button>
+    </div>
+    <div class="card pink" style="margin:0">
+      <h3>Questions? Talk to the specialist</h3>
+      <p class="small" style="margin-bottom:10px">Dr Suellen Balado offers ${svcName} to help you understand the results and put the intervention plan into practice.</p>
+      ${CONFIG.whatsapp ? `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}">Talk to Dr Suellen Balado</a>` : ''}
+    </div>`, (el, close) => {
+      el.querySelector('#dl')?.addEventListener('click', () => { close(); printFn(); });
+      el.querySelector('#see').onclick = close;
+    }), 450);
+}
 function viewChildReport(id, tsStr){
   const c = child(id); if (!c) return location.hash = '#/children';
   const ts = tsStr ? +tsStr : null, rec = ts ? (c.records||[]).find(r => r.ts === ts) : null;
@@ -732,6 +759,7 @@ function viewChildReport(id, tsStr){
     <p class="tiny muted" style="margin-top:14px">This is a developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.</p>
   `, { tab:'#/children' });
   const go = () => printChild(c, ts ?? undefined);
+  if (!ts) doneSheet('c:' + c.id, go);
   $('#pdf')?.addEventListener('click', go); $('#pdf2')?.addEventListener('click', go);
 }
 
@@ -876,7 +904,7 @@ function viewClassAssess(id){
         // each class assessment is kept as its own snapshot (earlier assessments are never overwritten)
         if (Object.keys(sc).length){ c.records = c.records || []; c.records.push({ id: uid(), date, ts, set: k.set, age: ageMonths(c.dob, date), scores: sc, kind:'class' }); }
       });
-      delete k.draft; save(); toast('Class assessment saved'); location.hash = '#/class/' + k.id + '/report';
+      delete k.draft; save(); try { sessionStorage.setItem('ddp.done', 'k:' + k.id); } catch(e) {} location.hash = '#/class/' + k.id + '/report';
     };
   }
   draw();
@@ -908,6 +936,7 @@ function viewClassReport(id){
     <button class="btn primary block" id="pdf2">${svg('print', 18)} Full PDF report</button>
   `, { tab:'#/classes' });
   const go = () => printClass(k); $('#pdf').onclick = go; $('#pdf2').onclick = go;
+  doneSheet('k:' + k.id, go);
 }
 
 /* --- About --- */
@@ -1564,7 +1593,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.141621';
+const APP_VERSION = '20261129.144316';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

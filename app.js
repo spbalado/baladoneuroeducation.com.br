@@ -997,7 +997,7 @@ function viewAdmin(){
     const sh = Object.values(S.admin.shared || {}), cl = Object.values(S.admin.classes || {});
     const groups = {};
     const g = x => { const f = senderOf(x); const key = f.id || f.parent; return (groups[key] = groups[key] || { s: f, kids: [], classes: [] }); };
-    sh.forEach(x => { if (!x.child.classId || !(S.admin.classes||{})[x.child.classId]) g(x).kids.push(x); });
+    sh.forEach(x => g(x).kids.push(x));
     cl.forEach(x => g(x).classes.push(x));
     let filter = 'all';
     const draw = () => {
@@ -1014,8 +1014,8 @@ function viewAdmin(){
                 ${kids.map(c => { const p = profile(c), red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).length;
                   return `<a href="#/admin/child/${c.id}" class="row" style="padding:8px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit;gap:8px"><span title="${ageFit(c, x.cls) ? (ageFit(c, x.cls) < 0 ? 'Younger' : 'Older') + ' than the group' : ''}" style="flex:0 0 10px;height:10px;border-radius:50%;background:${ageFit(c, x.cls) ? FIT_COL[ageFit(c, x.cls)] : 'transparent'}"></span><span class="small" style="flex:1"><b>${esc(c.name)}</b> <span class="tiny muted">${ageMonths(c.dob)}m</span></span>${assessedCount(p) ? (red ? `<span class="chip red">${red} area${red>1?'s':''}</span>` : '<span class="chip green">On target</span>') : '<span class="chip grey">–</span>'}</a>`; }).join('')}
               </div></details>`; }).join('')}
-          ${G.kids.map(x => { const c = x.child, p = profile(c), red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).length;
-          return `<a class="item" href="#/admin/child/${c.id}"><div class="avatar p">${initials(c.name)}</div><div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)} months · ${SET[c.set].name} · received ${fmtDate(x.receivedAt)}</div></div>${assessedCount(p) ? (red ? `<span class="chip red">${red} area${red>1?'s':''}</span>` : '<span class="chip green">On target</span>') : '<span class="chip grey">No data</span>'}<span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}
+          ${G.kids.slice().sort((p1, p2) => p1.child.name.localeCompare(p2.child.name)).map(x => { const c = x.child, p = profile(c), red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).length;
+          return `<a class="item" href="#/admin/child/${c.id}"><div class="avatar p">${initials(c.name)}</div><div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)} months · ${c.classId && (S.admin.classes||{})[c.classId] ? '🏫 ' + esc(S.admin.classes[c.classId].cls.name) : SET[c.set].name + ' · received ' + fmtDate(x.receivedAt)}</div></div>${assessedCount(p) ? (red ? `<span class="chip red">${red} area${red>1?'s':''}</span>` : '<span class="chip green">On target</span>') : '<span class="chip grey">No data</span>'}<span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}
         </div></div>`; }).join('') : `<div class="card empty"><div class="big">📬</div><p class="muted">Nothing shared yet.</p></div>`;
     };
     render(`
@@ -1176,7 +1176,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.125807';
+const APP_VERSION = '20261129.130038';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

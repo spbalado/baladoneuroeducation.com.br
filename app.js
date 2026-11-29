@@ -647,6 +647,12 @@ function viewClass(id){
       <div class="grid2"><a class="btn primary sm ${kids.length?'':'disabled'}" href="#/class/${k.id}/assess" ${kids.length?'':'style="opacity:.45;pointer-events:none"'}>${k.draft ? 'Continue assessment' : 'Assess class'}</a>
       <a class="btn soft sm" href="#/class/${k.id}/report" ${Object.keys(cp.scores).length?'':'style="opacity:.45;pointer-events:none"'}>Class report</a></div>
     </div>
+    ${(() => { const vals = Object.fromEntries(AREAS.map(x => [x.id, cp.scores[x.id] ? avg(cp.scores[x.id]) : null]));
+      return Object.keys(cp.scores).length ? `<div class="card"><div class="row between"><div class="eyebrow" style="margin:0">Class profile</div><a class="small" style="white-space:nowrap" href="#/class/${k.id}/report">Full report ›</a></div>
+        ${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(x => [x.id, GOAL])), color:'#B8506A', dashed:true }])}
+        <div class="legend-row"><span><i></i>Class (mode per strand)</span><span><i class="d"></i>Goal: Proficient</span></div>
+        <div class="row wrap" style="gap:6px;justify-content:center"><span class="chip red"><span class="dot red"></span>Intervention</span><span class="chip green"><span class="dot green"></span>On target</span><span class="chip amber"><span class="dot amber"></span>Differentiation</span></div></div>`
+      : `<div class="card flat small muted" style="text-align:center">The class graph appears here after the first class assessment.</div>`; })()}
     ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set (marked with a dot below). The class keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
     <div class="section-head"><h2>Students</h2><button class="btn sm soft" id="addmany">Add students</button></div>
     ${kids.length ? `<div class="list">${kids.map(c => classChildItem(c, k)).join('')}</div>${fitKey(k, kids)}` : `<div class="card empty"><p class="muted">No students in this class yet.</p></div>`}
@@ -888,7 +894,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.123101';
+const APP_VERSION = '20261129.123150';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

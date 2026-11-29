@@ -46,6 +46,10 @@ function expectedScore(set, m){
   return m < t[1] ? 1 : m < t[2] ? 2 : m < t[3] ? 3 : 4;
 }
 const GOAL = 3;
+/* Families see "step" instead of "session" */
+const W = () => S.role === 'family'
+  ? { Session:'Step', session:'step', Sessions:'Steps', sessions:'steps', next:'Next step', end:'Finish this step & reassess', notes:'Notes (optional)', saved:'Step saved · next step planned' }
+  : { Session:'Session', session:'session', Sessions:'Sessions', sessions:'sessions', next:'Next session', end:'End session & reassess', notes:'Session notes (optional)', saved:'Session saved · next session planned' };
 function status(v){
   if (v == null || isNaN(v)) return { k:'grey', t:'Not assessed' };
   if (v < GOAL) return { k:'red', t:'Needs intervention' };
@@ -504,7 +508,7 @@ function viewChild(id){
   render(`
     ${sug !== c.set && S.role !== 'teacher' ? `<div class="banner warn"><div>🔔</div><div><b>Set transition suggested:</b> ${SET[c.set].name} → ${SET[sug].name} (${m} months). <button class="btn sm soft" id="applyset" style="margin-top:8px">Switch to ${SET[sug].name}</button></div></div>` : ''}
     ${Object.values(c.drafts || {}).map(d => { const ar = d.key.startsWith('session:') ? AREAS.find(x => x.id === d.key.slice(8)) : null, rated = Object.values(d.scores).reduce((t, v) => t + v.filter(Boolean).length, 0), tot = ar ? ar.strands.length : 33;
-      return `<div class="banner pink"><div>📝</div><div style="flex:1"><b>Unfinished ${ar ? 'session (' + ar.short + ')' : 'screening'}</b> · ${rated} of ${tot} strands rated · ${fmtDate(new Date(d.updated).toISOString().slice(0,10))}
+      return `<div class="banner pink"><div>📝</div><div style="flex:1"><b>Unfinished ${ar ? W().session + ' (' + ar.short + ')' : 'screening'}</b> · ${rated} of ${tot} strands rated · ${fmtDate(new Date(d.updated).toISOString().slice(0,10))}
       <div class="row" style="margin-top:8px;gap:8px"><a class="btn sm primary" href="#/child/${c.id}/assess${ar ? '/' + ar.id : ''}">Continue</a><button class="btn sm ghost" data-discard="${d.key}" style="padding:8px 12px">Discard</button></div></div></div>`; }).join('')}
     ${due ? `<div class="banner warn"><div>⏰</div><div>Last assessment was on ${fmtDate(last)}. A new screening is due (6-month cycle).</div></div>` : ''}
     <div class="card">
@@ -524,8 +528,8 @@ function viewChild(id){
 
 
     ${(() => { const sc = screenings(c), full = new Set(sc.map(r => r.ts));
-      return (c.records||[]).length ? `${sc.length ? `<div class="section-head"><h2>Saved screenings</h2><span class="tiny muted">${sc.length}</span></div><div class="list">${sc.slice().reverse().map((r, i) => `<a class="item" href="#/child/${c.id}/report${i ? '/' + r.ts : ''}"><div class="avatar">${svg('book',20)}</div><div class="grow"><b>${fmtDate(r.date)}${i ? '' : ' · latest'}</b><div class="tiny muted">${SET[r.set].name} · ${r.age} months · ${r.kind === 'class' ? 'class assessment' : r.kind === 'session' ? 'completed over sessions' : 'screening'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`).join('')}</div>` : ''}
-      <div class="section-head"><h2>History</h2></div><div class="card"><div class="timeline">${(c.records||[]).slice().reverse().map(r => `<div class="tl done"><b class="small">${fmtDate(r.date)}</b> · <span class="small">${r.kind === 'session' ? 'Session ' + r.session + ' · ' : r.kind === 'class' ? 'Class assessment · ' : ''}${full.has(r.ts) ? 'Complete screening' : Object.keys(r.scores).map(a => AREAS.find(x => x.id === a).short).join(', ')}</span>${r.note ? `<div class="tiny muted">${esc(r.note)}</div>` : ''}</div>`).join('')}</div></div>` : ''; })()}
+      return (c.records||[]).length ? `${sc.length ? `<div class="section-head"><h2>Saved screenings</h2><span class="tiny muted">${sc.length}</span></div><div class="list">${sc.slice().reverse().map((r, i) => `<a class="item" href="#/child/${c.id}/report${i ? '/' + r.ts : ''}"><div class="avatar">${svg('book',20)}</div><div class="grow"><b>${fmtDate(r.date)}${i ? '' : ' · latest'}</b><div class="tiny muted">${SET[r.set].name} · ${r.age} months · ${r.kind === 'class' ? 'class assessment' : r.kind === 'session' ? 'completed over ' + W().sessions : 'screening'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`).join('')}</div>` : ''}
+      <div class="section-head"><h2>History</h2></div><div class="card"><div class="timeline">${(c.records||[]).slice().reverse().map(r => `<div class="tl done"><b class="small">${fmtDate(r.date)}</b> · <span class="small">${r.kind === 'session' ? W().Session + ' ' + r.session + ' · ' : r.kind === 'class' ? 'Class assessment · ' : ''}${full.has(r.ts) ? 'Complete screening' : Object.keys(r.scores).map(a => AREAS.find(x => x.id === a).short).join(', ')}</span>${r.note ? `<div class="tiny muted">${esc(r.note)}</div>` : ''}</div>`).join('')}</div></div>` : ''; })()}
   `, { tab:'#/children' });
   $('#applyset')?.addEventListener('click', () => { c.set = sug; save(); toast('Set updated to ' + SET[sug].name); route(); });
   $('#edit').onclick = () => editChildSheet(c);
@@ -580,13 +584,13 @@ function sessionPlanHTML(a, assessing){
     <div class="tiny muted" style="font-style:italic">${esc(a.rationale)}</div></div>`;
 }
 function sessionCard(c, plan){
-  if (plan.type === 'assessment') return `<div class="section-head"><h2>Next session</h2><span class="chip pink">Session ${plan.n}</span></div>
-    <div class="card session-card"><div class="row">${areaIcon(plan.area)}<div><div class="eyebrow">Assessment session</div><b>${plan.area.name}</b></div></div>
-    <p class="small muted" style="margin-top:10px">Sessions 1 to 6 assess one area each. After all six, the app plans the next sessions from the areas that need the most support.</p>
+  if (plan.type === 'assessment') return `<div class="section-head"><h2>${W().next}</h2><span class="chip pink">${W().Session} ${plan.n}</span></div>
+    <div class="card session-card"><div class="row">${areaIcon(plan.area)}<div><div class="eyebrow">Assessment ${W().session}</div><b>${plan.area.name}</b></div></div>
+    <p class="small muted" style="margin-top:10px">${W().Sessions} 1 to 6 assess one area each. After all six, the app plans the next ${W().sessions} from the areas that need the most support.</p>
     ${sessionPlanHTML(plan.area, true)}
     <button class="btn primary block" id="startsession">Assess ${plan.area.short} now</button></div>`;
   const sc = profile(c).scores[plan.area.id];
-  return `<div class="section-head"><h2>Next session</h2><span class="chip pink">Session ${plan.n}</span></div>
+  return `<div class="section-head"><h2>${W().next}</h2><span class="chip pink">${W().Session} ${plan.n}</span></div>
     <div class="card session-card">
       <div class="row">${areaIcon(plan.area)}<div style="flex:1"><div class="eyebrow">Focus area</div><b>${plan.area.name}</b></div>${stChip(avg(sc))}</div>
       <hr>
@@ -595,7 +599,7 @@ function sessionCard(c, plan){
         <div class="goal-box">${f.v >= 4 ? '<b>Extend:</b> keep offering open, more complex challenges in this strand.' : `<b>Next step (${LV[next-1]}):</b> ${esc(txt)}`}</div></div>`; }).join('')}
       ${sessionPlanHTML(plan.area, false)}
       <label class="f"><span>Intervention focus</span><select class="input" id="focusSel"><option value="">Automatic (area that needs the most support)</option>${AREAS.map(a => `<option value="${a.id}" ${c.focusArea===a.id?'selected':''}>${a.name}</option>`).join('')}</select></label>
-      <button class="btn primary block" id="startsession">End session & reassess ${plan.area.short}</button>
+      <button class="btn primary block" id="startsession">${W().end} ${plan.area.short}</button>
     </div>`;
 }
 function areaBar(a, v){
@@ -646,7 +650,7 @@ function viewAssess(id, onlyArea){
       return;
     }
     const a = areas[step - 1];
-    topbar({ back:'#/child/' + c.id, title: isSession ? `Session ${plan.n} · ${plan.type === 'assessment' ? 'assessment' : 'reassessment'}` : `Part ${AREAS.indexOf(a) + 1} of 6`, sub: `${c.name} · ${SET[c.set].name}` });
+    topbar({ back:'#/child/' + c.id, title: isSession ? `${W().Session} ${plan.n} · ${plan.type === 'assessment' ? 'assessment' : 'reassessment'}` : `Part ${AREAS.indexOf(a) + 1} of 6`, sub: `${c.name} · ${SET[c.set].name}` });
     const marks = SET[c.set].markers;
     render(`
       <div class="qhead"><div class="row between small" style="margin-bottom:6px"><b>${a.name}</b><span class="muted">${done()}/${total}</span></div><div class="progress"><i style="width:${done()/total*100}%"></i></div><div class="tiny muted" style="margin-top:5px">✓ Progress is saved automatically. You can leave and continue later.</div></div>
@@ -655,7 +659,7 @@ function viewAssess(id, onlyArea){
       ${a.strands.map((s, i) => `<div class="strand" id="s${i}"><h3>${esc(s)}</h3>
         ${D.rubrics[c.set][a.id][i].map((txt, l) => `<button class="opt ${draft.scores[a.id][i] === l+1 ? 'on' : ''}" data-i="${i}" data-l="${l+1}"><div class="lv"><span>${LV[l]} · ${l+1}</span><span class="row" style="gap:8px"><span class="tiny" style="text-transform:none;letter-spacing:0;font-weight:500">${marks[l]}m</span><span class="radio"></span></span></div>${esc(txt)}</button>`).join('')}
       </div>`).join('')}
-      ${isSession ? `<label class="f"><span>Session notes (optional)</span><textarea class="input" id="note" placeholder="What was worked on, strategies used, observations…">${esc(draft.note)}</textarea></label>` : ''}
+      ${isSession ? `<label class="f"><span>${W().notes}</span><textarea class="input" id="note" placeholder="What was worked on, strategies used, observations…">${esc(draft.note)}</textarea></label>` : ''}
       <div class="bottombar"><button class="btn ghost" id="prev">${step === 1 && !isSession ? 'Intro' : step === 1 ? 'Cancel' : 'Back'}</button><button class="btn primary" id="next">${step === areas.length ? 'Save' : 'Next area'}</button></div>
     `, { q:true });
     $('#view').onclick = e => {
@@ -677,7 +681,7 @@ function viewAssess(id, onlyArea){
         c.sessions = c.sessions || []; c.sessions.push({ n: plan.n, date: rec.date, area: onlyArea, type: plan.type });
       }
       c.records = c.records || []; c.records.push(rec); delete c.drafts[key]; save();
-      toast(isSession ? 'Session saved · next session planned' : 'Screening saved');
+      toast(isSession ? W().saved : 'Screening saved');
       location.hash = isSession ? '#/child/' + c.id : '#/child/' + c.id + '/report';
     };
   }
@@ -1300,7 +1304,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.135245';
+const APP_VERSION = '20261129.135537';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

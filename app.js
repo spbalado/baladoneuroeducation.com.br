@@ -660,8 +660,8 @@ function viewClassAssess(id){
       <div class="card">
         <div class="eyebrow">${a.name}</div><h2 style="font-size:20px">${esc(s)}</h2>
         ${a.id === 'language' ? `<div class="legend" style="margin-bottom:10px"><b>L1</b> = child's native/home language. <b>L2</b> = the language the child is currently learning.</div>` : ''}
-        <details class="lvls" ${idx === 0 ? 'open' : ''}><summary>See the four level statements ▾</summary>
-          ${D.rubrics[k.set][a.id][i].map((t, l) => `<div class="l"><b>${l+1} · ${LV[l]}</b> — ${esc(t)}</div>`).join('')}</details>
+        <div class="lvls">
+          ${D.rubrics[k.set][a.id][i].map((t, l) => `<div class="l"><b>${l+1} · ${LV[l]}</b> <span class="muted">(${SET[k.set].markers[l]}m)</span> — ${esc(t)}</div>`).join('')}</div>
       </div>
       <div class="card" style="padding:6px 12px"><table class="ctable">${kids.map(c => { const v = draft[c.id][a.id][i];
         return `<tr><td>${esc(c.name)}<div class="tiny muted">${ageMonths(c.dob)}m${fitText(c, k)}</div></td><td style="width:150px"><select data-c="${c.id}" class="${v?'set'+v:''}"><option value="0">—</option>${LV.map((l, j) => `<option value="${j+1}" ${v===j+1?'selected':''}>${j+1} · ${l}</option>`).join('')}</select></td></tr>`; }).join('')}</table></div>
@@ -872,7 +872,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.121958';
+const APP_VERSION = '20261129.122135';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

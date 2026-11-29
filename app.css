@@ -160,7 +160,8 @@ body.qmode main{padding-bottom:calc(90px + var(--safe-b))}
 .ctable select.set4{border-color:var(--blue-2);background:var(--sky-3)}
 details.lvls summary{cursor:pointer;font-weight:600;color:var(--blue);font-size:13.5px;list-style:none}
 details.lvls summary::-webkit-details-marker{display:none}
-details.lvls .l{font-size:13px;padding:8px 0;border-bottom:1px dashed var(--line)}
+div.lvls .l:last-child{border-bottom:0}
+.lvls .l{font-size:13px;padding:8px 0;border-bottom:1px dashed var(--line)}
 
 /* Report */
 .radar-wrap{background:var(--paper);border-radius:var(--r);padding:12px 6px 6px;box-shadow:var(--shadow);margin-bottom:14px}

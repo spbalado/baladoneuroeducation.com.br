@@ -400,7 +400,7 @@ function viewHome(){
   <div class="card navy">
     <div class="eyebrow" style="color:var(--pink)">Who it's for</div>
     ${[['teacher','Teachers','Assess the whole class at once and see where the group needs you most, with flags for children above or below the class level.'],
-       ['therapist','Therapists & neuropsychopedagogues','Follow each child strand by strand, with a focus for every session and reassessment at the end of it.'],
+       ['therapist','Psychopedagogues or educational therapists','Follow each child strand by strand, with a focus for every session and reassessment at the end of it.'],
        ['family','Families','Track your child at home and receive simple activity ideas for everyday life.']]
       .map(([i, t, d]) => `<div class="row" style="align-items:flex-start;margin:12px 0"><div class="area-ico" style="background:rgba(255,255,255,.12)">${svg(i, 22, 'style="stroke:#F6C7CF"')}</div><div><h3 style="font-family:Montserrat;font-size:15px">${t}</h3><p class="small" style="opacity:.85;margin:0">${d}</p></div></div>`).join('')}
   </div>

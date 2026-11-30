@@ -412,7 +412,7 @@ function servicesHTML(){
     <h3>How to share your data with Dr Suellen Balado</h3>
     ${[['Record','Register the children (or your class) and complete the screening in the app.'],
        ['Share','Open <b>Children</b> or <b>Classes</b> (or Settings) and tap <b>Share my data with Dr Suellen Balado</b>. Choose what to share and confirm consent.'],
-       ['Send','The app creates a private link. Send it to Dr Suellen Balado on WhatsApp in one tap.'],
+       ['Send','Send it to Dr Suellen Balado in one tap.'],
        ['Get guidance','Dr Suellen Balado reviews the profile and talks with you about the next steps. Send an update whenever you reassess.']]
       .map(([t, d], i) => `<div class="row" style="align-items:flex-start;margin:10px 0"><div class="step-n" style="flex:0 0 30px;margin:0">${i+1}</div><div class="small"><b>${t}.</b> ${d}</div></div>`).join('')}
     <p class="tiny muted" style="margin:8px 0 0">Only what you choose is shared. The data travels inside the link to Dr Suellen Balado and is not stored on any server; you can ask for it to be deleted at any time.</p>
@@ -1730,7 +1730,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.150906';
+const APP_VERSION = '20261130.155355';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

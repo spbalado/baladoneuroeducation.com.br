@@ -1019,6 +1019,7 @@ function viewDDP(){
       <div class="eyebrow">Development-Driven Planning (DDP)</div>
       <h1 style="color:var(--blue);font-size:26px">Academic, Methodological and Practical Positioning</h1>
       ${P('Development-Driven Planning (DDP) is an evidence-informed educational framework developed by Dr. Suellen Balado Pereira, originating from her doctoral research in Educational Innovation at the University of A Coruña, Spain.')}
+      ${P('This doctoral research received the <b>Cum Laude</b> distinction, recognised by European universities as groundbreaking research.')}
       ${P('The framework is grounded in established research on child development, developmental psychology, neuroscience, neurodidactics, early childhood education and bilingual language acquisition. Its theoretical and developmental references include internationally recognised scientific literature, developmental theories and professional guidance from authoritative organisations such as the Centers for Disease Control and Prevention (CDC), the American Academy of Pediatrics (AAP) and the World Health Organization (WHO).')}
       <p class="small muted">These sources inform the developmental foundations, indicators and assessment references used within DDP. Their inclusion does not imply institutional endorsement, certification or validation of the framework.</p>
     </div>
@@ -1801,7 +1802,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.181754';
+const APP_VERSION = '20261130.182020';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

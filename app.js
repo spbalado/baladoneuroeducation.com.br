@@ -91,7 +91,19 @@ function profile(c, uptoTs){
   (c.records || []).filter(r => uptoTs == null || r.ts <= uptoTs).slice().sort((a,b) => a.date.localeCompare(b.date) || a.ts - b.ts).forEach(r => {
     Object.keys(r.scores).forEach(a => { if (r.scores[a].some(Boolean)) { p[a] = r.scores[a]; when[a] = r.date; } });
   });
-  return { scores: p, when };
+  // Current view (no date given): areas fully answered in an unfinished questionnaire already count,
+  // so graphs update as soon as an area is complete (individual or whole-class questionnaire).
+  const live = [];
+  if (uptoTs == null){
+    const fullIn = sc => sc && Array.isArray(sc) && sc.length && sc.every(Boolean);
+    const drafts = Object.values(c.drafts || {}).sort((x, y) => (x.updated || 0) - (y.updated || 0)).map(d => ({ scores: d.scores, updated: d.updated || 0 }));
+    const k = c.classId && typeof klass === 'function' ? klass(c.classId) : null;
+    if (k && k.draft && k.draft.scores && k.draft.scores[c.id]) drafts.push({ scores: k.draft.scores[c.id], updated: k.draft.updated || 0 });
+    drafts.sort((x, y) => x.updated - y.updated).forEach(d => Object.keys(d.scores || {}).forEach(a => {
+      if (fullIn(d.scores[a]) && JSON.stringify(d.scores[a]) !== JSON.stringify(p[a])) { p[a] = d.scores[a]; live.push(a); }
+    }));
+  }
+  return { scores: p, when, live: [...new Set(live)] };
 }
 const areaAvg = (p, a) => p.scores[a] ? avg(p.scores[a]) : null;
 const assessedCount = p => AREAS.filter(a => p.scores[a.id]).length;
@@ -559,6 +571,7 @@ function viewChild(id){
       <div style="margin-top:8px"><a class="btn sm primary" href="#/child/${c.id}/assess">Start a new screening</a></div></div></div>` : ''; })()}
     <div class="card">
       <div class="row between"><div><div class="eyebrow">Profile</div><b>${n === 6 ? 'Screening complete' : `${n} of 6 areas assessed`}</b></div>${setChip(c.set)}</div>
+      ${p.live && p.live.length ? `<div class="tiny" style="margin-top:6px;color:var(--pink-ink)">✎ Includes ${p.live.length} area${p.live.length > 1 ? 's' : ''} from the questionnaire in progress (${p.live.map(a => AREAS.find(x => x.id === a).short).join(', ')}).</div>` : ''}
       <div class="small muted" style="margin-top:4px">Born ${fmtDate(c.dob)} · Expected for age: <b>${LV[exp-1]} (${exp})</b>${last ? ` · Updated ${fmtDate(last)}` : ''}</div>
       ${n ? `<div style="margin-top:6px">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
       <div class="legend-row"><span><i></i>${esc(c.name.split(' ')[0])}</span><span><i class="d"></i>Goal: Proficient</span></div>` : ''}
@@ -1737,7 +1750,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.155619';
+const APP_VERSION = '20261130.155728';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

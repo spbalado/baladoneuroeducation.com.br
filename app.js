@@ -377,7 +377,7 @@ function viewHome(){
   <div class="card navy">
     <div class="eyebrow" style="color:var(--pink)">Who it's for</div>
     ${[['teacher','Teachers','Assess the whole class at once and see where the group needs you most, with flags for children above or below the class level.'],
-       ['therapist','Therapists & psychopedagogues','Follow each child strand by strand, with a focus for every session and reassessment at the end of it.'],
+       ['therapist','Therapists & neuropsychopedagogues','Follow each child strand by strand, with a focus for every session and reassessment at the end of it.'],
        ['family','Families','Track your child at home and receive simple activity ideas for everyday life.']]
       .map(([i, t, d]) => `<div class="row" style="align-items:flex-start;margin:12px 0"><div class="area-ico" style="background:rgba(255,255,255,.12)">${svg(i, 22, 'style="stroke:#F6C7CF"')}</div><div><h3 style="font-family:Montserrat;font-size:15px">${t}</h3><p class="small" style="opacity:.85;margin:0">${d}</p></div></div>`).join('')}
   </div>
@@ -428,7 +428,7 @@ function contactBtn(msg){
   return `<a class="btn primary sm" href="#/about">Contact</a>`;
 }
 function footerHTML(){
-  return `<div class="footer"><img src="assets/logo-full.png" alt="Balado — Desenvolvimento Infantil Bilíngue">
+  return `<div class="footer"><img src="assets/logo-full.png?v=2" alt="Balado — Desenvolvimento Infantil Bilíngue">
   <div>© ${new Date().getFullYear()} Balado Neuro Education · baladoneuroeducation.com.br</div>
   <div style="margin-top:4px">${FULL_NAME}</div>
   <a href="#/admin" style="display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px">🔒 Admin area</a></div>`;
@@ -443,7 +443,7 @@ function viewStart(){
     <p class="muted">This sets up the app for the way you work. You can change it later in Settings.</p>
     <div id="roles">
       ${[['teacher','I am a teacher','Register a class, assess everyone in one table, get a class report.'],
-         ['therapist','I am a therapist / psychopedagogue','Follow individual children with a session-by-session plan.'],
+         ['therapist','I am a therapist / neuropsychopedagogue','Follow individual children with a session-by-session plan.'],
          ['family','I am a parent or caregiver','Follow up to 3 children at home with simple activity ideas.']]
         .map(([id, t, d]) => `<button class="role ${role===id?'on':''}" data-r="${id}"><div class="area-ico">${svg(id)}</div><div><b>${t}</b><div class="small muted">${d}</div></div></button>`).join('')}
     </div>
@@ -989,9 +989,9 @@ function viewAbout(){
   render(`
     <div class="portrait" style="margin-top:6px"><img src="img/suellen-library.jpg" alt="Dr Suellen Balado"></div>
     <div class="card" style="margin-top:-30px;position:relative">
-      <div class="eyebrow">Psychopedagogy · Bilingual child development</div>
+      <div class="eyebrow">Neuropsychopedagogy · Bilingual child development</div>
       <h1 style="color:var(--blue)">Dr Suellen Balado</h1>
-      <p>Dr Suellen Balado works with young children, families and schools in bilingual contexts. Her practice brings together psychopedagogy, early-years teaching and child development, always starting from what each child can already do.</p>
+      <p>Dr Suellen Balado works with young children, families and schools in bilingual contexts. Her practice brings together neuropsychopedagogy, early-years teaching and child development, always starting from what each child can already do.</p>
       <p>She created <b>Development Driven Planning (DDP)</b> so that teaching and intervention plans start from each child's real developmental profile, across cognition, movement, language, emotions, executive function and literacy in two languages.</p>
     </div>
     <figure class="photo"><img src="img/suellen-classroom.jpg" alt="Dr Suellen Balado in the classroom" loading="lazy"><figcaption>In the classroom: literacy work with an early-years group.</figcaption></figure>
@@ -1001,7 +1001,7 @@ function viewAbout(){
     <div class="stack">
       ${[['Bilingual development follow-up','Observing and documenting each child\'s skills and needs over time.'],
          ['Early intervention','Timely, individual support, planned from the DDP profile.'],
-         ['Bilingual psychopedagogy','Assessment and intervention on learning processes.'],
+         ['Bilingual neuropsychopedagogy','Assessment and intervention on learning processes.'],
          ['Bilingual literacy','Building written language in two languages, meaning first.'],
          ['Family guidance','Feedback sessions and strategies for everyday life.'],
          ['School consulting','Development, learning and bilingual practice for teams.']]
@@ -1573,7 +1573,7 @@ function brandCard(){
     </div>
     <label class="f"><span>School, clinic or practice name</span><input class="input" id="borg" value="${esc(b.org || '')}" placeholder="e.g. Escola Exemplo"></label>
     <label class="f"><span>Name of the person who does the screenings</span><input class="input" id="bname" value="${esc(S.name || '')}" placeholder="e.g. Ana Ribeiro"></label>
-    <label class="f"><span>Title / role (optional)</span><input class="input" id="btitle" value="${esc(b.title || '')}" placeholder="e.g. PreK teacher, Psychopedagogue"></label>
+    <label class="f"><span>Title / role (optional)</span><input class="input" id="btitle" value="${esc(b.title || '')}" placeholder="e.g. PreK teacher, Neuropsychopedagogue"></label>
     <button class="btn primary block" id="bsave">Save</button></div>`;
 }
 function bindBrand(){
@@ -1603,7 +1603,7 @@ function prHead(title, right){
   const b = S.brand || {};
   const left = brandOn()
     ? `<div style="display:flex;align-items:center;gap:10px">${b.logo ? `<img src="${b.logo}" alt="" style="height:48px;max-width:180px;object-fit:contain">` : ''}${b.org ? `<b style="font-size:11pt;color:var(--ink)">${esc(b.org)}</b>` : ''}</div>`
-    : `<img src="assets/logo-full.png" alt="Balado">`;
+    : `<img src="assets/logo-full.png?v=2" alt="Balado">`;
   return `<div class="pr-head">${left}<div class="r"><b style="color:var(--blue);font-size:10pt">${esc(title)}</b><br>${right}</div></div>`;
 }
 function prBars(a, sc){
@@ -1703,7 +1703,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.140502';
+const APP_VERSION = '20261130.140802';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

@@ -340,6 +340,7 @@ const routes = [
   [/^#\/class\/(\w+)\/assess$/, viewClassAssess],
   [/^#\/class\/(\w+)\/report$/, viewClassReport],
   [/^#\/about$/, viewAbout],
+  [/^#\/ddp$/, viewDDP],
   [/^#\/settings$/, viewSettings],
   [/^#\/admin$/, viewAdmin],
   [/^#\/admin\/child\/(\w+)$/, viewAdminChild],
@@ -372,6 +373,7 @@ function viewHome(){
       <div class="stack">
         <a class="btn primary block" href="${started ? '#/children' : '#/start'}">${started ? 'Show my children' : 'Start screening'}</a>
         <a class="btn ghost block" href="#/about">Meet Dr Suellen Balado</a>
+        <a class="btn soft block" href="#/ddp">What is DDP</a>
         ${AUTH ? '' : `<div class="small muted" style="text-align:center;margin-top:4px">Already have an account? <a href="javascript:void 0" data-auth="in">Log in</a> · New here? <a href="javascript:void 0" data-auth="up">Create an account</a></div>`}
       </div>
     </div>
@@ -1008,6 +1010,55 @@ function viewClassReport(id){
   doneSheet('k:' + k.id, go);
 }
 
+/* --- What is DDP (text by Dr Suellen Balado) --- */
+function viewDDP(){
+  topbar({ back:'#/', title:'What is DDP', sub:'Development-Driven Planning' });
+  const P = t => `<p>${t}</p>`;
+  render(`
+    <div class="card" style="margin-top:6px">
+      <div class="eyebrow">Development-Driven Planning (DDP)</div>
+      <h1 style="color:var(--blue);font-size:26px">Academic, Methodological and Practical Positioning</h1>
+      ${P('Development-Driven Planning (DDP) is an evidence-informed educational framework developed by Dr. Suellen Balado Pereira, originating from her doctoral research in Educational Innovation at the University of A Coruña, Spain.')}
+      ${P('The framework is grounded in established research on child development, developmental psychology, neuroscience, neurodidactics, early childhood education and bilingual language acquisition. Its theoretical and developmental references include internationally recognised scientific literature, developmental theories and professional guidance from authoritative organisations such as the Centers for Disease Control and Prevention (CDC), the American Academy of Pediatrics (AAP) and the World Health Organization (WHO).')}
+      <p class="small muted">These sources inform the developmental foundations, indicators and assessment references used within DDP. Their inclusion does not imply institutional endorsement, certification or validation of the framework.</p>
+    </div>
+    <div class="card">
+      <h2>Classroom implementation and practitioner experience</h2>
+      ${P('Since 2020, DDP has been implemented in Early Years classroom settings across school environments, informing curriculum planning, developmental observation, assessment and everyday instructional decisions.')}
+      ${P('Its development has been closely connected to the realities of classroom practice, allowing its principles and tools to be applied, observed and progressively refined through direct educational experience.')}
+      ${P('Over this period, the framework, when implemented alongside the Interaction Protocol, has demonstrated considerable practical value in supporting more intentional teaching, developmentally responsive planning, individualised learning opportunities and teachers\' understanding of children\'s developmental needs.')}
+      ${P('This sustained classroom application is an important part of DDP\'s development. It connects its doctoral research foundations with the practical knowledge acquired through professional experience and implementation in educational settings.')}
+      <p class="small muted">The reported positive impact reflects the creator's professional experience and classroom observations. Further systematic research is needed to establish and quantify its effectiveness across different educational contexts.</p>
+    </div>
+    <div class="card">
+      <h2>The relationship between DDP and the Interaction Protocol</h2>
+      ${P('DDP and the Interaction Protocol constitute two interconnected and complementary dimensions of the same pedagogical approach. They are designed to work hand in hand.')}
+      ${P('DDP provides the developmental framework that informs teachers about what to observe, assess, prioritise and plan. The Interaction Protocol provides the practical methodology that guides how teachers interact with children, mediate learning, scaffold emerging competencies and create meaningful opportunities for development.')}
+      ${P('Their relationship can be understood through two complementary questions:')}
+      <div class="grid2" style="margin:4px 0 12px">
+        <div class="card sky" style="margin:0;padding:12px"><b>DDP</b><div class="small">What does this child need to develop, and how should this inform my planning?</div></div>
+        <div class="card pink" style="margin:0;padding:12px"><b>Interaction Protocol</b><div class="small">How should I interact, communicate and scaffold to support that development?</div></div>
+      </div>
+      ${P('While DDP informs pedagogical decisions through developmental evidence, the Interaction Protocol translates those decisions into intentional interactions and learning experiences.')}
+      ${P('Together, they connect developmental understanding, curriculum planning and pedagogical action within a continuous cycle of observation, planning, interaction and assessment.')}
+    </div>
+    <div class="card">
+      <h2>The distinctive contribution of DDP</h2>
+      ${P('The central contribution of DDP lies in translating established developmental knowledge into a structured and practical pedagogical tool.')}
+      ${P('It bridges the gap between what research and developmental science tell us about how children grow and learn and how educators can apply this knowledge in their everyday instructional decisions.')}
+      ${P('Through developmental indicators, structured assessment rubrics, classroom profiles, continuous progress monitoring and developmentally responsive planning recommendations, DDP supports educators in identifying children\'s competencies, understanding developmental readiness and designing intentional learning experiences.')}
+      ${P('Its operational model follows a continuous Development–Planning–Interaction–Assessment cycle, complemented by the Interaction Protocol, which guides purposeful teacher-child interactions, learning environments, emotional engagement and language development.')}
+      ${P('DDP does not seek to replace established developmental theories, clinical assessment instruments or existing educational curricula. Instead, it provides an educational framework for integrating developmental evidence into curriculum implementation and daily teaching practice.')}
+      ${P('Its central contribution is to make child development research accessible, actionable and meaningful for educators, supporting more informed pedagogical decisions and developmentally responsive instruction.')}
+    </div>
+    <div class="card navy"><p style="margin:0;font-family:'Playfair Display',serif;font-size:18px;line-height:1.4"><b>DDP provides the developmental direction. The Interaction Protocol brings that direction to life through intentional pedagogical interaction. Together, they bridge developmental science and everyday teaching practice.</b></p></div>
+    ${CONFIG.courseUrl ? `<div class="card pink"><div class="eyebrow">Online course · Eduspark</div><h3>Learn DDP with Dr Suellen Balado</h3>
+      <p class="small">Take my online course and learn how to better support your children.</p>
+      <a class="btn primary block" target="_blank" rel="noopener" href="${CONFIG.courseUrl}">Take the course</a></div>` : ''}
+    <div class="stack"><a class="btn ghost block" href="${S.role && S.children.length ? '#/children' : '#/start'}">Start screening</a><a class="btn ghost block" href="#/about">Meet Dr Suellen Balado</a></div>
+    ${footerHTML()}
+  `, { tab:'#/' });
+}
 /* --- About --- */
 function viewAbout(){
   topbar({ title:'About', sub:'Dr Suellen Balado' });
@@ -1750,7 +1801,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.173747';
+const APP_VERSION = '20261130.181754';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

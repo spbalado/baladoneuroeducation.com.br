@@ -1165,7 +1165,7 @@ const SERVICES = {
 };
 const svc = () => SERVICES[S.role] || SERVICES.family;
 function followUpCard(){
-  const sv = svc(), sharedN = S.children.filter(c => c.sharedAt).length;
+  const sv = svc(), sent = [...S.children, ...S.classes].map(c => c.sharedAt).filter(Boolean), sharedN = sent.length;
   const hasData = S.children.length || S.classes.length;
   return `<div class="card pink" style="margin-bottom:14px">
     <h3>${sv.name}</h3>
@@ -1174,7 +1174,7 @@ function followUpCard(){
       <button class="btn primary block" id="hireFU">Hire ${sv.key === 'mentoring' ? 'mentoring' : 'the follow-up service'}</button>
       <button class="btn ghost block" id="shareFU" ${hasData ? '' : 'disabled'}>${sharedN ? 'Send updated data to Dr Suellen Balado' : 'Share my data with Dr Suellen Balado'}</button>
     </div>
-    ${sharedN ? `<div class="tiny muted" style="margin-top:8px">Last sent: ${fmtDate(S.children.map(c => c.sharedAt).filter(Boolean).sort().pop())}</div>` : ''}
+    ${sharedN ? `<div class="tiny muted" style="margin-top:8px">Last sent: ${fmtDate(sent.sort().pop())}</div>` : ''}
   </div>`;
 }
 function bindFollowUp(){
@@ -1211,7 +1211,7 @@ function shareSheet(){
     <label class="f"><span>Your name</span><input class="input" id="pn" value="${esc(fam.parent || S.name || '')}" autocomplete="name"></label>
     ${prof ? `<label class="f"><span>School / clinic (optional)</span><input class="input" id="po" value="${esc(fam.org || '')}"></label>` : ''}
     <label class="f"><span>Your WhatsApp or e-mail (so Dr Suellen Balado can reply)</span><input class="input" id="pc" value="${esc(fam.contact || '')}"></label>
-    ${S.role === 'teacher' && S.classes.length ? `<div class="f"><span class="small" style="font-weight:600;color:var(--mute)">Classes (all students of the class)</span>${S.classes.map(k => row('sk', k.id, k.name, `${SET[k.set].name} · ${S.children.filter(c => c.classId === k.id).length} students`)).join('')}</div>` : ''}
+    ${S.role === 'teacher' && S.classes.length ? `<div class="f"><span class="small" style="font-weight:600;color:var(--mute)">Classes (whole-class data only: the class profile, no individual students)</span>${S.classes.map(k => row('sk', k.id, k.name, `${SET[k.set].name} · ${S.children.filter(c => c.classId === k.id).length} students`)).join('')}</div>` : ''}
     ${(S.role === 'teacher' ? loose : S.children).length ? `<div class="f"><span class="small" style="font-weight:600;color:var(--mute)">${S.role === 'teacher' ? 'Children without a class' : 'Children'}</span>${(S.role === 'teacher' ? loose : S.children).map(c => row('sc', c.id, c.name, `${ageMonths(c.dob)} months · ${assessedCount(profile(c))}/6 areas`)).join('')}</div>` : ''}
     <label class="row small" style="align-items:flex-start;gap:10px;margin:14px 0"><input type="checkbox" id="consent" style="width:22px;height:22px;flex:0 0 22px"> <span>${prof
       ? 'I confirm that I am authorised by the families and/or my school or clinic to share these children\'s names, dates of birth and screening results with Dr Suellen Balado for pedagogical mentoring, and that the data can be deleted on request.'
@@ -1223,23 +1223,23 @@ function shareSheet(){
     el.querySelector('#send').onclick = async () => {
       const parent = el.querySelector('#pn').value.trim(), contact = el.querySelector('#pc').value.trim(), org = el.querySelector('#po')?.value.trim() || '';
       const classIds = [...el.querySelectorAll('.sk:checked')].map(x => x.value);
-      const ids = new Set([...el.querySelectorAll('.sc:checked')].map(x => x.value));
-      S.children.forEach(c => { if (classIds.includes(c.classId)) ids.add(c.id); });
+      const ids = new Set([...el.querySelectorAll('.sc:checked')].map(x => x.value));  // classes are shared as whole-class data only, never their students
       S.family = { parent, contact, org, role: S.role, id: (S.family && S.family.id) || uid() };
-      const kids = S.children.filter(c => ids.has(c.id)).map(c => ({ id: c.id, name: c.name, dob: c.dob, set: c.set, classId: classIds.includes(c.classId) ? c.classId : '', records: c.records || [], sessions: c.sessions || [] }));
-      const classes = S.classes.filter(k => classIds.includes(k.id)).map(k => ({ id: k.id, name: k.name, set: k.set }));
-      const payload = { t:'ddp-share', v:2, service: svc().key, at: new Date().toISOString(), sender: S.family, family: S.family, consent: true, children: kids, classes };
+      const kids = S.children.filter(c => ids.has(c.id)).map(c => ({ id: c.id, name: c.name, dob: c.dob, set: c.set, classId: '', records: c.records || [], sessions: c.sessions || [] }));
+      const classes = S.classes.filter(k => classIds.includes(k.id)).map(k => classSummary(k, S.children.filter(c => c.classId === k.id)));
+      const markSent = () => { const now = todayISO(); S.children.forEach(c => { if (ids.has(c.id)) c.sharedAt = now; }); S.classes.forEach(k => { if (classIds.includes(k.id)) k.sharedAt = now; }); save(); };
+      const payload = { t:'ddp-share', v:3, service: svc().key, at: new Date().toISOString(), sender: S.family, family: S.family, consent: true, children: kids, classes };
       if (AUTH){
         try { await sbFetch('/rest/v1/shares', { method:'POST', headers:{ Prefer:'return=minimal' }, body:{ service: payload.service, sender: payload.sender, payload } });
-          const now = todayISO(); S.children.forEach(c => { if (ids.has(c.id)) c.sharedAt = now; }); save(); close();
+          markSent(); close();
           sheet(`<h2>Sent ✓</h2><p class="small">Your data was sent to Dr Suellen Balado. She'll contact you${contact ? ' at ' + esc(contact) : ''}.</p>${CONFIG.whatsapp ? `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Hello Dr Suellen Balado! I have just shared my DDP Screening data with you in the app.')}">Let her know on WhatsApp</a>` : ''}`);
           return route();
         } catch(e) { toast('Could not send directly (' + e.message + '). Creating a link instead.'); }
       }
       const link = location.origin + location.pathname + '#/import/' + await packData(payload);
-      const now = todayISO(); S.children.forEach(c => { if (ids.has(c.id)) c.sharedAt = now; }); save();
+      markSent();
       close();
-      const what = [classes.length ? classes.map(k => k.name).join(', ') : '', kids.filter(k => !k.classId).map(k => k.name.split(' ')[0]).join(', ')].filter(Boolean).join(' · ');
+      const what = [classes.length ? classes.map(k => k.name).join(', ') : '', kids.map(k => k.name.split(' ')[0]).join(', ')].filter(Boolean).join(' · ');
       const text = `Dr Suellen Balado, here is the DDP Screening data (${what}) from ${parent}${org ? ', ' + org : ''}. Open the link to receive it:`;
       sheet(`<h2>Link ready</h2><p class="small muted">Send it only to Dr Suellen Balado. Anyone with this link can see the data inside it.</p>
         <div class="stack">
@@ -1256,11 +1256,33 @@ function shareSheet(){
   });
 }
 
+/* Whole-class summary shared with the admin: class profile only, no student names or records */
+function classSummary(k, kids){
+  const cp = classProfile(k, kids);
+  return { id: k.id, name: k.name, set: k.set, n: kids.length, scores: cp.scores, assessed: kids.filter(c => assessedCount(profile(c))).length,
+    younger: kids.filter(c => ageFit(c, k) < 0).length, older: kids.filter(c => ageFit(c, k) > 0).length, asOf: todayISO(), summary: true };
+}
+function storeShare(x, rec){
+  S.admin.shared = S.admin.shared || {}; S.admin.classes = S.admin.classes || {};
+  const classes = x.classes || [], cids = new Set(classes.map(k => k.id));
+  classes.forEach(k => { const cls = k.summary ? k : classSummary(k, (x.children || []).filter(c => c.classId === k.id)); S.admin.classes[k.id] = { ...rec, cls }; });
+  (x.children || []).forEach(c => { if (!(c.classId && cids.has(c.classId))) S.admin.shared[c.id] = { ...rec, child: c }; });
+  normalizeAdmin();
+}
+/* Older shares sent the students of a class too: keep only the class profile */
+function normalizeAdmin(){
+  const A = S.admin; if (!A) return; A.shared = A.shared || {}; A.classes = A.classes || {}; let ch = false;
+  Object.values(A.classes).forEach(x => { if (x.cls.summary) return; const kids = Object.values(A.shared).filter(y => y.child.classId === x.cls.id).map(y => y.child); x.cls = classSummary(x.cls, kids); ch = true; });
+  Object.values(A.shared).forEach(y => { if (y.child.classId && A.classes[y.child.classId]){ delete A.shared[y.child.id]; markDeleted('a:' + y.child.id); ch = true; } });
+  if (ch) save();
+}
+
 /* ---------- Admin area (Dr Suellen Balado) ---------- */
 async function sha(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ddp:' + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function adminUnlocked(){ try { return sessionStorage.getItem('ddp.admin') === '1'; } catch(e) { return false; } }
 function adminGate(then){
   S.admin = S.admin || { shared: {} };
+  normalizeAdmin();
   if (adminUnlocked()) return then();
   topbar({ back:'#/', title:'Admin', sub:'Dr Suellen Balado' });
   const first = !S.admin.pin;
@@ -1280,13 +1302,14 @@ function adminGate(then){
 }
 const ROLE_LABEL = { family:['Family','Follow-up'], teacher:['Teacher','Mentoring'], therapist:['Therapist','Mentoring'] };
 const senderOf = x => x.sender || x.family || {};
+const clsChip = k => { const red = AREAS.filter(a => k.scores[a.id] && avg(k.scores[a.id]) < GOAL).length; return Object.keys(k.scores).length ? (red ? `<span class="chip red">${red} area${red>1?'s':''}</span>` : '<span class="chip green">On target</span>') : '<span class="chip grey">No data</span>'; };
 function viewAdmin(){
   adminGate(() => {
     topbar({ back:'#/settings', title:'Admin', sub:'Follow-up & mentoring' });
     const sh = Object.values(S.admin.shared || {}), cl = Object.values(S.admin.classes || {});
     const groups = {};
     const g = x => { const f = senderOf(x); const key = f.id || f.parent; return (groups[key] = groups[key] || { s: f, kids: [], classes: [] }); };
-    sh.forEach(x => { if (!x.child.classId || !(S.admin.classes||{})[x.child.classId]) g(x).kids.push(x); });  // class students live inside their class
+    sh.forEach(x => g(x).kids.push(x));
     cl.forEach(x => g(x).classes.push(x));
     let filter = 'all';
     const draw = () => {
@@ -1296,13 +1319,7 @@ function viewAdmin(){
         <div class="row between"><div style="min-width:0"><div class="row" style="gap:6px"><b>${esc(G.s.parent)}</b><span class="chip ${role==='family'?'pink':'set'}">${rl} · ${sv}</span></div><div class="tiny muted">${esc([G.s.org, G.s.contact || 'no contact given'].filter(Boolean).join(' · '))}</div></div>
         ${/^\+?[\d\s()-]{8,}$/.test(G.s.contact || '') ? `<a class="btn sm soft" target="_blank" rel="noopener" href="https://wa.me/${(G.s.contact||'').replace(/\D/g,'')}">WhatsApp</a>` : /@/.test(G.s.contact || '') ? `<a class="btn sm soft" href="mailto:${esc(G.s.contact)}">E-mail</a>` : ''}</div>
         <div class="list" style="margin:10px 0 0;box-shadow:none;border:1px solid var(--line)">
-          ${G.classes.map(x => { const kids = sh.filter(y => y.child.classId === x.cls.id).map(y => y.child).sort((p, q) => p.name.localeCompare(q.name));
-            return `<details class="acc" style="border-bottom:1px solid var(--line)"><summary class="item" style="border-bottom:0"><div class="avatar">${svg('class',22)}</div><div class="grow"><b>${esc(x.cls.name)}</b><div class="tiny muted">${SET[x.cls.set].name} · ${kids.length} students · received ${fmtDate(x.receivedAt)}</div></div><span class="chev">${svg('chevron',18)}</span></summary>
-              <div style="padding:0 12px 10px 66px">
-                <a class="btn sm soft" href="#/admin/class/${x.cls.id}" style="margin:2px 0 8px">Open class profile</a>
-                ${kids.map(c => { const p = profile(c), red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).length;
-                  return `<a href="#/admin/child/${c.id}" class="row" style="padding:8px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit;gap:8px"><span title="${ageFit(c, x.cls) ? (ageFit(c, x.cls) < 0 ? 'Younger' : 'Older') + ' than the group' : ''}" style="flex:0 0 10px;height:10px;border-radius:50%;background:${ageFit(c, x.cls) ? FIT_COL[ageFit(c, x.cls)] : 'transparent'}"></span><span class="small" style="flex:1"><b>${esc(c.name)}</b> <span class="tiny muted">${ageMonths(c.dob)}m</span></span>${assessedCount(p) ? (red ? `<span class="chip red">${red} area${red>1?'s':''}</span>` : '<span class="chip green">On target</span>') : '<span class="chip grey">–</span>'}</a>`; }).join('')}
-              </div></details>`; }).join('')}
+          ${G.classes.map(x => `<a class="item" href="#/admin/class/${x.cls.id}"><div class="avatar">${svg('class',22)}</div><div class="grow"><b>${esc(x.cls.name)}</b><div class="tiny muted">${SET[x.cls.set].name} · ${x.cls.n} students · whole-class data · received ${fmtDate(x.receivedAt)}</div></div>${clsChip(x.cls)}<span class="chev">${svg('chevron',18)}</span></a>`).join('')}
           ${G.kids.slice().sort((p1, p2) => p1.child.name.localeCompare(p2.child.name)).map(x => { const c = x.child, p = profile(c), red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).length;
           return `<a class="item" href="#/admin/child/${c.id}"><div class="avatar p">${initials(c.name)}</div><div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)} months · ${c.classId && (S.admin.classes||{})[c.classId] ? '🏫 ' + esc(S.admin.classes[c.classId].cls.name) : SET[c.set].name + ' · received ' + fmtDate(x.receivedAt)}</div></div>${assessedCount(p) ? (red ? `<span class="chip red">${red} area${red>1?'s':''}</span>` : '<span class="chip green">On target</span>') : '<span class="chip grey">No data</span>'}<span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}
         </div></div>`; }).join('') : `<div class="card empty"><div class="big">📬</div><p class="muted">Nothing shared yet.</p></div>`;
@@ -1313,7 +1330,7 @@ function viewAdmin(){
       <div id="tab-shared">
       <div class="card sky"><b>How sharing works</b><p class="small" style="margin:6px 0 0">Families (follow-up) and teachers or therapists (mentoring) tap <b>Share my data with Dr Suellen Balado</b>, confirm consent and send you a link. Open the link on this device and the data appears here.</p></div>
       <div class="seg" id="flt" style="margin:16px 0 4px"><button data-f="all" class="on">All</button><button data-f="family">Families</button><button data-f="prof">Professionals</button></div>
-      <div class="section-head"><h2>Shared with you</h2><span class="tiny muted">${Object.keys(groups).length} senders · ${sh.length} children</span></div>
+      <div class="section-head"><h2>Shared with you</h2><span class="tiny muted">${Object.keys(groups).length} senders · ${cl.length} classes · ${sh.length} children</span></div>
       <div id="glist"></div>
       </div>
       <button class="btn ghost block" id="lock" style="margin-top:6px">Lock admin area</button>
@@ -1332,26 +1349,22 @@ function viewAdmin(){
 function viewAdminClass(id){
   adminGate(() => {
     const x = (S.admin.classes || {})[id]; if (!x) return location.hash = '#/admin';
-    const k = x.cls, kids = Object.values(S.admin.shared || {}).filter(y => y.child.classId === id).map(y => y.child).sort((a, b) => a.name.localeCompare(b.name));
-    const cp = classProfile(k, kids), vals = Object.fromEntries(AREAS.map(a => [a.id, cp.scores[a.id] ? avg(cp.scores[a.id]) : null]));
+    const k = x.cls, cp = { scores: k.scores || {} }, vals = Object.fromEntries(AREAS.map(a => [a.id, cp.scores[a.id] ? avg(cp.scores[a.id]) : null]));
     const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((p, q) => vals[p.id] - vals[q.id]);
     const sd = senderOf(x);
-    topbar({ back:'#/admin', title: k.name, sub: `${SET[k.set].name} · ${kids.length} students · ${sd.parent}` });
+    topbar({ back:'#/admin', title: k.name, sub: `${SET[k.set].name} · ${k.n} students · ${sd.parent}` });
     render(`
-      <div class="banner info"><div>🏫</div><div>Shared by <b>${esc(sd.parent)}</b>${sd.org ? ' · ' + esc(sd.org) : ''} · received ${fmtDate(x.receivedAt)}. Read-only copy.</div></div>
+      <div class="banner info"><div>🏫</div><div>Shared by <b>${esc(sd.parent)}</b>${sd.org ? ' · ' + esc(sd.org) : ''} · received ${fmtDate(x.receivedAt)}. Whole-class data only (no individual students).</div></div>
       <div class="card"><div class="eyebrow">Class profile · majority level</div>
+        <div class="small muted">${k.n} students${k.assessed != null ? ` · ${k.assessed} assessed` : ''}${k.younger ? ` · ${k.younger} younger than the ${SET[k.set].name} range` : ''}${k.older ? ` · ${k.older} older than the ${SET[k.set].name} range` : ''}</div>
         ${Object.keys(cp.scores).length ? radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }]) + '<div class="legend-row"><span><i></i>Class</span><span><i class="d"></i>Goal</span></div>' : '<p class="muted small">No assessment yet.</p>'}</div>
       ${need.length ? `<div class="card pink"><h3>Where the group needs support</h3>${need.map(a => `<div class="row between small" style="margin:6px 0"><span>${a.name}</span><b>${r1(vals[a.id])}</b></div>`).join('')}</div>` : ''}
       <div class="section-head"><h2>Intervention recommendation</h2></div>
       ${interventionHTML(need, vals, false)}
       <div class="card">${AREAS.map(a => areaBar(a, vals[a.id])).join('')}</div>
-      <div class="section-head"><h2>Students</h2></div>
-      <div class="list">${kids.map(c => { const p = profile(c), red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).map(a => a.short), f = ageFit(c, k);
-        return `<a class="item" href="#/admin/child/${c.id}"><div class="avatar ${red.length?'p':''}" style="position:relative">${initials(c.name)}${fitDot(c, k)}</div><div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)}m${fitText(c, k)} · ${assessedCount(p) ? belowGoalText(p) : 'no data'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div>
-      ${fitKey(k, kids)}
-      <button class="btn ghost block" id="del" style="border-color:var(--red);color:var(--red)">Delete this class and its students</button>
+      <button class="btn ghost block" id="del" style="border-color:var(--red);color:var(--red)">Delete this class</button>
     `, { tab:'#/settings' });
-    $('#del').onclick = () => confirmSheet('Delete ' + k.name + '?', 'The class and its students\' shared data will be removed from this device.', 'Delete', () => { kids.forEach(c => { delete S.admin.shared[c.id]; markDeleted('a:' + c.id); }); delete S.admin.classes[id]; markDeleted('ac:' + id); save(); location.hash = '#/admin'; });
+    $('#del').onclick = () => confirmSheet('Delete ' + k.name + '?', 'The class data will be removed from this device.', 'Delete', () => { delete S.admin.classes[id]; markDeleted('ac:' + id); save(); location.hash = '#/admin'; });
   });
 }
 function viewAdminChild(id){
@@ -1384,14 +1397,11 @@ function viewImport(data){
       topbar({ back:'#/admin', title:'Receive shared data' });
       render(`<div class="card"><div class="eyebrow">${(ROLE_LABEL[sd.role||'family']||ROLE_LABEL.family).join(' · ')}</div><h2>${esc(sd.parent)}</h2>
         <div class="small muted">${esc([sd.org, sd.contact].filter(Boolean).join(' · '))} · sent ${fmtDate(x.at.slice(0,10))} · consent confirmed ✓</div><hr>
-        ${classes.map(k => `<div class="row" style="padding:6px 0"><div class="avatar">${svg('class',22)}</div><div><b>${esc(k.name)}</b><div class="tiny muted">${SET[k.set].name} · ${x.children.filter(c => c.classId === k.id).length} students${S.admin.classes?.[k.id] ? ' · <b>updates existing</b>' : ''}</div></div></div>`).join('')}
-        ${x.children.filter(c => !c.classId).map(c => `<div class="row" style="padding:6px 0"><div class="avatar p">${initials(c.name)}</div><div><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)} months · ${(c.records||[]).length} record(s)${S.admin.shared?.[c.id] ? ' · <b>updates existing</b>' : ''}</div></div></div>`).join('')}
+        ${classes.map(k => `<div class="row" style="padding:6px 0"><div class="avatar">${svg('class',22)}</div><div><b>${esc(k.name)}</b><div class="tiny muted">${SET[k.set].name} · ${k.n != null ? k.n : x.children.filter(c => c.classId === k.id).length} students · whole-class data${S.admin.classes?.[k.id] ? ' · <b>updates existing</b>' : ''}</div></div></div>`).join('')}
+        ${x.children.filter(c => !(c.classId && classes.some(k => k.id === c.classId))).map(c => `<div class="row" style="padding:6px 0"><div class="avatar p">${initials(c.name)}</div><div><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)} months · ${(c.records||[]).length} record(s)${S.admin.shared?.[c.id] ? ' · <b>updates existing</b>' : ''}</div></div></div>`).join('')}
         <button class="btn primary block" id="ok" style="margin-top:12px">Save to my admin area</button></div>`, { tab:'' });
       $('#ok').onclick = () => {
-        S.admin.shared = S.admin.shared || {}; S.admin.classes = S.admin.classes || {};
-        const rec = { receivedAt: todayISO(), sentAt: x.at, sender: sd, service: x.service || 'followup' };
-        classes.forEach(k => { Object.values(S.admin.shared).forEach(y => { if (y.child.classId === k.id) delete S.admin.shared[y.child.id]; }); S.admin.classes[k.id] = { ...rec, cls: k }; });
-        x.children.forEach(c => S.admin.shared[c.id] = { ...rec, child: c });
+        storeShare(x, { receivedAt: todayISO(), sentAt: x.at, sender: sd, service: x.service || 'followup' });
         save(); toast('Saved'); location.hash = '#/admin';
       };
     });
@@ -1462,7 +1472,7 @@ function mergeState(L, R){
     const an = newer.admin || {}, ao = older.admin || {};
     out.admin = { ...ao, ...an, shared: {}, classes: {}, importedShares: [...new Set([...(ao.importedShares || []), ...(an.importedShares || [])])] };
     Object.entries({ ...(ao.shared || {}), ...(an.shared || {}) }).forEach(([k, v]) => { if (!del.has('a:' + k)) out.admin.shared[k] = v; });
-    Object.entries({ ...(ao.classes || {}), ...(an.classes || {}) }).forEach(([k, v]) => { if (!del.has('ac:' + k)) out.admin.classes[k] = v; });
+    Object.entries({ ...(ao.classes || {}), ...(an.classes || {}) }).forEach(([k, v]) => { if (!v.cls.summary && ao.classes?.[k]?.cls?.summary) v = ao.classes[k]; if (!del.has('ac:' + k)) out.admin.classes[k] = v; });
   }
   out.updatedAt = Math.max(L.updatedAt || 0, R.updatedAt || 0);
   return out;
@@ -1635,8 +1645,7 @@ async function importCloudShares(){
   const done = new Set(S.admin.importedShares || []); let n = 0;
   rows.forEach(row => { if (done.has(row.id)) return; const x = row.payload || {}, sd = row.sender || x.sender || x.family || {};
     const rec = { receivedAt: row.created_at.slice(0, 10), sentAt: row.created_at, sender: sd, service: row.service || x.service || 'followup' };
-    (x.classes || []).forEach(k => { Object.values(S.admin.shared).forEach(y => { if (y.child.classId === k.id) delete S.admin.shared[y.child.id]; }); S.admin.classes[k.id] = { ...rec, cls: k }; });
-    (x.children || []).forEach(c => S.admin.shared[c.id] = { ...rec, child: c });
+    storeShare(x, rec);
     done.add(row.id); n++; });
   if (n){ S.admin.importedShares = [...done]; save(); }
   return n;
@@ -1802,7 +1811,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.182020';
+const APP_VERSION = '20261130.182925';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

@@ -19,7 +19,15 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const todayISO = () => new Date().toISOString().slice(0, 10);
-const fmtDate = iso => { if (!iso) return ''; const d = new Date(iso + (iso.length === 10 ? 'T12:00:00' : '')); return d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}); };
+/* Print language for PDF reports: 'en' or 'pt' (Brazilian Portuguese). The app screens stay in English. */
+let PL = 'en';
+const L = (en, pt) => PL === 'pt' ? pt : en;
+const PT = () => window.DDP_PT || { levels: [], areas: {} };
+const loc = a => PL === 'pt' && PT().areas[a.id] ? { ...a, ...PT().areas[a.id] } : a;
+const lv = i => PL === 'pt' ? PT().levels[i] : LV[i];
+const trStrand = (a, name) => { const i = a.strands.indexOf(name); return i >= 0 ? loc(a).strands[i] : name; };
+const setRange = s => L(SET[s].range, SET[s].range.replace('up to', 'até').replace('months', 'meses'));
+const fmtDate = iso => { if (!iso) return ''; const d = new Date(iso + (iso.length === 10 ? 'T12:00:00' : '')); return d.toLocaleDateString(PL === 'pt' ? 'pt-BR' : 'en-GB', {day:'numeric', month:'short', year:'numeric'}); };
 
 /* ---------- Storage ---------- */
 const KEY = 'ddp.v1';
@@ -40,7 +48,7 @@ function ageMonths(dob, at){
   if (a.getDate() < b.getDate()) m--;
   return Math.max(0, m);
 }
-const ageLabel = m => `${m} months` + (m >= 12 ? ` (${Math.floor(m/12)}y ${m%12}m)` : '');
+const ageLabel = m => L(`${m} months` + (m >= 12 ? ` (${Math.floor(m/12)}y ${m%12}m)` : ''), `${m} meses` + (m >= 12 ? ` (${Math.floor(m/12)}a ${m%12}m)` : ''));
 // A child moves up when reaching the next set's Emerging marker (overlaps round up)
 function suggestSet(m){ return m < 48 ? 'nursery' : m < 60 ? 'prek' : m < 72 ? 'kinder' : 'grade1'; }
 function expectedScore(set, m){
@@ -55,12 +63,12 @@ const W = () => S.role === 'family'
   : { Session:'Session', session:'session', Sessions:'Sessions', sessions:'sessions', next:'Next session', end:'End session & reassess', notes:'Session notes (optional)', saved:'Session saved · next session planned' };
 /* Colour scale: 0–1.9 red · 2–2.9 yellow · 3–3.9 green · 4 blue (uses the score as shown, 1 decimal) */
 function status(v){
-  if (v == null || isNaN(v)) return { k:'grey', t:'Not assessed' };
+  if (v == null || isNaN(v)) return { k:'grey', t:L('Not assessed', 'Não avaliado') };
   const r = Math.round(v * 10) / 10;
-  if (r < 2) return { k:'red', t:'Needs intervention' };
-  if (r < 3) return { k:'yellow', t:'Needs support' };
-  if (r < 4) return { k:'green', t:'On target' };
-  return { k:'blue', t:'Advanced' };
+  if (r < 2) return { k:'red', t:L('Needs intervention', 'Precisa de intervenção') };
+  if (r < 3) return { k:'yellow', t:L('Needs support', 'Precisa de apoio') };
+  if (r < 4) return { k:'green', t:L('On target', 'Dentro do esperado') };
+  return { k:'blue', t:L('Advanced', 'Avançado') };
 }
 const COL = { red:'#C8445F', yellow:'#E0A33A', green:'#2F7D5B', blue:'#3A6FB0', grey:'#C9C1B4' };
 const isAdv = v => v != null && Math.round(v * 10) / 10 >= 4;
@@ -163,14 +171,14 @@ function prProgress(pr, title, sub){
   const rows = progressRows(pr), bv = Object.fromEntries(rows.map(r => [r.a.id, r.b])), nv = Object.fromEntries(rows.map(r => [r.a.id, r.n]));
   const ups = rows.flatMap(r => r.ups.map(u => ({ ...u, a: r.a }))), downs = rows.flatMap(r => r.downs.map(u => ({ ...u, a: r.a })));
   return `<section class="pr-page">${prHead(title, sub)}
-    <div style="font-size:9.5pt;color:var(--mute);margin-bottom:6px">Comparison between the screening of <b>${fmtDate(pr.prevDate)}</b> and the screening of <b>${fmtDate(pr.curDate)}</b>.</div>
+    <div style="font-size:9.5pt;color:var(--mute);margin-bottom:6px">${L('Comparison between the screening of', 'Comparação entre a avaliação de')} <b>${fmtDate(pr.prevDate)}</b> ${L('and the screening of', 'e a avaliação de')} <b>${fmtDate(pr.curDate)}</b>.</div>
     <div style="display:flex;gap:16px;align-items:center"><div style="flex:0 0 52%">${radar([{ values: bv, color:'#9AA6B2', ghost:true }, { values: nv, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}
-      <div style="font-size:8pt;color:var(--mute);text-align:center">Grey: ${fmtDate(pr.prevDate)} · Blue: ${fmtDate(pr.curDate)} · Dashed: goal</div></div>
-      <table class="pr-table" style="flex:1"><tr><th>Area</th><th>Before</th><th>Now</th><th>Change</th></tr>
-      ${rows.map(r => `<tr><td>${r.a.short}</td><td>${r1(r.b)}</td><td style="color:${barColor(r.n)};font-weight:700">${r1(r.n)}</td><td style="color:${deltaCol(r.d)};font-weight:700">${deltaTxt(r.d)}</td></tr>`).join('')}</table></div>
+      <div style="font-size:8pt;color:var(--mute);text-align:center">${L('Grey', 'Cinza')}: ${fmtDate(pr.prevDate)} · ${L('Blue', 'Azul')}: ${fmtDate(pr.curDate)} · ${L('Dashed: goal', 'Tracejado: meta')}</div></div>
+      <table class="pr-table" style="flex:1"><tr><th>${L('Area', 'Área')}</th><th>${L('Before', 'Antes')}</th><th>${L('Now', 'Agora')}</th><th>${L('Change', 'Mudança')}</th></tr>
+      ${rows.map(r => `<tr><td>${loc(r.a).short}</td><td>${r1(r.b)}</td><td style="color:${barColor(r.n)};font-weight:700">${r1(r.n)}</td><td style="color:${deltaCol(r.d)};font-weight:700">${deltaTxt(r.d)}</td></tr>`).join('')}</table></div>
     <div style="display:flex;gap:16px;font-size:8.8pt;margin-top:10px">
-      <div style="flex:1"><b style="color:var(--green)">Strands that moved up (${ups.length})</b>${ups.length ? `<ul style="margin:4px 0;padding-left:15px">${ups.map(u => `<li>${esc(u.s)} (${u.a.short}): ${LV[u.x-1]} → ${LV[u.y-1]}</li>`).join('')}</ul>` : '<div style="color:var(--mute)">None</div>'}</div>
-      <div style="flex:1"><b style="color:var(--red)">Strands that moved down (${downs.length})</b>${downs.length ? `<ul style="margin:4px 0;padding-left:15px">${downs.map(u => `<li>${esc(u.s)} (${u.a.short}): ${LV[u.x-1]} → ${LV[u.y-1]}</li>`).join('')}</ul>` : '<div style="color:var(--mute)">None</div>'}</div>
+      <div style="flex:1"><b style="color:var(--green)">${L('Strands that moved up', 'Strands que avançaram')} (${ups.length})</b>${ups.length ? `<ul style="margin:4px 0;padding-left:15px">${ups.map(u => `<li>${esc(trStrand(u.a, u.s))} (${loc(u.a).short}): ${lv(u.x-1)} → ${lv(u.y-1)}</li>`).join('')}</ul>` : `<div style="color:var(--mute)">${L('None', 'Nenhuma')}</div>`}</div>
+      <div style="flex:1"><b style="color:var(--red)">${L('Strands that moved down', 'Strands que recuaram')} (${downs.length})</b>${downs.length ? `<ul style="margin:4px 0;padding-left:15px">${downs.map(u => `<li>${esc(trStrand(u.a, u.s))} (${loc(u.a).short}): ${lv(u.x-1)} → ${lv(u.y-1)}</li>`).join('')}</ul>` : `<div style="color:var(--mute)">${L('None', 'Nenhuma')}</div>`}</div>
     </div>
     ${prFoot()}</section>`;
 }
@@ -250,7 +258,7 @@ function radar(series, opts = {}){
   AREAS.forEach((a, i) => {
     const [x, y] = pt(i, R); g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#E3DBCF"/>`;
     const [lx, ly] = pt(i, R + 22); const anc = Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end';
-    g += `<text x="${lx}" y="${ly + 4}" text-anchor="${anc}" font-size="11" font-weight="600" fill="#24384B" font-family="Montserrat,sans-serif">${a.short}</text>`;
+    g += `<text x="${lx}" y="${ly + 4}" text-anchor="${anc}" font-size="11" font-weight="600" fill="#24384B" font-family="Montserrat,sans-serif">${loc(a).short}</text>`;
   });
   [1,2,3,4].forEach(l => g += `<text x="${cx + 3}" y="${cy - R*l/4 + 3}" font-size="8" fill="#9AA6B2" font-family="Montserrat">${l}</text>`);
   series.forEach(s => {
@@ -582,12 +590,12 @@ function interventionHTML(list, vals, open){
     </div></details>`).join('');
 }
 function prIntervention(list, vals){
-  if (!list.length) return `<p style="font-size:10pt">No area is below the goal (Proficient). Keep offering open-ended challenges.</p>`;
+  if (!list.length) return `<p style="font-size:10pt">${L('No area is below the goal (Proficient). Keep offering open-ended challenges.', 'Nenhuma área está abaixo da meta (Proficiente). Continue oferecendo desafios abertos.')}</p>`;
   const ul = arr => `<ul style="margin:3px 0 6px;padding-left:15px">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-  return list.map(a => `<div class="pr-avoid" style="margin-bottom:12px;border:1px solid var(--line);border-radius:8px;padding:8px 10px">
+  return list.map(a0 => { const a = loc(a0); return `<div class="pr-avoid" style="margin-bottom:12px;border:1px solid var(--line);border-radius:8px;padding:8px 10px">
     <div style="font-weight:700;color:var(--blue);font-size:10.5pt">${a.name} <span style="font-weight:500;color:var(--mute);font-size:9pt">· ${r1(vals[a.id])} · ${status(vals[a.id]).t}</span></div>
-    <div style="display:flex;gap:14px;font-size:8.8pt"><div style="flex:1"><b>Activities</b>${ul(a.activities)}<b>Environment check</b>${ul(a.environment)}</div><div style="flex:1.15"><b>Materials</b>${ul(a.materials)}</div></div>
-    <div style="font-size:8.3pt;color:var(--mute);font-style:italic">${esc(a.rationale)}</div></div>`).join('');
+    <div style="display:flex;gap:14px;font-size:8.8pt"><div style="flex:1"><b>${L('Activities', 'Atividades')}</b>${ul(a.activities)}<b>${L('Environment check', 'Checklist do ambiente')}</b>${ul(a.environment)}</div><div style="flex:1.15"><b>${L('Materials', 'Materiais')}</b>${ul(a.materials)}</div></div>
+    <div style="font-size:8.3pt;color:var(--mute);font-style:italic">${esc(a.rationale)}</div></div>`; }).join('');
 }
 function childSummary(c, reportHref){
   const p = profile(c), vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
@@ -1606,29 +1614,17 @@ function prHead(title, right){
     : `<img src="assets/logo-full.png?v=2" alt="Balado">`;
   return `<div class="pr-head">${left}<div class="r"><b style="color:var(--blue);font-size:10pt">${esc(title)}</b><br>${right}</div></div>`;
 }
-function prBars(a, sc){
+function prBars(a0, sc){
+  const a = loc(a0);
   return `<div class="pr-avoid" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-weight:700;color:var(--blue);font-size:10pt;margin-bottom:4px"><span>${a.name}</span><span>${r1(avg(sc))} · ${status(avg(sc)).t}</span></div>
-   ${a.strands.map((s, i) => `<div style="display:flex;align-items:center;gap:8px;font-size:8.5pt;margin:3px 0"><span style="flex:0 0 52%">${esc(s)}</span><span style="flex:1;height:8px;background:#EEE8DE;border-radius:4px;position:relative"><i style="display:block;height:100%;width:${sc[i]/4*100}%;background:${barColor(sc[i])};border-radius:4px"></i><i style="position:absolute;left:75%;top:-2px;bottom:-2px;width:1.5px;background:#24384B;opacity:.5"></i></span><span style="flex:0 0 88px;text-align:right;white-space:nowrap">${sc[i]} · ${LV[sc[i]-1]}</span></div>`).join('')}</div>`;
+   ${a.strands.map((s, i) => `<div style="display:flex;align-items:center;gap:8px;font-size:8.5pt;margin:3px 0"><span style="flex:0 0 52%">${esc(s)}</span><span style="flex:1;height:8px;background:#EEE8DE;border-radius:4px;position:relative"><i style="display:block;height:100%;width:${sc[i]/4*100}%;background:${barColor(sc[i])};border-radius:4px"></i><i style="position:absolute;left:75%;top:-2px;bottom:-2px;width:1.5px;background:#24384B;opacity:.5"></i></span><span style="flex:0 0 ${PL === 'pt' ? 118 : 88}px;text-align:right;white-space:nowrap">${sc[i]} · ${lv(sc[i]-1)}</span></div>`).join('')}</div>`;
 }
-const preparedBy = () => { const b = S.brand || {}; const who = [S.name, b.title, brandOn() ? b.org : ''].filter(Boolean).map(esc).join(', '); return who ? `Assessed by ${who}.` : ''; };
+const preparedBy = () => { const b = S.brand || {}; const who = [S.name, b.title, brandOn() ? b.org : ''].filter(Boolean).map(esc).join(', '); return who ? `${L('Assessed by', 'Avaliação realizada por')} ${who}.` : ''; };
 const prFoot = () => `<div class="pr-foot" style="display:flex;gap:10px;align-items:center">
   <img src="assets/logo-mark.png" alt="Balado" style="height:22px;flex:0 0 auto">
-  <div>${preparedBy() ? `<b style="color:var(--ink)">${preparedBy()}</b> ` : ''}Developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.<br>
-  <span style="color:var(--blue)">DDP Screening · Development Driven Planning — methodology, rubrics and materials © Dr Suellen Balado · Balado Neuro Education · baladoneuroeducation.com.br</span></div></div>`;
-function doPrint(html){
-  if ((S.role === 'teacher' || S.role === 'therapist') && !brandOn() && !S.brandAskOff){
-    return sheet(`<div style="text-align:center;font-size:36px;margin:4px 0">🎨</div>
-      <h2 style="text-align:center">Would you like to customise your report logo?</h2>
-      <p class="small muted" style="text-align:center">Add your school or clinic logo and the name of the person who did the screening to the top of your PDF reports.</p>
-      <div class="stack" style="margin-top:14px"><button class="btn primary block" id="by">Yes, customise my report</button><button class="btn ghost block" id="bn">No, download now</button></div>
-      <label class="row small muted" style="justify-content:center;gap:8px;margin-top:12px"><input type="checkbox" id="boff" style="width:18px;height:18px"> Don't ask me again</label>`, (el, close) => {
-      const off = () => { if (el.querySelector('#boff').checked){ S.brandAskOff = true; save(); } };
-      el.querySelector('#by').onclick = () => { off(); close(); try { sessionStorage.setItem('ddp.brandReturn', location.hash); } catch(e) {} location.hash = '#/settings'; };
-      el.querySelector('#bn').onclick = () => { off(); close(); realPrint(html); };
-    });
-  }
-  realPrint(html);
-}
+  <div>${preparedBy() ? `<b style="color:var(--ink)">${preparedBy()}</b> ` : ''}${L('Developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.', 'Triagem do desenvolvimento, não é um diagnóstico clínico. As recomendações apoiam o planejamento; a decisão final é do profissional.')}<br>
+  <span style="color:var(--blue)">DDP Screening · Development Driven Planning — ${L('methodology, rubrics and materials', 'metodologia, rubricas e materiais')} © Dr Suellen Balado · Balado Neuro Education · baladoneuroeducation.com.br</span></div></div>`;
+const doPrint = html => realPrint(html);
 function realPrint(html){
   $('#print').innerHTML = html;
   const imgs = [...$('#print').querySelectorAll('img')];
@@ -1637,73 +1633,102 @@ function realPrint(html){
 function prAgeNote(c){
   const k = c.classId && klass(c.classId) ? klass(c.classId) : { set: c.set };
   const f = ageFit(c, k); if (!f) return '';
-  const m = ageMonths(c.dob), fit = SET[suggestSet(m)].name, col = FIT_COL[f], grp = k.name ? `the class ${esc(k.name)} (${SET[k.set].name} set)` : `the ${SET[k.set].name} set`;
+  const m = ageMonths(c.dob), fit = SET[suggestSet(m)].name, col = FIT_COL[f], nm = esc(c.name.split(' ')[0]);
+  const grp = k.name ? L(`the class ${esc(k.name)} (${SET[k.set].name} set)`, `da turma ${esc(k.name)} (conjunto ${SET[k.set].name})`) : L(`the ${SET[k.set].name} set`, `do conjunto ${SET[k.set].name}`);
+  const txt = L(
+    `<b style="color:${col}">Age note: ${f < 0 ? 'younger' : 'older'} than the group.</b> At ${m} months, ${nm} is ${f < 0 ? 'below' : 'above'} the age range of ${grp}, ${setRange(k.set)}; the age fits the <b>${fit}</b> set. Results were rated with the ${SET[k.set].name} rubrics; the expected level for age (${lv(expectedScore(k.set, m)-1)}) takes this into account.`,
+    `<b style="color:${col}">Observação de idade: ${f < 0 ? 'mais nova' : 'mais velha'} que o grupo.</b> Aos ${m} meses, ${nm} está ${f < 0 ? 'abaixo' : 'acima'} da faixa etária ${grp}, ${setRange(k.set)}; a idade corresponde ao conjunto <b>${fit}</b>. Os resultados foram avaliados com as rubricas ${SET[k.set].name}; o nível esperado para a idade (${lv(expectedScore(k.set, m)-1)}) leva isso em conta.`);
   return `<div class="pr-avoid" style="display:flex;gap:8px;align-items:flex-start;border:1.5px solid ${col};border-radius:8px;padding:8px 10px;font-size:9pt;margin:-4px 0 12px">
-    <span style="flex:0 0 11px;height:11px;border-radius:50%;background:${col};margin-top:3px"></span>
-    <div><b style="color:${col}">Age note: ${f < 0 ? 'younger' : 'older'} than the group.</b> At ${m} months, ${esc(c.name.split(' ')[0])} is ${f < 0 ? 'below' : 'above'} the age range of ${grp}, ${SET[k.set].range}; the age fits the <b>${fit}</b> set. Results were rated with the ${SET[k.set].name} rubrics; the expected level for age (${LV[expectedScore(k.set, m)-1]}) takes this into account.</div></div>`;
+    <span style="flex:0 0 11px;height:11px;border-radius:50%;background:${col};margin-top:3px"></span><div>${txt}</div></div>`;
 }
-function printChild(c, ts){
+const colourKey = () => `${L('Colours', 'Cores')}: <b style="color:#C8445F">0–1.9</b> · <b style="color:#B07A10">2–2.9</b> · <b style="color:#2F7D5B">3–3.9</b> · <b style="color:#3A6FB0">4</b>`;
+const areaList = (vals) => AREAS.map(a => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${loc(a).short}</span><b style="color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b></div>`).join('');
+function _printChild(c, ts){
   const rec = ts != null ? (c.records||[]).find(r => r.ts === ts) : null;
   const p = profile(c, ts), m = rec ? rec.age : ageMonths(c.dob), exp = expectedScore(rec ? rec.set : c.set, m), pr = progressOf(c, ts);
   const vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
-  const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL);
+  const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL), adv = AREAS.filter(a => isAdv(vals[a.id]));
   const mk = markers(c);
-  const right = rec ? `Screening of ${fmtDate(rec.date)} · issued ${fmtDate(todayISO())}` : `Issued ${fmtDate(todayISO())}`;
-  doPrint(`
-  <section class="pr-page">${prHead('Development Screening Report', right)}
+  const right = rec ? `${L('Screening of', 'Avaliação de')} ${fmtDate(rec.date)} · ${L('issued', 'emitido em')} ${fmtDate(todayISO())}` : `${L('Issued', 'Emitido em')} ${fmtDate(todayISO())}`;
+  realPrint(`
+  <section class="pr-page">${prHead(L('Development Screening Report', 'Relatório de Triagem do Desenvolvimento'), right)}
     <div style="font-family:'Playfair Display',serif;font-size:24pt;color:var(--blue);line-height:1.1;margin:6px 0">${esc(c.name)}</div>
-    <div style="font-size:9pt;color:var(--mute);margin-bottom:12px">${FULL_NAME}</div>
-    <table class="pr-table" style="margin-bottom:12px"><tr><th>Date of birth</th><th>Age</th><th>Rubric set</th><th>Expected for age</th><th>Last update</th></tr>
-      <tr><td>${fmtDate(c.dob)}</td><td>${ageLabel(m)}</td><td>${SET[rec ? rec.set : c.set].name}</td><td>${LV[exp-1]} (${exp})</td><td>${fmtDate(rec ? rec.date : lastDate(c))}</td></tr></table>
+    <div style="font-size:9pt;color:var(--mute);margin-bottom:12px">${L(FULL_NAME, 'Development Driven Planning — Triagem do Desenvolvimento, por Dr Suellen Balado')}</div>
+    <table class="pr-table" style="margin-bottom:12px"><tr><th>${L('Date of birth', 'Data de nascimento')}</th><th>${L('Age', 'Idade')}</th><th>${L('Rubric set', 'Conjunto de rubricas')}</th><th>${L('Expected for age', 'Esperado para a idade')}</th><th>${L('Last update', 'Última atualização')}</th></tr>
+      <tr><td>${fmtDate(c.dob)}</td><td>${ageLabel(m)}</td><td>${SET[rec ? rec.set : c.set].name}</td><td>${lv(exp-1)} (${exp})</td><td>${fmtDate(rec ? rec.date : lastDate(c))}</td></tr></table>
     ${prAgeNote(c)}
     <div style="display:flex;gap:16px;align-items:center"><div style="flex:0 0 58%">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
-      <div style="flex:1;font-size:9pt">${AREAS.map(a => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${a.short}</span><b style="color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b></div>`).join('')}
-      <div style="margin-top:8px;color:var(--mute);font-size:8pt">Solid: child (average per area). Dashed: goal, Proficient (3).<br>Colours: <b style="color:#C8445F">0–1.9</b> · <b style="color:#B07A10">2–2.9</b> · <b style="color:#2F7D5B">3–3.9</b> · <b style="color:#3A6FB0">4</b></div></div></div>
-    <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>Summary.</b> ${need.length ? `Areas below the goal: <b>${need.map(a => a.name).join(', ')}</b>. These are the priorities for planning.` : 'No area is below the goal (Proficient).'} ${AREAS.filter(a => isAdv(vals[a.id])).length ? `Areas at Advanced (4), which call for differentiation: ${AREAS.filter(a => isAdv(vals[a.id])).map(a => a.name).join(', ')}.` : ''}</div>
+      <div style="flex:1;font-size:9pt">${areaList(vals)}
+      <div style="margin-top:8px;color:var(--mute);font-size:8pt">${L('Solid: child (average per area). Dashed: goal, Proficient (3).', 'Linha contínua: criança (média por área). Tracejado: meta, Proficiente (3).')}<br>${colourKey()}</div></div></div>
+    <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>${L('Summary.', 'Resumo.')}</b> ${need.length
+      ? L(`Areas below the goal: <b>${need.map(a => loc(a).name).join(', ')}</b>. These are the priorities for planning.`, `Áreas abaixo da meta: <b>${need.map(a => loc(a).name).join(', ')}</b>. Estas são as prioridades para o planejamento.`)
+      : L('No area is below the goal (Proficient).', 'Nenhuma área está abaixo da meta (Proficiente).')} ${adv.length ? L(`Areas at Advanced (4), which call for differentiation: ${adv.map(a => loc(a).name).join(', ')}.`, `Áreas no nível Avançado (4), que pedem diferenciação: ${adv.map(a => loc(a).name).join(', ')}.`) : ''}</div>
     ${prFoot()}
   </section>
-  ${prProgress(pr, 'Progress', esc(c.name))}
-  <section class="pr-page">${prHead('Results by strand', esc(c.name))}
+  ${prProgress(pr, L('Progress', 'Progresso'), esc(c.name))}
+  <section class="pr-page">${prHead(L('Results by strand', 'Resultados por strand'), esc(c.name))}
     ${AREAS.filter(a => p.scores[a.id]).map(a => prBars(a, p.scores[a.id])).join('')}
-    ${mk.length ? `<div class="pr-avoid" style="font-size:9pt;margin-top:8px"><b>Special markers (compared with the class)</b>${mk.map(x => `<div>${x.type === 'below' ? '⚠️ Below the class, but adequate for age' : '⭐ Above the class, but adequate for age'}: ${esc(x.strand)} (${x.area.short})</div>`).join('')}</div>` : ''}
+    ${mk.length ? `<div class="pr-avoid" style="font-size:9pt;margin-top:8px"><b>${L('Special markers (compared with the class)', 'Marcadores especiais (em comparação com a turma)')}</b>${mk.map(x => `<div>${x.type === 'below' ? L('⚠️ Below the class, but adequate for age', '⚠️ Abaixo da turma, mas adequado para a idade') : L('⭐ Above the class, but adequate for age', '⭐ Acima da turma, mas adequado para a idade')}: ${esc(trStrand(x.area, x.strand))} (${loc(x.area).short})</div>`).join('')}</div>` : ''}
     ${prFoot()}
   </section>
-  <section class="pr-page">${prHead('Intervention recommendation', esc(c.name))}
+  <section class="pr-page">${prHead(L('Intervention recommendation', 'Recomendação de intervenção'), esc(c.name))}
     ${prIntervention(need, vals)}
-    <div style="display:flex;gap:30px;margin-top:40px;font-size:9pt"><div style="flex:1;border-top:1px solid #24384B;padding-top:4px">${esc(S.name || 'Professional')}<br><span style="color:var(--mute)">Signature and date</span></div><div style="flex:1;border-top:1px solid #24384B;padding-top:4px">Parent / guardian<br><span style="color:var(--mute)">Signature and date</span></div></div>
+    <div style="display:flex;gap:30px;margin-top:40px;font-size:9pt"><div style="flex:1;border-top:1px solid #24384B;padding-top:4px">${esc(S.name || L('Professional', 'Profissional'))}<br><span style="color:var(--mute)">${L('Signature and date', 'Assinatura e data')}</span></div><div style="flex:1;border-top:1px solid #24384B;padding-top:4px">${L('Parent / guardian', 'Responsável')}<br><span style="color:var(--mute)">${L('Signature and date', 'Assinatura e data')}</span></div></div>
     ${prFoot()}
   </section>`);
 }
-function printClass(k){
+function _printClass(k){
   const cp = classProfile(k);
   const vals = Object.fromEntries(AREAS.map(a => [a.id, cp.scores[a.id] ? avg(cp.scores[a.id]) : null]));
   const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL);
-  doPrint(`
-  <section class="pr-page">${prHead('Class Screening Report', `Issued ${fmtDate(todayISO())}`)}
+  const nY = cp.kids.filter(c => ageFit(c, k) < 0).length, nO = cp.kids.filter(c => ageFit(c, k) > 0).length;
+  realPrint(`
+  <section class="pr-page">${prHead(L('Class Screening Report', 'Relatório de Triagem da Turma'), `${L('Issued', 'Emitido em')} ${fmtDate(todayISO())}`)}
     <div style="font-family:'Playfair Display',serif;font-size:24pt;color:var(--blue)">${esc(k.name)}</div>
-    <div style="font-size:9pt;color:var(--mute);margin-bottom:10px">${SET[k.set].name} set · ${cp.n} students · class level = majority (mode) per strand</div>
+    <div style="font-size:9pt;color:var(--mute);margin-bottom:10px">${L(`${SET[k.set].name} set · ${cp.n} students · class level = majority (mode) per strand`, `Conjunto ${SET[k.set].name} · ${cp.n} alunos · nível da turma = maioria (moda) por strand`)}</div>
     <div style="display:flex;gap:16px;align-items:center"><div style="flex:0 0 58%">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
-    <div style="flex:1;font-size:9pt">${AREAS.map(a => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${a.short}</span><b style="color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b></div>`).join('')}</div></div>
-    <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>Group priorities.</b> ${need.length ? need.map(a => a.name).join(', ') + '. See the intervention recommendation.' : 'No area below the goal for the group.'}</div>
+    <div style="flex:1;font-size:9pt">${areaList(vals)}<div style="margin-top:8px;color:var(--mute);font-size:8pt">${colourKey()}</div></div></div>
+    <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>${L('Group priorities.', 'Prioridades do grupo.')}</b> ${need.length ? need.map(a => loc(a).name).join(', ') + L('. See the intervention recommendation.', '. Veja a recomendação de intervenção.') : L('No area below the goal for the group.', 'Nenhuma área abaixo da meta para o grupo.')}</div>
     ${prFoot()}
   </section>
-  ${prProgress(classProgress(k), 'Class progress', esc(k.name))}
-  <section class="pr-page">${prHead('Intervention recommendation', esc(k.name))}${prIntervention(need, vals)}${prFoot()}</section>
-  <section class="pr-page">${prHead('Class results by strand', esc(k.name))}${AREAS.filter(a => cp.scores[a.id]).map(a => prBars(a, cp.scores[a.id])).join('')}${prFoot()}</section>
-  <section class="pr-page">${prHead('Students and flags', esc(k.name))}
-    <table class="pr-table"><tr><th>Student</th><th>Age</th>${AREAS.map(a => `<th>${a.short}</th>`).join('')}<th>Markers</th></tr>
-    ${cp.kids.sort((a, b) => a.name.localeCompare(b.name)).map(c => { const p = profile(c), mk = markers(c);
-      const f = ageFit(c, k); return `<tr><td>${f ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[f]};margin-right:4px"></span>` : ''}${esc(c.name)}</td><td style="white-space:nowrap">${ageMonths(c.dob)}m${f ? `<div style="color:${FIT_COL[f]};font-weight:600;font-size:7.5pt">${f < 0 ? 'younger' : 'older'}: ${SET[suggestSet(ageMonths(c.dob))].name}</div>` : ''}</td>${AREAS.map(a => { const v = p.scores[a.id] ? avg(p.scores[a.id]) : null; return `<td style="color:${barColor(v)};font-weight:700">${r1(v)}</td>`; }).join('')}<td>${mk.filter(x => x.type==='below').length ? '⚠️' + mk.filter(x => x.type==='below').length + ' ' : ''}${mk.filter(x => x.type==='above').length ? '⭐' + mk.filter(x => x.type==='above').length : ''}</td></tr>`; }).join('')}</table>
-    <div style="font-size:8pt;color:var(--mute);margin-top:6px">Scores: red 0–1.9 (needs intervention) · yellow 2–2.9 (needs support) · green 3–3.9 (on target) · blue 4 (advanced). ⚠️ below the class but adequate for age · ⭐ above the class but adequate for age (number of strands).</div>
-    ${cp.kids.some(c => ageFit(c, k)) ? `<div style="font-size:8pt;margin-top:6px"><b>Age vs. the ${SET[k.set].name} set (${SET[k.set].range}):</b> <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[-1]}"></span> younger than the group (${cp.kids.filter(c => ageFit(c, k) < 0).length}) · <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[1]}"></span> older than the group (${cp.kids.filter(c => ageFit(c, k) > 0).length}). The set named is the one that fits the child's age.</div>` : ''}
+  ${prProgress(classProgress(k), L('Class progress', 'Progresso da turma'), esc(k.name))}
+  <section class="pr-page">${prHead(L('Intervention recommendation', 'Recomendação de intervenção'), esc(k.name))}${prIntervention(need, vals)}${prFoot()}</section>
+  <section class="pr-page">${prHead(L('Class results by strand', 'Resultados da turma por strand'), esc(k.name))}${AREAS.filter(a => cp.scores[a.id]).map(a => prBars(a, cp.scores[a.id])).join('')}${prFoot()}</section>
+  <section class="pr-page">${prHead(L('Students and flags', 'Alunos e sinalizações'), esc(k.name))}
+    <table class="pr-table"><tr><th>${L('Student', 'Aluno')}</th><th>${L('Age', 'Idade')}</th>${AREAS.map(a => `<th>${loc(a).short}</th>`).join('')}<th>${L('Markers', 'Marcadores')}</th></tr>
+    ${cp.kids.sort((a, b) => a.name.localeCompare(b.name)).map(c => { const p = profile(c), mk = markers(c), f = ageFit(c, k);
+      return `<tr><td>${f ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[f]};margin-right:4px"></span>` : ''}${esc(c.name)}</td><td style="white-space:nowrap">${ageMonths(c.dob)}m${f ? `<div style="color:${FIT_COL[f]};font-weight:600;font-size:7.5pt">${f < 0 ? L('younger', 'mais nova') : L('older', 'mais velha')}: ${SET[suggestSet(ageMonths(c.dob))].name}</div>` : ''}</td>${AREAS.map(a => { const v = p.scores[a.id] ? avg(p.scores[a.id]) : null; return `<td style="color:${barColor(v)};font-weight:700">${r1(v)}</td>`; }).join('')}<td>${mk.filter(x => x.type==='below').length ? '⚠️' + mk.filter(x => x.type==='below').length + ' ' : ''}${mk.filter(x => x.type==='above').length ? '⭐' + mk.filter(x => x.type==='above').length : ''}</td></tr>`; }).join('')}</table>
+    <div style="font-size:8pt;color:var(--mute);margin-top:6px">${L('Scores: red 0–1.9 (needs intervention) · yellow 2–2.9 (needs support) · green 3–3.9 (on target) · blue 4 (advanced). ⚠️ below the class but adequate for age · ⭐ above the class but adequate for age (number of strands).', 'Pontuações: vermelho 0–1.9 (precisa de intervenção) · amarelo 2–2.9 (precisa de apoio) · verde 3–3.9 (dentro do esperado) · azul 4 (avançado). ⚠️ abaixo da turma, mas adequado para a idade · ⭐ acima da turma, mas adequado para a idade (número de strands).')}</div>
+    ${nY || nO ? `<div style="font-size:8pt;margin-top:6px"><b>${L(`Age vs. the ${SET[k.set].name} set (${setRange(k.set)}):`, `Idade em relação ao conjunto ${SET[k.set].name} (${setRange(k.set)}):`)}</b> <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[-1]}"></span> ${L('younger than the group', 'mais novos que o grupo')} (${nY}) · <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[1]}"></span> ${L('older than the group', 'mais velhos que o grupo')} (${nO}). ${L("The set named is the one that fits the child's age.", 'O conjunto indicado é o que corresponde à idade da criança.')}</div>` : ''}
     ${prFoot()}
   </section>`);
 }
-
+/* Download pop-up: report language (+ logo question for professionals without branding) */
+function choosePrint(run){
+  const askBrand = (S.role === 'teacher' || S.role === 'therapist') && !brandOn() && !S.brandAskOff;
+  let lang = S.printLang || 'en';
+  sheet(`<div style="text-align:center;font-size:34px;margin:4px 0">📄</div>
+    <h2 style="text-align:center">Download the report</h2>
+    <div class="f"><span class="small" style="font-weight:600;color:var(--mute)">Report language</span>
+      <div class="seg" id="plang" style="margin-top:6px"><button data-l="en" class="${lang==='en'?'on':''}">English</button><button data-l="pt" class="${lang==='pt'?'on':''}">Português (Brasil)</button></div></div>
+    ${askBrand ? `<div class="card flat" style="padding:12px 14px;margin:4px 0 12px"><b class="small">🎨 Would you like to customise your report logo?</b>
+      <p class="tiny muted" style="margin:4px 0 8px">Add your school or clinic logo and the name of the person who did the screening.</p>
+      <button class="btn soft sm" id="by">Customise my report</button>
+      <label class="row tiny muted" style="gap:8px;margin-top:8px"><input type="checkbox" id="boff" style="width:16px;height:16px"> Don't ask me again</label></div>` : ''}
+    <button class="btn primary block" id="pgo">${svg('print', 18)} Download PDF</button>`, (el, close) => {
+    el.querySelector('#plang').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; lang = b.dataset.l; el.querySelectorAll('#plang button').forEach(x => x.classList.toggle('on', x === b)); };
+    const off = () => { const cb = el.querySelector('#boff'); if (cb && cb.checked){ S.brandAskOff = true; } };
+    el.querySelector('#by')?.addEventListener('click', () => { off(); S.printLang = lang; save(); close(); try { sessionStorage.setItem('ddp.brandReturn', location.hash); } catch(e) {} location.hash = '#/settings'; });
+    el.querySelector('#pgo').onclick = () => { off(); if (S.printLang !== lang || S.brandAskOff){ S.printLang = lang; save(); } close();
+      PL = lang; try { run(); } finally { setTimeout(() => { PL = 'en'; }, 0); } };
+  });
+}
+const printChild = (c, ts) => choosePrint(() => _printChild(c, ts));
+const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.140802';
+const APP_VERSION = '20261130.150508';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

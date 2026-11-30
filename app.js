@@ -8,6 +8,7 @@ const CONFIG = {
   whatsapp: '5521999864676', // e.g. '5521999999999' (country + area code + number, digits only)
   email: '',               // e.g. 'contact@baladoneuroeducation.com.br'
   instagram: '',           // e.g. 'baladoneuroeducation'
+  courseUrl: '',            // DDP online course on Eduspark
   supabaseUrl: 'https://ocvonhpzqdjlayrywfak.supabase.co',
   supabaseKey: 'sb_publishable_1hkodeV8gWiM_L2oWX-hoA_fvTBEG5F'   // publishable key (safe to be public)
 };
@@ -389,6 +390,12 @@ function viewHome(){
        ['family','Families','Track your child at home and receive simple activity ideas for everyday life.']]
       .map(([i, t, d]) => `<div class="row" style="align-items:flex-start;margin:12px 0"><div class="area-ico" style="background:rgba(255,255,255,.12)">${svg(i, 22, 'style="stroke:#F6C7CF"')}</div><div><h3 style="font-family:Montserrat;font-size:15px">${t}</h3><p class="small" style="opacity:.85;margin:0">${d}</p></div></div>`).join('')}
   </div>
+
+  ${CONFIG.courseUrl ? `<div class="card navy" style="margin-top:22px">
+    <div class="eyebrow" style="color:var(--pink)">Online course · Eduspark</div>
+    <h2>Development-Driven Planning (DDP)</h2>
+    <p class="small" style="opacity:.9">Take my online course and learn how to better support your children.</p>
+    <a class="btn pink block" target="_blank" rel="noopener" href="${CONFIG.courseUrl}">Take the course</a></div>` : ''}
 
   ${servicesHTML()}
 
@@ -1730,7 +1737,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.155412';
+const APP_VERSION = '20261130.155606';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

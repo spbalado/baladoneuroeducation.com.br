@@ -885,8 +885,9 @@ function viewClass(id){
       <div class="row between"><div><div class="eyebrow">Class screening</div><b>${assessed} of ${kids.length} students fully assessed</b></div>${setChip(k.set)}</div>
       <div class="progress" style="margin:10px 0 14px"><i style="width:${kids.length ? assessed/kids.length*100 : 0}%"></i></div>
       ${k.draft ? `<div class="banner pink" style="margin:0 0 12px"><div>📝</div><div><b>Unfinished class assessment</b> — stopped at strand ${(k.draft.idx||0)+1} of 33 · ${fmtDate(new Date(k.draft.updated).toISOString().slice(0,10))}. <button class="btn sm ghost" id="discardK" style="margin-top:8px;padding:6px 12px">Discard</button></div></div>` : ''}
-      <div class="grid2"><a class="btn primary sm ${kids.length?'':'disabled'}" href="#/class/${k.id}/assess" ${kids.length?'':'style="opacity:.45;pointer-events:none"'}>${k.draft ? 'Continue assessment' : 'Assess class'}</a>
+      <div class="grid2"><a class="btn primary sm ${kids.length?'':'disabled'}" href="#/class/${k.id}/assess" ${kids.length?'':'style="opacity:.45;pointer-events:none"'}>${k.draft ? 'Continue assessment' : 'Assess whole class'}</a>
       <a class="btn soft sm" href="#/class/${k.id}/report" ${Object.keys(cp.scores).length?'':'style="opacity:.45;pointer-events:none"'}>Class report</a></div>
+      <p class="tiny muted" style="margin:10px 0 0">Two ways to assess, and both count in the class report: <b>the whole class together</b> (one strand at a time, a row per student) or <b>one student at a time</b> (tap a student below → Full screening). Use the individual way for a child who joins mid-year.</p>
     </div>
     ${(() => { const vals = Object.fromEntries(AREAS.map(x => [x.id, cp.scores[x.id] ? avg(cp.scores[x.id]) : null]));
       return Object.keys(cp.scores).length ? `<div class="card"><div class="row between"><div class="eyebrow" style="margin:0">Class profile</div><a class="small" style="white-space:nowrap" href="#/class/${k.id}/report">Full report ›</a></div>
@@ -1401,12 +1402,22 @@ async function cloudSync(force){
     const before = JSON.stringify(S), merged = mergeState(S, remote);
     merged.owner = AUTH.user.id;
     const changedLocal = JSON.stringify(merged) !== before;
-    S = merged; save({ fromSync:true });
+    applyMerged(merged); save({ fromSync:true });
     if (force || !remote || JSON.stringify(remote) !== JSON.stringify(S)) await cloudPush();
     syncState = { status:'ok', at: Date.now() };
     if (changedLocal && !document.body.classList.contains('qmode')) route();
   } catch(e) { syncState = { status:'error', err: e.message }; }
   syncing = false; paintSync();
+}
+/* Update the data in place, keeping the same objects for each child and class, so a questionnaire or
+   page that is open never ends up writing into an old copy (that would lose the result). */
+function applyMerged(m){
+  if (m === S) return;
+  m = { ...m };
+  const keepObjs = (cur, next) => { const map = Object.fromEntries((cur || []).map(x => [x.id, x]));
+    return (next || []).map(n => { const o = map[n.id]; if (!o) return n; Object.keys(o).forEach(k => delete o[k]); return Object.assign(o, n); }); };
+  const children = keepObjs(S.children, m.children), classes = keepObjs(S.classes, m.classes);
+  Object.keys(S).forEach(k => delete S[k]); Object.assign(S, m, { children, classes });
 }
 function cloudDirty(){ if (!AUTH) return; clearTimeout(pushTimer); pushTimer = setTimeout(() => cloudSync(), 1500); }
 function paintSync(){ const el = document.getElementById('syncline'); if (el) el.innerHTML = syncText(); }
@@ -1692,7 +1703,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.133449';
+const APP_VERSION = '20261130.140502';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

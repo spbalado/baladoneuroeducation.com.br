@@ -999,8 +999,8 @@ function viewAbout(){
     <div class="card" style="margin-top:-30px;position:relative">
       <div class="eyebrow">Neuropsychopedagogy · Bilingual child development</div>
       <h1 style="color:var(--blue)">Dr Suellen Balado</h1>
-      <p>Dr Suellen Balado works with young children, families and schools in bilingual contexts. Her practice brings together neuropsychopedagogy, early-years teaching and child development, always starting from what each child can already do.</p>
-      <p>She created <b>Development Driven Planning (DDP)</b> so that teaching and intervention plans start from each child's real developmental profile, across cognition, movement, language, emotions, executive function and literacy in two languages.</p>
+      <p>Dr. Suellen Balado Pereira is an educational researcher, consultant, and teacher educator with a PhD in Educational Innovation from the University of A Coruña, Spain, and a Master's degree in Second Language Learning Didactics. Specialising in bilingual child development, neurodidactics, and early childhood education, she is the creator of <b>Development-Driven Planning (DDP)</b>, an innovative framework that connects child development, neuroscience, and pedagogical practice.</p>
+      <p>Through DDP and its complementary Interaction Protocol, she supports educators in designing developmentally responsive learning experiences, identifying children's individual learning needs, and transforming developmental insights into purposeful teaching and meaningful interactions. Her work focuses on advancing the quality of bilingual education through research-informed practices, professional development, and educational innovation.</p>
     </div>
     <figure class="photo"><img src="img/suellen-classroom.jpg" alt="Dr Suellen Balado in the classroom" loading="lazy"><figcaption>In the classroom: literacy work with an early-years group.</figcaption></figure>
     <figure class="photo"><img src="img/teacher-training.jpg" alt="Teacher training group" loading="lazy"><figcaption>Professional development with early-childhood educators.</figcaption></figure>
@@ -1730,7 +1730,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.155355';
+const APP_VERSION = '20261130.155412';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

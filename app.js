@@ -51,7 +51,7 @@ function ageMonths(dob, at){
 }
 const ageLabel = m => L(`${m} months` + (m >= 12 ? ` (${Math.floor(m/12)}y ${m%12}m)` : ''), `${m} meses` + (m >= 12 ? ` (${Math.floor(m/12)}a ${m%12}m)` : ''));
 // A child moves up when reaching the next set's Emerging marker (overlaps round up)
-function suggestSet(m){ return m < 48 ? 'nursery' : m < 60 ? 'prek' : m < 72 ? 'kinder' : 'grade1'; }
+function suggestSet(m){ return m < 36 ? 'prenursery' : m < 48 ? 'nursery' : m < 60 ? 'prek' : m < 72 ? 'kinder' : 'grade1'; }
 function expectedScore(set, m){
   // Markers: age at which each level is expected (Emerging, Developing, Proficient, Advanced)
   const t = SET[set].markers;
@@ -368,7 +368,7 @@ function viewHome(){
     <img src="img/suellen-portrait.jpg" alt="Dr Suellen Balado" loading="eager">
     <div class="over">
       <h1>See where each child is. Plan what comes next.</h1>
-      <p class="muted">A developmental screening for children from about 3 to 7 years (Nursery to Grade 1), created by Dr Suellen Balado. Observe, get a clear profile across six areas, and plan each session from what the child truly needs.</p>
+      <p class="muted">A developmental screening for children from about 2 to 7 years (Pre-Nursery to Grade 1), created by Dr Suellen Balado. Observe, get a clear profile across six areas, and plan each session from what the child truly needs.</p>
       <div class="stack">
         <a class="btn primary block" href="${started ? '#/children' : '#/start'}">${started ? 'Open my children' : 'Start screening'}</a>
         <a class="btn ghost block" href="#/about">Meet Dr Suellen Balado</a>
@@ -381,7 +381,7 @@ function viewHome(){
   <div class="section-head"><h2>How it works</h2></div>
   <div class="hscroll">
     ${[['Register','Add a child or a whole class with name and date of birth. Age in months is calculated and kept up to date.'],
-       ['Choose the set','Nursery, PreK, Kinder or Grade 1. The app suggests the right set by age and tells you when it is time to move up.'],
+       ['Choose the set','Pre-Nursery, Nursery, PreK, Kinder or Grade 1. The app suggests the right set by age and tells you when it is time to move up.'],
        ['Observe','Answer 33 strands across six areas, one child at a time or the whole class in a quick table.'],
        ['Plan','Get a radar profile, alerts by area, recommended activities, and a session plan that updates after every session.']]
       .map(([t, d], i) => `<div class="card"><div class="step-n">${i+1}</div><h3>${t}</h3><p class="small muted">${d}</p></div>`).join('')}
@@ -537,7 +537,7 @@ function addChildSheet(prefClass){
     ${S.role === 'teacher' && classes.length ? `<label class="f"><span>Class</span><select class="input" id="cc"><option value="">No class</option>${classes.map(k => `<option value="${k.id}" ${prefClass===k.id?'selected':''}>${esc(k.name)} (${SET[k.set].name})</option>`).join('')}</select></label>` : ''}
     <button class="btn primary block" id="ok">Save</button>`, (el, close) => {
     const hint = () => { const d = el.querySelector('#cd').value; if (!d) return el.querySelector('#agehint').textContent = '';
-      const m = ageMonths(d); el.querySelector('#agehint').innerHTML = `Age: <b>${ageLabel(m)}</b> · Suggested set: <b>${SET[suggestSet(m)].name}</b>${m < 30 || m > 96 ? ' · <span style="color:var(--red)">outside the age range of the rubric sets</span>' : ''}`; };
+      const m = ageMonths(d); el.querySelector('#agehint').innerHTML = `Age: <b>${ageLabel(m)}</b> · Suggested set: <b>${SET[suggestSet(m)].name}</b>${m < 18 || m > 96 ? ' · <span style="color:var(--red)">outside the age range of the rubric sets</span>' : ''}`; };
     el.querySelector('#cd').oninput = hint;
     el.querySelector('#ok').onclick = () => {
       const name = el.querySelector('#cn').value.trim(), dob = el.querySelector('#cd').value;
@@ -1750,7 +1750,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.155728';
+const APP_VERSION = '20261130.170224';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;
@@ -1763,6 +1763,17 @@ const MIGRATIONS = [
       kids.forEach(c => { if (c.set !== k.set){ c.set = k.set; moved++; } });
     });
     return moved ? `${moved} child${moved===1?'':'ren'} moved to the set for their age` : '';
+  } },
+  { v: 3, note: 'Pre-Nursery set added: children under 36 months move from Nursery to Pre-Nursery', run(){
+    let moved = 0;
+    S.children.forEach(c => { if ((!c.classId || !klass(c.classId)) && c.set === 'nursery' && suggestSet(ageMonths(c.dob)) === 'prenursery'){ c.set = 'prenursery'; moved++; } });
+    S.classes.forEach(k => {
+      if (k.set !== 'nursery') return;
+      const kids = S.children.filter(c => c.classId === k.id); if (!kids.length) return;
+      const young = kids.filter(c => suggestSet(ageMonths(c.dob)) === 'prenursery').length;
+      if (young > kids.length / 2){ k.set = 'prenursery'; kids.forEach(c => { c.set = 'prenursery'; moved++; }); }
+    });
+    return moved ? `${moved} child${moved===1?'':'ren'} moved to the new Pre-Nursery set` : '';
   } }
 ];
 const DATA_VERSION = MIGRATIONS.length ? MIGRATIONS[MIGRATIONS.length - 1].v : 1;

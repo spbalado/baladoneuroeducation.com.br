@@ -929,7 +929,10 @@ function viewClass(id){
     ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set (marked with a dot below). The class keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
     <div class="section-head"><h2>Students</h2><button class="btn sm soft" id="addmany">Add students</button></div>
     ${kids.length ? `<div class="list">${kids.map(c => classChildItem(c, k)).join('')}</div>${fitKey(k, kids)}` : `<div class="card empty"><p class="muted">No students in this class yet.</p></div>`}
+    <button class="btn primary block" id="shareK" style="margin-top:16px" ${Object.keys(cp.scores).length ? '' : 'disabled'}>Share data with Dr Suellen Balado</button>
+    <div class="tiny muted" style="text-align:center;margin-top:6px">${k.sharedAt ? 'Last sent: ' + fmtDate(k.sharedAt) : Object.keys(cp.scores).length ? 'Whole-class data only, no individual students' : 'Available after the first assessment'}</div>
   `, { tab:'#/classes' });
+  $('#shareK').onclick = () => shareClassSheet(k);
   $('#edit').onclick = () => classSheet(k);
   $('#discardK')?.addEventListener('click', () => confirmSheet('Discard the unfinished assessment?', 'Answers that were not saved as a finished assessment will be lost.', 'Discard', () => { delete k.draft; save(); route(); }));
   $('#addmany').onclick = () => sheet(`<h2>Add students</h2><label class="f"><span>One per line: <b>name and date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="8" placeholder="Ana Silva, 14/03/2022"></textarea></label><button class="btn primary block" id="ok">Add</button>`,
@@ -1241,21 +1244,83 @@ function shareSheet(){
       close();
       const what = [classes.length ? classes.map(k => k.name).join(', ') : '', kids.map(k => k.name.split(' ')[0]).join(', ')].filter(Boolean).join(' · ');
       const text = `Dr Suellen Balado, here is the DDP Screening data (${what}) from ${parent}${org ? ', ' + org : ''}. Open the link to receive it:`;
-      sheet(`<h2>Link ready</h2><p class="small muted">Send it only to Dr Suellen Balado. Anyone with this link can see the data inside it.</p>
-        <div class="stack">
-          ${CONFIG.whatsapp ? `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text + ' ' + link)}">Send by WhatsApp</a>` : ''}
-          ${navigator.share ? `<button class="btn ${CONFIG.whatsapp ? 'ghost' : 'primary'} block" id="nshare">Share…</button>` : ''}
-          ${CONFIG.email ? `<a class="btn ghost block" href="mailto:${CONFIG.email}?subject=${encodeURIComponent('DDP Screening data')}&body=${encodeURIComponent(text + '\n\n' + link)}">Send by e-mail</a>` : ''}
-          <button class="btn soft block" id="copy">Copy link</button>
-        </div>`, (el2) => {
-        el2.querySelector('#nshare')?.addEventListener('click', () => navigator.share({ title:'DDP Screening data', text, url: link }).catch(() => {}));
-        el2.querySelector('#copy').onclick = () => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => { prompt('Copy this link:', link); });
-      });
+      linkSheet(link, text);
       route();
     };
   });
 }
 
+function linkSheet(link, text){
+  sheet(`<h2>Link ready</h2><p class="small muted">Send it only to Dr Suellen Balado. Anyone with this link can see the data inside it.</p>
+    <div class="stack">
+      ${CONFIG.whatsapp ? `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text + ' ' + link)}">Send by WhatsApp</a>` : ''}
+      ${navigator.share ? `<button class="btn ${CONFIG.whatsapp ? 'ghost' : 'primary'} block" id="nshare">Share…</button>` : ''}
+      ${CONFIG.email ? `<a class="btn ghost block" href="mailto:${CONFIG.email}?subject=${encodeURIComponent('DDP Screening data')}&body=${encodeURIComponent(text + '\n\n' + link)}">Send by e-mail</a>` : ''}
+      <button class="btn soft block" id="copy">Copy link</button>
+    </div>`, (el2) => {
+    el2.querySelector('#nshare')?.addEventListener('click', () => navigator.share({ title:'DDP Screening data', text, url: link }).catch(() => {}));
+    el2.querySelector('#copy').onclick = () => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => { prompt('Copy this link:', link); });
+  });
+}
+/* Class page: share the whole-class data, with LGPD consent and an optional mentoring request */
+function shareClassSheet(k){
+  const fam = S.family || {}, kids = S.children.filter(c => c.classId === k.id);
+  sheet(`<h2>Share data with Dr Suellen Balado</h2>
+    <p class="small muted">Only the whole-class data of <b>${esc(k.name)}</b> is shared: the class profile and areas (${kids.length} student${kids.length === 1 ? "" : "s"}). No student names, dates of birth or individual results.</p>
+    <label class="f"><span>Your name</span><input class="input" id="pn" value="${esc(fam.parent || S.name || '')}" autocomplete="name"></label>
+    <label class="f"><span>School (optional)</span><input class="input" id="po" value="${esc(fam.org || '')}"></label>
+    <label class="f"><span>Your WhatsApp or e-mail (so Dr Suellen Balado can reply)</span><input class="input" id="pc" value="${esc(fam.contact || '')}"></label>
+    <details class="card flat small" style="padding:12px 14px;margin:4px 0 10px"><summary style="cursor:pointer;font-weight:600">Data handling terms (LGPD)</summary>
+      <ul style="margin:8px 0 0;padding-left:18px">
+        <li>The data is processed by Dr Suellen Balado in accordance with the Brazilian General Data Protection Law (LGPD, Law No. 13,709/2018), on the basis of your consent.</li>
+        <li>Purpose: pedagogical mentoring and support for your class only.</li>
+        <li>Only aggregated whole-class data is shared. No child can be identified from it.</li>
+        <li>The data is stored securely and is not sold or shared with third parties.</li>
+        <li>You can ask for access, correction or deletion of the data, or withdraw your consent, at any time by contacting Dr Suellen Balado.</li>
+        <li>You confirm that your school authorises you to share this class data.</li>
+      </ul></details>
+    <label class="row small" style="align-items:flex-start;gap:10px;margin:6px 0 14px"><input type="checkbox" id="consent" style="width:22px;height:22px;flex:0 0 22px"> <span>I have read and agree to the data handling terms, in accordance with the LGPD (Law No. 13,709/2018).</span></label>
+    <div class="f"><span class="small" style="font-weight:600;color:var(--mute)">Would you like to schedule a pedagogical mentoring session with Dr Suellen Balado?</span>
+      <div class="seg" id="mt" style="margin-top:6px"><button type="button" data-m="yes">Yes</button><button type="button" data-m="no">No</button></div></div>
+    <button class="btn primary block" id="send" disabled>Share data</button>`, (el, close) => {
+    let want = null;
+    const upd = () => { el.querySelector('#send').disabled = !(el.querySelector('#consent').checked && el.querySelector('#pn').value.trim() && want);
+      el.querySelector('#send').textContent = want === 'yes' ? 'Share data and request mentoring' : 'Share data'; };
+    el.querySelector('#mt').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; want = b.dataset.m; el.querySelectorAll('#mt button').forEach(x => x.classList.toggle('on', x === b)); upd(); };
+    el.addEventListener('input', upd); el.addEventListener('change', upd);
+    el.querySelector('#send').onclick = async () => {
+      const parent = el.querySelector('#pn').value.trim(), contact = el.querySelector('#pc').value.trim(), org = el.querySelector('#po').value.trim();
+      const mentor = want === 'yes' && CONFIG.whatsapp;
+      const win = mentor ? window.open('', '_blank') : null;  // opened now, so the browser does not block it
+      S.family = { parent, contact, org, role: S.role, id: (S.family && S.family.id) || uid() };
+      const payload = { t:'ddp-share', v:3, service: svc().key, at: new Date().toISOString(), sender: S.family, family: S.family, consent: true, consentTerms: 'LGPD (Law 13,709/2018)', mentoring: want === 'yes', children: [], classes: [classSummary(k, kids)] };
+      const markSent = () => { k.sharedAt = todayISO(); save(); };
+      const ask = `Hello Dr Suellen Balado! I am ${parent}${org ? ', ' + org : ''}, a teacher. I have just shared the data of my class ${k.name} with you and I would like to schedule a pedagogical mentoring session.`;
+      const openWa = msg => { const url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`; if (win && !win.closed) { win.location.href = url; return true; } return false; };
+      if (AUTH){
+        try { await sbFetch('/rest/v1/shares', { method:'POST', headers:{ Prefer:'return=minimal' }, body:{ service: payload.service, sender: payload.sender, payload } });
+          markSent(); close();
+          const opened = mentor && openWa(ask);
+          sheet(`<h2>Sent ✓</h2><p class="small">The data of ${esc(k.name)} was sent to Dr Suellen Balado.${want === 'yes' ? (opened ? ' Your mentoring request opened in WhatsApp: just tap send.' : ' Tap below to send your mentoring request.') : ''}</p>
+            ${mentor && !opened ? `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(ask)}">Request mentoring on WhatsApp</a>` : ''}`);
+          return route();
+        } catch(e) { toast('Could not send directly (' + e.message + '). Creating a link instead.'); }
+      }
+      const link = location.origin + location.pathname + '#/import/' + await packData(payload);
+      markSent(); close();
+      if (mentor){
+        const msg = ask + ' Here is the class data: ' + link;
+        const opened = openWa(msg);
+        sheet(`<h2>${opened ? 'Almost done' : 'Link ready'}</h2><p class="small">${opened ? 'WhatsApp opened with your mentoring request and the class data link: just tap send.' : 'Tap below to send your mentoring request with the class data link.'}</p>
+          ${opened ? '' : `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}">Send on WhatsApp</a>`}`);
+      } else {
+        if (win) win.close();
+        linkSheet(link, `Dr Suellen Balado, here is the DDP Screening data of the class ${k.name} from ${parent}${org ? ', ' + org : ''}. Open the link to receive it:`);
+      }
+      route();
+    };
+  });
+}
 /* Whole-class summary shared with the admin: class profile only, no student names or records */
 function classSummary(k, kids){
   const cp = classProfile(k, kids);
@@ -1811,7 +1876,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.182925';
+const APP_VERSION = '20261130.183632';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

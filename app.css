@@ -111,10 +111,12 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .chip.red{background:var(--red-bg);color:var(--red)}
 .chip.amber{background:var(--amber-bg);color:var(--amber)}
 .chip.green{background:var(--green-bg);color:var(--green)}
+.chip.yellow{background:#FFF2D6;color:#A06B00}
+.chip.blue{background:#DCEAF8;color:#2C5E9E}
 .chip.grey{background:#EEE9E0;color:var(--mute)}
 .chip.pink{background:var(--pink-2);color:var(--pink-ink)}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
-.dot.red{background:var(--red)}.dot.amber{background:#E0A33A}.dot.green{background:var(--green)}.dot.grey{background:#C9C1B4}
+.dot.red{background:var(--red)}.dot.amber{background:#E0A33A}.dot.green{background:var(--green)}.dot.yellow{background:#E0A33A}.dot.blue{background:#3A6FB0}.dot.grey{background:#C9C1B4}
 
 /* Forms */
 label.f{display:block;margin-bottom:14px}
@@ -157,7 +159,7 @@ body.qmode main{padding-bottom:calc(90px + var(--safe-b))}
 .ctable select.set1{border-color:var(--red);background:var(--red-bg)}
 .ctable select.set2{border-color:#E0A33A;background:var(--amber-bg)}
 .ctable select.set3{border-color:var(--green);background:var(--green-bg)}
-.ctable select.set4{border-color:var(--blue-2);background:var(--sky-3)}
+.ctable select.set4{border-color:#3A6FB0;background:#DCEAF8}
 details.lvls summary{cursor:pointer;font-weight:600;color:var(--blue);font-size:13.5px;list-style:none}
 details.lvls summary::-webkit-details-marker{display:none}
 div.lvls .l:last-child{border-bottom:0}

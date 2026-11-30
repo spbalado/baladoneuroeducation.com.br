@@ -53,12 +53,20 @@ const GOAL = 3;
 const W = () => S.role === 'family'
   ? { Session:'Step', session:'step', Sessions:'Steps', sessions:'steps', next:'Next step', end:'Finish this step & reassess', notes:'Notes (optional)', saved:'Step saved · next step planned' }
   : { Session:'Session', session:'session', Sessions:'Sessions', sessions:'sessions', next:'Next session', end:'End session & reassess', notes:'Session notes (optional)', saved:'Session saved · next session planned' };
+/* Colour scale: 0–1.9 red · 2–2.9 yellow · 3–3.9 green · 4 blue (uses the score as shown, 1 decimal) */
 function status(v){
   if (v == null || isNaN(v)) return { k:'grey', t:'Not assessed' };
-  if (v < GOAL) return { k:'red', t:'Needs intervention' };
-  if (v > GOAL) return { k:'amber', t:'Needs differentiation' };
-  return { k:'green', t:'On target' };
+  const r = Math.round(v * 10) / 10;
+  if (r < 2) return { k:'red', t:'Needs intervention' };
+  if (r < 3) return { k:'yellow', t:'Needs support' };
+  if (r < 4) return { k:'green', t:'On target' };
+  return { k:'blue', t:'Advanced' };
 }
+const COL = { red:'#C8445F', yellow:'#E0A33A', green:'#2F7D5B', blue:'#3A6FB0', grey:'#C9C1B4' };
+const isAdv = v => v != null && Math.round(v * 10) / 10 >= 4;
+const areaEmoji = { red:'🔴', yellow:'🟡', green:'🟢', blue:'🔵' };
+function belowGoalText(p){ const l = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL); return l.length ? l.map(a => areaEmoji[status(avg(p.scores[a.id])).k] + ' ' + a.short).join(', ') : '🟢 No area below goal'; }
+const scaleLegend = () => `<div class="row wrap" style="gap:6px;justify-content:center"><span class="chip red"><span class="dot red"></span>0–1.9</span><span class="chip yellow"><span class="dot yellow"></span>2–2.9</span><span class="chip green"><span class="dot green"></span>3–3.9</span><span class="chip blue"><span class="dot blue"></span>4</span></div>`;
 const avg = a => { const v = a.filter(x => x); return v.length ? v.reduce((s,x) => s+x, 0) / v.length : null; };
 const r1 = v => v == null ? '–' : (Math.round(v*10)/10).toFixed(1);
 function mode(vals){
@@ -251,13 +259,13 @@ function radar(series, opts = {}){
     else if (s.ghost) g += `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="${s.color}" fill-opacity=".10" stroke="${s.color}" stroke-width="1.8" stroke-linejoin="round"/>`;
     else {
       g += `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="${s.color}" fill-opacity=".18" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round"/>`;
-      AREAS.forEach((a, i) => { const v = s.values[a.id]; if (!v) return; const st = status(v).k; const col = {red:'#C8445F', amber:'#E0A33A', green:'#2F7D5B'}[st];
+      AREAS.forEach((a, i) => { const v = s.values[a.id]; if (!v) return; const st = status(v).k; const col = COL[st];
         g += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="5" fill="${col}" stroke="#fff" stroke-width="2"/>`; });
     }
   });
   return `<svg viewBox="-36 0 ${W+72} ${H}" width="100%" role="img" aria-label="Radar chart of the six development areas">${g}</svg>`;
 }
-const barColor = v => ({red:'#C8445F', amber:'#E0A33A', green:'#2F7D5B', grey:'#C9C1B4'})[status(v).k];
+const barColor = v => COL[status(v).k];
 
 /* ---------- UI helpers ---------- */
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
@@ -584,20 +592,22 @@ function prIntervention(list, vals){
 function childSummary(c, reportHref){
   const p = profile(c), vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
   const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((x, y) => vals[x.id] - vals[y.id]);
-  const diff = AREAS.filter(a => vals[a.id] != null && vals[a.id] > GOAL);
+  const diff = AREAS.filter(a => isAdv(vals[a.id]));
   const mk = markers(c), below = mk.filter(x => x.type === 'below').length, above = mk.filter(x => x.type === 'above').length;
   const k = c.classId && klass(c.classId) ? klass(c.classId) : { set: c.set }, f = ageFit(c, k);
   return `<div class="section-head"><h2>Summary</h2>${reportHref === false ? '' : `<a class="small" href="${reportHref || '#/child/' + c.id + '/report'}">Full report ›</a>`}</div>
   <div class="card">
     ${AREAS.map(a => `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)"><span class="small" style="flex:1;font-weight:600">${a.name}</span><b class="small" style="width:34px;text-align:right;color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b><span style="width:12px"></span>${vals[a.id] == null ? '<span class="chip grey">Not assessed</span>' : `<span class="dot ${status(vals[a.id]).k}" title="${status(vals[a.id]).t}"></span>`}</div>`).join('')}
     <div style="margin-top:12px" class="small">
-      ${need.length ? `<div style="margin-bottom:6px">🔴 <b>Needs intervention:</b> ${need.map(a => a.short).join(', ')}</div>` : `<div style="margin-bottom:6px">🟢 <b>No area below the goal.</b></div>`}
-      ${diff.length ? `<div style="margin-bottom:6px">🟡 <b>Needs differentiation:</b> ${diff.map(a => a.short).join(', ')}</div>` : ''}
+      ${need.filter(a => status(vals[a.id]).k === 'red').length ? `<div style="margin-bottom:6px">🔴 <b>Needs intervention:</b> ${need.filter(a => status(vals[a.id]).k === 'red').map(a => a.short).join(', ')}</div>` : ''}
+      ${need.filter(a => status(vals[a.id]).k === 'yellow').length ? `<div style="margin-bottom:6px">🟡 <b>Needs support:</b> ${need.filter(a => status(vals[a.id]).k === 'yellow').map(a => a.short).join(', ')}</div>` : ''}
+      ${need.length ? '' : `<div style="margin-bottom:6px">🟢 <b>No area below the goal.</b></div>`}
+      ${diff.length ? `<div style="margin-bottom:6px">🔵 <b>Advanced:</b> ${diff.map(a => a.short).join(', ')}</div>` : ''}
       ${below || above ? `<div style="margin-bottom:6px">${below ? `⚠️ ${below} strand${below>1?'s':''} below the class but adequate for age` : ''}${below && above ? ' · ' : ''}${above ? `⭐ ${above} strand${above>1?'s':''} above the class but adequate for age` : ''}</div>` : ''}
       ${f ? `<div style="margin-bottom:6px"><span class="fitdot static" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${FIT_COL[f]};vertical-align:middle"></span> <b>${f < 0 ? 'Younger' : 'Older'} than the group:</b> the age fits the ${SET[suggestSet(ageMonths(c.dob))].name} set</div>` : ''}
     </div>
     <hr><div class="eyebrow" style="margin-bottom:8px">Intervention recommendation</div>
-    ${need.length ? need.map(a => `<div class="row between small" style="padding:4px 0"><span>🔴 ${a.name}</span>${reportHref === false ? '' : `<a href="${reportHref || '#/child/' + c.id + '/report'}" style="white-space:nowrap">See list ›</a>`}</div>`).join('') : '<div class="small">No area below the goal.</div>'}
+    ${need.length ? need.map(a => `<div class="row between small" style="padding:4px 0"><span>${status(vals[a.id]).k === 'red' ? '🔴' : '🟡'} ${a.name}</span>${reportHref === false ? '' : `<a href="${reportHref || '#/child/' + c.id + '/report'}" style="white-space:nowrap">See list ›</a>`}</div>`).join('') : '<div class="small">No area below the goal.</div>'}
   </div>`;
 }
 function sessionPlanHTML(a, assessing){
@@ -756,7 +766,7 @@ function viewChildReport(id, tsStr){
   const pr = progressOf(c, ts ?? undefined);
   const vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
   const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((x, y) => vals[x.id] - vals[y.id]);
-  const diff = AREAS.filter(a => vals[a.id] != null && vals[a.id] > GOAL);
+  const diff = AREAS.filter(a => isAdv(vals[a.id]));
   const mk = markers(c);
   topbar({ back:'#/child/' + c.id, title: rec ? 'Report · ' + fmtDate(rec.date) : 'Report', sub: c.name, actions: `<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` });
   render(`
@@ -766,13 +776,13 @@ function viewChildReport(id, tsStr){
       <div class="small muted">${ageLabel(m)} · Expected for age: <b>${LV[exp-1]} (${exp})</b> · Goal: <b>Proficient (3)</b></div>
       ${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}
       <div class="legend-row"><span><i></i>Child</span><span><i class="d"></i>Goal: Proficient</span></div>
-      <div class="row wrap" style="gap:6px;justify-content:center"><span class="chip red"><span class="dot red"></span>Intervention</span><span class="chip green"><span class="dot green"></span>On target</span><span class="chip amber"><span class="dot amber"></span>Differentiation</span></div>
+      ${scaleLegend()}
     </div>
 
     ${progressHTML(pr)}
 
     ${need.length ? `<div class="card pink"><h3>Areas that need attention</h3>${need.map(a => `<div class="row between small" style="margin:6px 0"><span>${a.name}</span><b>${r1(vals[a.id])}</b></div>`).join('')}</div>` : `<div class="card sky"><h3>No area below the goal</h3><p class="small" style="margin:0">Keep observing and offering open-ended challenges.</p></div>`}
-    ${diff.length ? `<div class="banner warn"><div>⬆️</div><div><b>Differentiation:</b> ${diff.map(a => a.short).join(', ')} ${diff.length > 1 ? 'are' : 'is'} above Proficient. Offer extra challenge so learning keeps moving.</div></div>` : ''}
+    ${diff.length ? `<div class="banner info"><div>🔵</div><div><b>Advanced:</b> ${diff.map(a => a.short).join(', ')}. Offer extra challenge (differentiation) so learning keeps moving.</div></div>` : ''}
 
     <div class="section-head"><h2>Intervention recommendation</h2></div>
     ${interventionHTML(need, vals, true)}
@@ -882,7 +892,7 @@ function viewClass(id){
       return Object.keys(cp.scores).length ? `<div class="card"><div class="row between"><div class="eyebrow" style="margin:0">Class profile</div><a class="small" style="white-space:nowrap" href="#/class/${k.id}/report">Full report ›</a></div>
         ${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(x => [x.id, GOAL])), color:'#B8506A', dashed:true }])}
         <div class="legend-row"><span><i></i>Class (mode per strand)</span><span><i class="d"></i>Goal: Proficient</span></div>
-        <div class="row wrap" style="gap:6px;justify-content:center"><span class="chip red"><span class="dot red"></span>Intervention</span><span class="chip green"><span class="dot green"></span>On target</span><span class="chip amber"><span class="dot amber"></span>Differentiation</span></div></div>`
+        ${scaleLegend()}</div>`
       : `<div class="card flat small muted" style="text-align:center">The class graph appears here after the first class assessment.</div>`; })()}
     ${(() => { const d = kids.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length} student${d.length > 1 ? 's have' : ' has'} reached a new age milestone</b> (full or half year) since the last assessment: ${d.map(c => esc(c.name.split(' ')[0])).join(', ')}. Time to reassess the class.</div></div>` : ''; })()}
     ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set (marked with a dot below). The class keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
@@ -960,7 +970,7 @@ function viewClassReport(id){
     ${interventionHTML(need, vals, false)}
     <div class="section-head"><h2>Areas</h2></div><div class="card">${AREAS.map(a => areaBar(a, vals[a.id])).join('')}</div>
     <div class="section-head"><h2>Students</h2></div>
-    <div class="list">${rows.map(r => `<a class="item" href="#/child/${r.c.id}/report"><div class="avatar ${r.red.length?'p':''}" style="position:relative">${initials(r.c.name)}${fitDot(r.c, k)}</div><div class="grow"><b>${esc(r.c.name)}</b><div class="tiny muted">${ageMonths(r.c.dob)}m${fitText(r.c, k)} · ${r.n < 6 ? `${r.n}/6 areas · ` : ''}${r.red.length ? '🔴 ' + r.red.join(', ') : '🟢 No area below goal'}</div></div>${r.below ? `<span class="chip amber">⚠️ ${r.below}</span>` : ''}${r.above ? `<span class="chip set">⭐ ${r.above}</span>` : ''}</a>`).join('')}</div>
+    <div class="list">${rows.map(r => `<a class="item" href="#/child/${r.c.id}/report"><div class="avatar ${r.red.length?'p':''}" style="position:relative">${initials(r.c.name)}${fitDot(r.c, k)}</div><div class="grow"><b>${esc(r.c.name)}</b><div class="tiny muted">${ageMonths(r.c.dob)}m${fitText(r.c, k)} · ${r.n < 6 ? `${r.n}/6 areas · ` : ''}${belowGoalText(profile(r.c))}</div></div>${r.below ? `<span class="chip amber">⚠️ ${r.below}</span>` : ''}${r.above ? `<span class="chip set">⭐ ${r.above}</span>` : ''}</a>`).join('')}</div>
     ${fitKey(k, cp.kids)}
     <p class="tiny muted">⚠️ below the class but adequate for age · ⭐ above the class but adequate for age (number of strands).</p>
     <button class="btn primary block" id="pdf2">${svg('print', 18)} Full PDF report</button>
@@ -1256,7 +1266,7 @@ function viewAdminClass(id){
       <div class="card">${AREAS.map(a => areaBar(a, vals[a.id])).join('')}</div>
       <div class="section-head"><h2>Students</h2></div>
       <div class="list">${kids.map(c => { const p = profile(c), red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).map(a => a.short), f = ageFit(c, k);
-        return `<a class="item" href="#/admin/child/${c.id}"><div class="avatar ${red.length?'p':''}" style="position:relative">${initials(c.name)}${fitDot(c, k)}</div><div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)}m${fitText(c, k)} · ${red.length ? '🔴 ' + red.join(', ') : assessedCount(p) ? '🟢 No area below goal' : 'no data'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div>
+        return `<a class="item" href="#/admin/child/${c.id}"><div class="avatar ${red.length?'p':''}" style="position:relative">${initials(c.name)}${fitDot(c, k)}</div><div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)}m${fitText(c, k)} · ${assessedCount(p) ? belowGoalText(p) : 'no data'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div>
       ${fitKey(k, kids)}
       <button class="btn ghost block" id="del" style="border-color:var(--red);color:var(--red)">Delete this class and its students</button>
     `, { tab:'#/settings' });
@@ -1544,7 +1554,8 @@ async function importCloudShares(){
 /* Report branding for teachers, schools and therapists */
 function brandCard(){
   const b = S.brand || {};
-  return `<div class="card"><h3>Your reports</h3><p class="small muted">Add your logo and name. They appear at the top of your PDF reports; the DDP / Dr Suellen Balado credit stays small in the footer.</p>
+  let back = ''; try { back = sessionStorage.getItem('ddp.brandReturn') || ''; } catch(e) {}
+  return `<div class="card" id="brandcard" style="${back ? 'box-shadow:0 0 0 3px var(--pink);' : ''}scroll-margin-top:80px"><h3>Your reports</h3><p class="small muted">Add your logo and name. They appear at the top of your PDF reports; the DDP / Dr Suellen Balado credit stays small in the footer.</p>
     <div class="row" style="gap:12px;margin:10px 0 14px">
       <div style="width:110px;height:64px;border:1.5px dashed var(--line);border-radius:12px;display:grid;place-items:center;background:#fff;overflow:hidden">${b.logo ? `<img src="${b.logo}" alt="Logo" style="max-width:100%;max-height:100%;object-fit:contain">` : '<span class="tiny muted">No logo</span>'}</div>
       <div class="stack" style="flex:1"><label class="btn soft sm" style="cursor:pointer">${b.logo ? 'Change logo' : 'Upload logo'}<input type="file" id="blogo" accept="image/*" hidden></label>${b.logo ? '<button class="btn ghost sm" id="bdel" style="padding:7px 12px">Remove</button>' : ''}</div>
@@ -1569,7 +1580,11 @@ function bindBrand(){
     img.src = url;
   };
   $('#bdel')?.addEventListener('click', () => { if (S.brand) delete S.brand.logo; save(); route(); });
-  $('#bsave').onclick = () => { S.brand = { ...(S.brand || {}), org: $('#borg').value.trim(), title: $('#btitle').value.trim() }; S.name = $('#bname').value.trim(); save(); toast('Saved'); route(); };
+  $('#bsave').onclick = () => { S.brand = { ...(S.brand || {}), org: $('#borg').value.trim(), title: $('#btitle').value.trim() }; S.name = $('#bname').value.trim(); save();
+    let back = ''; try { back = sessionStorage.getItem('ddp.brandReturn') || ''; sessionStorage.removeItem('ddp.brandReturn'); } catch(e) {}
+    if (back){ toast('Saved · tap the PDF button again to download'); location.hash = back; } else { toast('Saved'); route(); } };
+  let back = ''; try { back = sessionStorage.getItem('ddp.brandReturn') || ''; } catch(e) {}
+  if (back) setTimeout(() => $('#brandcard')?.scrollIntoView({ behavior:'smooth', block:'start' }), 200);
 }
 /* ================= PRINT / PDF ================= */
 const brandOn = () => S.role !== 'family' && S.brand && (S.brand.logo || S.brand.org);
@@ -1590,6 +1605,20 @@ const prFoot = () => `<div class="pr-foot" style="display:flex;gap:10px;align-it
   <div>${preparedBy() ? `<b style="color:var(--ink)">${preparedBy()}</b> ` : ''}Developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.<br>
   <span style="color:var(--blue)">DDP Screening · Development Driven Planning — methodology, rubrics and materials © Dr Suellen Balado · Balado Neuro Education · baladoneuroeducation.com.br</span></div></div>`;
 function doPrint(html){
+  if ((S.role === 'teacher' || S.role === 'therapist') && !brandOn() && !S.brandAskOff){
+    return sheet(`<div style="text-align:center;font-size:36px;margin:4px 0">🎨</div>
+      <h2 style="text-align:center">Would you like to customise your report logo?</h2>
+      <p class="small muted" style="text-align:center">Add your school or clinic logo and the name of the person who did the screening to the top of your PDF reports.</p>
+      <div class="stack" style="margin-top:14px"><button class="btn primary block" id="by">Yes, customise my report</button><button class="btn ghost block" id="bn">No, download now</button></div>
+      <label class="row small muted" style="justify-content:center;gap:8px;margin-top:12px"><input type="checkbox" id="boff" style="width:18px;height:18px"> Don't ask me again</label>`, (el, close) => {
+      const off = () => { if (el.querySelector('#boff').checked){ S.brandAskOff = true; save(); } };
+      el.querySelector('#by').onclick = () => { off(); close(); try { sessionStorage.setItem('ddp.brandReturn', location.hash); } catch(e) {} location.hash = '#/settings'; };
+      el.querySelector('#bn').onclick = () => { off(); close(); realPrint(html); };
+    });
+  }
+  realPrint(html);
+}
+function realPrint(html){
   $('#print').innerHTML = html;
   const imgs = [...$('#print').querySelectorAll('img')];
   Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => setTimeout(() => window.print(), 120));
@@ -1618,8 +1647,8 @@ function printChild(c, ts){
     ${prAgeNote(c)}
     <div style="display:flex;gap:16px;align-items:center"><div style="flex:0 0 58%">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
       <div style="flex:1;font-size:9pt">${AREAS.map(a => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${a.short}</span><b style="color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b></div>`).join('')}
-      <div style="margin-top:8px;color:var(--mute);font-size:8pt">Solid: child (average per area). Dashed: goal, Proficient (3).</div></div></div>
-    <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>Summary.</b> ${need.length ? `Areas below the goal: <b>${need.map(a => a.name).join(', ')}</b>. These are the priorities for planning.` : 'No area is below the goal (Proficient).'} ${AREAS.filter(a => vals[a.id] > GOAL).length ? `Areas above Proficient, which call for differentiation: ${AREAS.filter(a => vals[a.id] > GOAL).map(a => a.name).join(', ')}.` : ''}</div>
+      <div style="margin-top:8px;color:var(--mute);font-size:8pt">Solid: child (average per area). Dashed: goal, Proficient (3).<br>Colours: <b style="color:#C8445F">0–1.9</b> · <b style="color:#B07A10">2–2.9</b> · <b style="color:#2F7D5B">3–3.9</b> · <b style="color:#3A6FB0">4</b></div></div></div>
+    <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>Summary.</b> ${need.length ? `Areas below the goal: <b>${need.map(a => a.name).join(', ')}</b>. These are the priorities for planning.` : 'No area is below the goal (Proficient).'} ${AREAS.filter(a => isAdv(vals[a.id])).length ? `Areas at Advanced (4), which call for differentiation: ${AREAS.filter(a => isAdv(vals[a.id])).map(a => a.name).join(', ')}.` : ''}</div>
     ${prFoot()}
   </section>
   ${prProgress(pr, 'Progress', esc(c.name))}
@@ -1654,7 +1683,7 @@ function printClass(k){
     <table class="pr-table"><tr><th>Student</th><th>Age</th>${AREAS.map(a => `<th>${a.short}</th>`).join('')}<th>Markers</th></tr>
     ${cp.kids.sort((a, b) => a.name.localeCompare(b.name)).map(c => { const p = profile(c), mk = markers(c);
       const f = ageFit(c, k); return `<tr><td>${f ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[f]};margin-right:4px"></span>` : ''}${esc(c.name)}</td><td style="white-space:nowrap">${ageMonths(c.dob)}m${f ? `<div style="color:${FIT_COL[f]};font-weight:600;font-size:7.5pt">${f < 0 ? 'younger' : 'older'}: ${SET[suggestSet(ageMonths(c.dob))].name}</div>` : ''}</td>${AREAS.map(a => { const v = p.scores[a.id] ? avg(p.scores[a.id]) : null; return `<td style="color:${barColor(v)};font-weight:700">${r1(v)}</td>`; }).join('')}<td>${mk.filter(x => x.type==='below').length ? '⚠️' + mk.filter(x => x.type==='below').length + ' ' : ''}${mk.filter(x => x.type==='above').length ? '⭐' + mk.filter(x => x.type==='above').length : ''}</td></tr>`; }).join('')}</table>
-    <div style="font-size:8pt;color:var(--mute);margin-top:6px">Red: below the goal (intervention) · Green: on target · Amber: above the goal (differentiation). ⚠️ below the class but adequate for age · ⭐ above the class but adequate for age (number of strands).</div>
+    <div style="font-size:8pt;color:var(--mute);margin-top:6px">Scores: red 0–1.9 (needs intervention) · yellow 2–2.9 (needs support) · green 3–3.9 (on target) · blue 4 (advanced). ⚠️ below the class but adequate for age · ⭐ above the class but adequate for age (number of strands).</div>
     ${cp.kids.some(c => ageFit(c, k)) ? `<div style="font-size:8pt;margin-top:6px"><b>Age vs. the ${SET[k.set].name} set (${SET[k.set].range}):</b> <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[-1]}"></span> younger than the group (${cp.kids.filter(c => ageFit(c, k) < 0).length}) · <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[1]}"></span> older than the group (${cp.kids.filter(c => ageFit(c, k) > 0).length}). The set named is the one that fits the child's age.</div>` : ''}
     ${prFoot()}
   </section>`);
@@ -1663,7 +1692,7 @@ function printClass(k){
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261129.150454';
+const APP_VERSION = '20261130.133449';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

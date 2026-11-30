@@ -1299,7 +1299,7 @@ function viewAdminChild(id){
       ${(c.records||[]).length ? `<div class="section-head"><h2>History</h2></div><div class="card"><div class="timeline">${c.records.slice().reverse().map(r => `<div class="tl done"><b class="small">${fmtDate(r.date)}</b> · <span class="small">${Object.keys(r.scores).length === 6 ? 'All six areas' : Object.keys(r.scores).map(a => AREAS.find(z => z.id === a).short).join(', ')}</span></div>`).join('')}</div></div>` : ''}
       <button class="btn ghost block" id="del" style="border-color:var(--red);color:var(--red)">Delete this child's data</button>
     `, { tab:'#/settings' });
-    const pdf = () => printChild(c);
+    const pdf = () => printChild(c, undefined, (sd.role || 'family') === 'family');
     $('#pdf').onclick = pdf; $('#pdf2')?.addEventListener('click', e => { e.preventDefault(); pdf(); });
     $('#del').onclick = () => confirmSheet('Delete ' + c.name + '?', 'The shared data will be removed from this device (for example, at the family\'s request).', 'Delete', () => { delete S.admin.shared[id]; markDeleted('a:' + id); save(); location.hash = '#/admin'; });
   });
@@ -1607,12 +1607,14 @@ function bindBrand(){
 }
 /* ================= PRINT / PDF ================= */
 const brandOn = () => S.role !== 'family' && S.brand && (S.brand.logo || S.brand.org);
+let PRINT_FAMILY = false;   // report generated from a family account → observational note at the top
 function prHead(title, right){
   const b = S.brand || {};
+  const famNote = PRINT_FAMILY ? `<div style="background:#FFF2D6;color:#7A5200;border-radius:6px;padding:5px 10px;font-size:8.5pt;font-weight:600;margin:-6px 0 10px">${L('Observational screening carried out by a family member', 'Screening de observação realizado pelo familiar')}</div>` : '';
   const left = brandOn()
     ? `<div style="display:flex;align-items:center;gap:10px">${b.logo ? `<img src="${b.logo}" alt="" style="height:48px;max-width:180px;object-fit:contain">` : ''}${b.org ? `<b style="font-size:11pt;color:var(--ink)">${esc(b.org)}</b>` : ''}</div>`
     : `<img src="assets/logo-full.png?v=2" alt="Balado">`;
-  return `<div class="pr-head">${left}<div class="r"><b style="color:var(--blue);font-size:10pt">${esc(title)}</b><br>${right}</div></div>`;
+  return `<div class="pr-head">${left}<div class="r"><b style="color:var(--blue);font-size:10pt">${esc(title)}</b><br>${right}</div></div>${famNote}`;
 }
 function prBars(a0, sc){
   const a = loc(a0);
@@ -1723,12 +1725,12 @@ function choosePrint(run){
       PL = lang; try { run(); } finally { setTimeout(() => { PL = 'en'; }, 0); } };
   });
 }
-const printChild = (c, ts) => choosePrint(() => _printChild(c, ts));
+const printChild = (c, ts, fromFamily) => choosePrint(() => { PRINT_FAMILY = fromFamily != null ? fromFamily : S.role === 'family'; try { _printChild(c, ts); } finally { PRINT_FAMILY = false; } });
 const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.150508';
+const APP_VERSION = '20261130.150906';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

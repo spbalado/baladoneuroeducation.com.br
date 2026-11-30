@@ -7,7 +7,7 @@
 const CONFIG = {
   whatsapp: '5521999864676', // e.g. '5521999999999' (country + area code + number, digits only)
   email: '',               // e.g. 'contact@baladoneuroeducation.com.br'
-  instagram: '',           // e.g. 'baladoneuroeducation'
+  instagram: 'suellenbalado.educacaobilingue',
   courseUrl: 'https://eduspark.world/courses/neurodidactics-for-early-childhood-education-development-driven-planning-data-informed-instruction', // DDP online course on Eduspark
   supabaseUrl: 'https://ocvonhpzqdjlayrywfak.supabase.co',
   supabaseKey: 'sb_publishable_1hkodeV8gWiM_L2oWX-hoA_fvTBEG5F'   // publishable key (safe to be public)
@@ -460,6 +460,7 @@ function footerHTML(){
   return `<div class="footer"><img src="assets/logo-full.png?v=2" alt="Balado — Desenvolvimento Infantil Bilíngue">
   <div>© ${new Date().getFullYear()} Balado Neuro Education · baladoneuroeducation.com.br</div>
   <div style="margin-top:4px">${FULL_NAME}</div>
+  ${CONFIG.instagram ? `<a href="https://www.instagram.com/${CONFIG.instagram}/" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;color:var(--blue);font-weight:600;text-decoration:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@${esc(CONFIG.instagram)}</a><br>` : ''}
   <a href="#/admin" style="display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px">🔒 Admin area</a></div>`;
 }
 
@@ -1068,7 +1069,7 @@ function viewAbout(){
   topbar({ title:'About', sub:'Dr Suellen Balado' });
   const contacts = [CONFIG.whatsapp && `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}">WhatsApp</a>`,
     CONFIG.email && `<a class="btn ghost block" href="mailto:${CONFIG.email}">${esc(CONFIG.email)}</a>`,
-    CONFIG.instagram && `<a class="btn soft block" target="_blank" rel="noopener" href="https://instagram.com/${CONFIG.instagram}">@${esc(CONFIG.instagram)}</a>`].filter(Boolean);
+    CONFIG.instagram && `<a class="btn soft block" target="_blank" rel="noopener" href="https://www.instagram.com/${CONFIG.instagram}/" style="font-size:14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:0 0 18px"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@${esc(CONFIG.instagram)}</a>`].filter(Boolean);
   render(`
     <div class="portrait" style="margin-top:6px"><img src="img/suellen-library.jpg" alt="Dr Suellen Balado"></div>
     <div class="card" style="margin-top:-30px;position:relative">
@@ -1880,7 +1881,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261130.184054';
+const APP_VERSION = '20261130.191615';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

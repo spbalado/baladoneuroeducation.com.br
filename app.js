@@ -9,6 +9,9 @@ const CONFIG = {
   email: '',               // e.g. 'contact@baladoneuroeducation.com.br'
   instagram: 'suellenbalado.educacaobilingue',
   courseUrl: 'https://eduspark.world/courses/neurodidactics-for-early-childhood-education-development-driven-planning-data-informed-instruction', // DDP online course on Eduspark
+  // PayPal subscriptions: client ID (public) and the plan ID of each paid plan ('' = not set up yet)
+  paypal: { clientId: 'BAAycFMnPuIP5Q2NrB676okg88UjPH3fGSlyK6XkNzkb-wm1tFlidIB2u1D6zoe34OdLEk9H6MO9C1eHY0',
+    plans: { basic: 'P-59L59428JH5031637NMHO4TQ', pro: '', plus: '' } },
   supabaseUrl: 'https://ocvonhpzqdjlayrywfak.supabase.co',
   supabaseKey: 'sb_publishable_1hkodeV8gWiM_L2oWX-hoA_fvTBEG5F'   // publishable key (safe to be public)
 };
@@ -449,15 +452,61 @@ function servicesHTML(){
     <p class="tiny muted" style="margin:8px 0 0">Only what you choose is shared. The data travels inside the link to Dr Suellen Balado and is not stored on any server; you can ask for it to be deleted at any time.</p>
   </div>`;
 }
+/* PayPal subscription buttons (loaded only when the plans are on screen) */
+const PLAN_NAMES = { basic: 'Basic', pro: 'Pro', plus: 'Plus add-on' };
+const payBtn = key => CONFIG.paypal.clientId && CONFIG.paypal.plans[key]
+  ? `<div class="paypal-slot" data-plan="${key}" data-noi18n style="margin-top:auto;min-height:45px"></div><a class="tiny" href="#/start" style="display:block;text-align:center;margin-top:6px">Start free trial</a>`
+  : `<a class="btn primary sm" href="#/start">Start free trial</a>`;
+let paypalSdk = null;
+function loadPayPal(){
+  return paypalSdk = paypalSdk || new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = `https://www.paypal.com/sdk/js?client-id=${CONFIG.paypal.clientId}&vault=true&intent=subscription`;
+    sc.setAttribute('data-sdk-integration-source', 'button-factory');
+    sc.onload = () => res(window.paypal); sc.onerror = () => { paypalSdk = null; rej(new Error('PayPal')); };
+    document.head.appendChild(sc);
+  });
+}
+function mountPayPal(){
+  const slots = [...document.querySelectorAll('.paypal-slot:not([data-done])')];
+  if (!slots.length) return;
+  loadPayPal().then(pp => slots.forEach(el => {
+    if (!el.isConnected) return;
+    el.dataset.done = '1';
+    const key = el.dataset.plan;
+    pp.Buttons({
+      style: { shape: 'rect', color: 'blue', layout: 'vertical', label: 'subscribe', height: 40 },
+      createSubscription: (data, actions) => actions.subscription.create({ plan_id: CONFIG.paypal.plans[key] }),
+      onApprove: data => subscribed(key, data.subscriptionID),
+      onError: () => toast('PayPal could not complete the payment. Please try again.')
+    }).render(el);
+  })).catch(() => slots.forEach(el => { el.innerHTML = `<a class="btn primary sm block" href="#/start">Start free trial</a>`; }));
+}
+function subscribed(key, id){
+  S.subscription = { plan: key, id, at: new Date().toISOString(), email: AUTH ? AUTH.user.email : '' };
+  save();
+  const who = AUTH ? AUTH.user.email : (S.name || '');
+  const msg = `Hello Dr Suellen Balado! I have just subscribed to the ${PLAN_NAMES[key]} plan on PayPal. Subscription ID: ${id}${who ? '. Account: ' + who : ''}.`;
+  sheet(`<h2>Thank you! ✓</h2>
+    <p class="small">Your <b>${PLAN_NAMES[key]}</b> subscription is confirmed. PayPal will send you a receipt by e-mail.</p>
+    <p class="tiny muted">Subscription ID: <span data-noi18n>${esc(id)}</span></p>
+    ${AUTH ? '' : '<p class="small">Create your account (or sign in) with the same e-mail so we can link the plan to it.</p>'}
+    ${CONFIG.whatsapp ? `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}">Let Dr Suellen Balado know on WhatsApp</a>` : ''}
+    ${AUTH ? '' : '<button class="btn ghost block" id="subAcc">Create your account</button>'}`, (el, close) => {
+    const b = el.querySelector('#subAcc'); if (b) b.onclick = () => { close(); authSheet(true); };
+  });
+}
 function plansHTML(){
+  setTimeout(mountPayPal, 0);
   return `<div class="section-head"><h2>Plans</h2><span class="tiny muted">Monthly</span></div>
   <div class="hscroll">
     <div class="plan"><h3>Trial</h3><div class="price">Free</div><ul><li>10 days</li><li>Up to 5 children</li><li>Full screening & PDF report</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
-    <div class="plan"><h3>Basic</h3><div class="price">R$ 97<span class="small muted">/mo</span></div><ul><li>Individual professional</li><li>Up to 100 children</li><li>Unlimited classes & PDF reports</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
-    <div class="plan hl"><h3>Pro</h3><div class="price">R$ 397<span class="small muted">/mo</span></div><ul><li>Schools & clinics</li><li>Up to 1,000 children</li><li>Multiple users, a tutor per child</li><li>Your partner logo on reports</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
+    <div class="plan"><h3>Basic</h3><div class="price">R$ 97<span class="small muted">/mo</span></div><ul><li>Individual professional</li><li>Up to 100 children</li><li>Unlimited classes & PDF reports</li></ul>${payBtn('basic')}</div>
+    <div class="plan hl"><h3>Pro</h3><div class="price">R$ 397<span class="small muted">/mo</span></div><ul><li>Schools & clinics</li><li>Up to 1,000 children</li><li>Multiple users, a tutor per child</li><li>Your partner logo on reports</li></ul>${payBtn('pro')}</div>
     <div class="plan"><h3>Family</h3><div class="price">Free</div><ul><li>Up to 3 children</li><li>Full report &amp; PDF</li><li>Next steps for home</li><li>Notice when a new set is due</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
   </div>
   <p class="tiny muted">Need more room? Plus add-on: +100 children for R$ 67/month on Basic and Pro.</p>
+  ${CONFIG.paypal.plans.plus ? `<div class="card" style="padding:12px 14px"><b class="small">Plus add-on · R$ 67/month</b>${payBtn('plus')}</div>` : ''}
   <div class="banner pink" style="margin-top:10px"><div>🌱</div><div><b>Testing phase:</b> every plan is free to try while we fine-tune the app. Your feedback helps us improve it.
     <div style="margin-top:8px"><button class="btn sm primary" data-feedback>Send feedback</button></div></div></div>`;
 }
@@ -1891,7 +1940,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.101039';
+const APP_VERSION = '20261201.160005';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

@@ -11,7 +11,7 @@ const CONFIG = {
   courseUrl: 'https://eduspark.world/courses/neurodidactics-for-early-childhood-education-development-driven-planning-data-informed-instruction', // DDP online course on Eduspark
   // PayPal subscriptions: client ID (public) and the plan ID of each paid plan ('' = not set up yet)
   paypal: { clientId: 'BAAycFMnPuIP5Q2NrB676okg88UjPH3fGSlyK6XkNzkb-wm1tFlidIB2u1D6zoe34OdLEk9H6MO9C1eHY0',
-    plans: { basic: 'P-59L59428JH5031637NMHO4TQ', pro: '', plus: '' } },
+    plans: { basic: 'P-59L59428JH5031637NMHO4TQ', pro: 'P-6PS64378N8569080XNMHO7MQ', plus: '' } },
   supabaseUrl: 'https://ocvonhpzqdjlayrywfak.supabase.co',
   supabaseKey: 'sb_publishable_1hkodeV8gWiM_L2oWX-hoA_fvTBEG5F'   // publishable key (safe to be public)
 };
@@ -1940,7 +1940,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.160005';
+const APP_VERSION = '20261201.160327';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

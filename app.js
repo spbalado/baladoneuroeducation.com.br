@@ -346,6 +346,7 @@ const routes = [
   [/^#\/start$/, viewStart],
   [/^#\/children$/, viewChildren],
   [/^#\/child\/(\w+)$/, viewChild],
+  [/^#\/child\/(\w+)\/baby(?:\/(\d+))?$/, viewBaby],
   [/^#\/child\/(\w+)\/assess(?:\/(\w+))?$/, viewAssess],
   [/^#\/child\/(\w+)\/report(?:\/(\d+))?$/, viewChildReport],
   [/^#\/classes$/, viewClasses],
@@ -775,7 +776,8 @@ function addChildSheet(prefClass){
     ${S.role === 'teacher' && classes.length ? `<label class="f"><span>Class</span><select class="input" id="cc"><option value="">No class</option>${classes.map(k => `<option value="${k.id}" ${prefClass===k.id?'selected':''}>${esc(k.name)} (${SET[k.set].name})</option>`).join('')}</select></label>` : ''}
     <button class="btn primary block" id="ok">Save</button>`, (el, close) => {
     const hint = () => { const d = el.querySelector('#cd').value; if (!d) return el.querySelector('#agehint').textContent = '';
-      const m = ageMonths(d); el.querySelector('#agehint').innerHTML = `Age: <b>${ageLabel(m)}</b> · Suggested set: <b>${SET[suggestSet(m)].name}</b>${m < 18 || m > 96 ? ' · <span style="color:var(--red)">outside the age range of the rubric sets</span>' : ''}`; };
+      const m = ageMonths(d); el.querySelector('#agehint').innerHTML = S.role === 'family' && m < 24 ? `Age: <b>${ageLabel(m)}</b> · <span>🎁 Bonus for families</span>: <b>My baby's development diary</b>`
+        : `Age: <b>${ageLabel(m)}</b> · Suggested set: <b>${SET[suggestSet(m)].name}</b>${m < 18 || m > 96 ? ' · <span style="color:var(--red)">outside the age range of the rubric sets</span>' : ''}`; };
     el.querySelector('#cd').oninput = hint;
     el.querySelector('#ok').onclick = () => {
       const name = el.querySelector('#cn').value.trim(), dob = el.querySelector('#cd').value;
@@ -789,10 +791,103 @@ function addChildSheet(prefClass){
   });
 }
 
+/* ---------- My baby's development diary (family bonus, 2 to 24 months) ---------- */
+const BABY = () => window.DDP_BABY || { areas: [], general: [], stages: [] };
+const isBaby = c => S.role === 'family' && ageMonths(c.dob) < 24;
+const babyStageLabel = m => m === 24 ? I18N.t('2 years') : m + ' ' + I18N.t('months');
+const babyStage = m => { const st = BABY().stages; let cur = st[0]; st.forEach(s => { if (m >= s.m) cur = s; }); return cur; };
+const babyChecks = (c, m) => (((c.baby || {}).checks || {})[m]) || {};
+const babyCount = (c, s) => { const ch = babyChecks(c, s.m); let n = 0, t = 0; BABY().areas.forEach(([a]) => { (s.items[a] || []).forEach((_, i) => { t++; if ((ch[a] || [])[i]) n++; }); }); return [n, t]; };
+const BABY_ICON = { social: 'heart', language: 'chat', cognitive: 'brain', motor: 'hand' };
+function babyGeneralHTML(){
+  const g = BABY().general;
+  return `<p class="small">${g[0]}</p><p class="small" style="margin-bottom:4px"><b>${g[1]}</b></p><ol class="small" style="margin:0 0 8px;padding-left:20px">${g.slice(2, 7).map(x => `<li>${x}</li>`).join('')}</ol>${g.slice(7).map(x => `<p class="small">${x}</p>`).join('')}`;
+}
+function babyGift(c){
+  c.baby = c.baby || {}; c.baby.gift = todayISO(); save();
+  sheet(`<div style="text-align:center"><div style="font-size:64px;line-height:1;margin:6px 0 4px">🎁</div><h2>🎁 A gift for your family!</h2>
+    <p class="small">Because your child is under 2, you get the Baby development diary by Dr Suellen Balado: milestone checklists from 2 to 24 months and ideas to support your baby's development at home.</p></div>
+    <button class="btn primary block" id="bgOpen">Open my gift</button><button class="btn ghost block" id="bgLater">Later</button>`, (el, close) => {
+    el.querySelector('#bgOpen').onclick = () => { close(); location.hash = '#/child/' + c.id + '/baby'; };
+    el.querySelector('#bgLater').onclick = close;
+  });
+}
+function babyConsent(c, then){
+  sheet(`<h2>General guidelines</h2><div style="max-height:52vh;overflow:auto;padding-right:4px">${babyGeneralHTML()}</div>
+    <label class="row small" style="gap:10px;margin:10px 0 12px;align-items:flex-start"><input type="checkbox" id="bcOk" style="width:22px;height:22px;flex:0 0 22px"> <span>I have read the general guidelines and I am aware of and agree with them.</span></label>
+    <button class="btn primary block" id="bcGo">Start the diary</button>`, (el, close) => {
+    el.querySelector('#bcGo').onclick = () => { if (!el.querySelector('#bcOk').checked) return toast('Please confirm that you have read the guidelines');
+      c.baby = c.baby || {}; c.baby.consent = new Date().toISOString(); save(); close(); then && then(); };
+  });
+}
+function babyHomeCard(c){
+  const m = ageMonths(c.dob), s = babyStage(m), [n, t] = babyCount(c, s);
+  return `<div class="card pink">
+    <div class="row between"><div><div class="eyebrow">🎁 Bonus for families</div><b>My baby's development diary</b><div class="tiny muted">by Dr Suellen Balado · 2 to 24 months</div></div></div>
+    <div class="small" style="margin-top:8px"><span>Current stage</span>: <b>${babyStageLabel(s.m)}</b> · ${n}/${t} <span>milestones ticked</span></div>
+    <a class="btn primary block" style="margin-top:10px" href="#/child/${c.id}/baby">${(c.baby || {}).consent ? 'Continue the diary' : 'Open the diary'}</a></div>`;
+}
+function viewBabyHome(c){
+  const m = ageMonths(c.dob);
+  topbar({ back:'#/children', title: c.name, sub: `${m} months · My baby's development diary`, actions: `<button class="iconbtn" id="edit" aria-label="Edit">${svg('edit')}</button>` });
+  render(`
+    ${babyHomeCard(c)}
+    <div class="card sky small">The DDP screening starts at 2 years. Until then, follow your baby with this diary.</div>
+    <div class="small muted" style="margin:4px 2px 12px">Born ${fmtDate(c.dob)}</div>
+  `, { tab:'#/children' });
+  $('#edit').onclick = () => editChildSheet(c);
+  if (!(c.baby || {}).gift) setTimeout(() => babyGift(c), 300);
+}
+function viewBaby(id, stageM){
+  const c = child(id); if (!c) return location.hash = '#/children';
+  const m = ageMonths(c.dob), B = BABY();
+  if (!(c.baby || {}).consent) { if (m >= 24 && !(c.baby || {}).checks) return location.hash = '#/child/' + c.id; viewBabyShell(c); return babyConsent(c, () => viewBaby(id, stageM)); }
+  const cur = babyStage(m), s = B.stages.find(x => x.m === +stageM) || cur;
+  topbar({ back:'#/child/' + c.id, title: "My baby's development diary", sub: c.name });
+  const ch = babyChecks(c, s.m), [n, t] = babyCount(c, s), past = m >= s.m;
+  render(`
+    <div style="display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 12px">${B.stages.map(x => { const [a, b] = babyCount(c, x);
+      return `<a class="chip ${x.m === s.m ? 'set' : ''}" style="white-space:nowrap;text-decoration:none;${x.m === s.m ? 'font-weight:700' : ''}" href="#/child/${c.id}/baby/${x.m}">${babyStageLabel(x.m)}${a ? ` · ${a}/${b}` : ''}${x.m === cur.m ? ' ●' : ''}</a>`; }).join('')}</div>
+    ${s.intro ? `<div class="card sky small"><b>${s.intro}</b></div>` : ''}
+    ${s.assess ? `<div class="banner info"><div>🩺</div><div>${s.assess}</div></div>` : ''}
+    <div class="card">
+      <div class="eyebrow">${babyStageLabel(s.m)}${s.m === cur.m ? ' · <span>Current stage</span>' : m < s.m ? ' · <span>Coming up</span>' : ''}</div>
+      <h2 style="margin:4px 0 2px">What most babies do at this age</h2><p class="small muted" style="margin:0 0 6px">Tick the skills your baby already has</p>
+      <div class="tiny muted">${n}/${t} <span>milestones ticked</span></div>
+    </div>
+    ${past && n < t && (n > 0 || s.m < cur.m) ? `<div class="banner warn"><div>🔔</div><div class="small">Some milestones of this age are not ticked yet. Act early: talk to your paediatrician.</div></div>` : ''}
+    ${B.areas.map(([a, name]) => `<div class="card"><div class="row" style="gap:10px;margin-bottom:6px"><div class="area-ico">${svg(BABY_ICON[a] || 'heart')}</div><b>${name}</b></div>
+      ${(s.items[a] || []).map((txt, i) => `<label class="row small" style="gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)"><input type="checkbox" data-a="${a}" data-i="${i}" ${(ch[a] || [])[i] ? 'checked' : ''} style="width:22px;height:22px;flex:0 0 22px;margin-top:1px"><span>${txt}</span></label>`).join('')}</div>`).join('')}
+    <details class="card acc"><summary><b>${s.support_title}</b></summary>
+      ${B.areas.map(([a, name]) => `<div style="margin-top:10px"><div class="eyebrow">${name}</div><p class="small" style="margin:4px 0 0">${s.support[a]}</p></div>`).join('')}</details>
+    ${s.extras ? `<details class="card acc"><summary><b>Extra tips</b></summary>${s.extras.map(([h, x]) => `<div style="margin-top:10px"><div class="eyebrow">${h}</div><p class="small" style="margin:4px 0 0">${x}</p></div>`).join('')}</details>` : ''}
+    <p class="tiny muted" style="margin:4px 2px">Talk to your paediatrician if your baby has not reached these milestones, has lost skills or if you have any other concern.</p>
+    <button class="btn ghost block" id="bGen">See the general guidelines</button>
+  `, { tab:'#/children' });
+  document.querySelectorAll('[data-a]').forEach(cb => cb.onchange = () => {
+    c.baby.checks = c.baby.checks || {}; const st = c.baby.checks[s.m] = c.baby.checks[s.m] || {}, arr = st[cb.dataset.a] = st[cb.dataset.a] || [];
+    arr[+cb.dataset.i] = cb.checked; c.baby.updated = todayISO(); save(); route();
+  });
+  $('#bGen').onclick = () => sheet(`<h2>General guidelines</h2>${babyGeneralHTML()}<p class="tiny muted">✓ ${fmtDate(c.baby.consent.slice(0, 10))}</p>`);
+}
+function viewBabyShell(c){ topbar({ back:'#/child/' + c.id, title: "My baby's development diary", sub: c.name }); render(`<div class="card small muted">General guidelines</div>`, { tab:'#/children' }); }
+function babyGraduation(c){
+  c.baby.graduated = todayISO(); save();
+  sheet(`<div style="text-align:center"><div style="font-size:60px;line-height:1;margin:6px 0">🎉🎂</div><h2>🎉 Happy 2nd birthday!</h2>
+    <p><b>Congratulations on this milestone! And thank you for letting us be part of your child's growth.</b></p>
+    <p class="small">From now on, development is followed with the DDP rubrics: a more structured screening with six areas and 33 strands, a radar profile and next steps for home. The baby diary stays saved on the child's page.</p></div>
+    <button class="btn primary block" id="bgGo">Start the DDP screening</button><button class="btn ghost block" id="bgL">Later</button>`, (el, close) => {
+    el.querySelector('#bgGo').onclick = () => { close(); location.hash = '#/child/' + c.id + '/assess'; };
+    el.querySelector('#bgL').onclick = close;
+  });
+}
+
 /* --- Child detail --- */
 function viewChild(id){
   const c = child(id); if (!c) return location.hash = '#/children';
+  if (isBaby(c)) return viewBabyHome(c);
   const m = ageMonths(c.dob), p = profile(c), n = assessedCount(p), sug = suggestSet(m);
+  if (S.role === 'family' && c.baby && (c.baby.gift || c.baby.consent) && !c.baby.graduated) setTimeout(() => babyGraduation(c), 400);
   topbar({ back: c.classId && S.role === 'teacher' ? '#/class/' + c.classId : '#/children', title: c.name, sub: `${m} months · ${SET[c.set].name}`,
     actions: `<button class="iconbtn" id="edit" aria-label="Edit">${svg('edit')}</button>` });
   const exp = expectedScore(c.set, m);
@@ -820,6 +915,7 @@ function viewChild(id){
     </div>
 
     ${n ? childSummary(c) : ''}
+    ${c.baby && c.baby.consent ? `<a class="card row between" href="#/child/${c.id}/baby" style="text-decoration:none;color:inherit"><div><b>Baby diary (0–2 years)</b><div class="tiny muted">My baby's development diary</div></div><span class="chev">${svg('chevron',18)}</span></a>` : ''}
 
     ${S.role !== 'teacher' || !c.classId ? sessionCard(c, plan) : ''}
 
@@ -2262,7 +2358,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.222357';
+const APP_VERSION = '20261201.223703';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

@@ -28,7 +28,8 @@ const loc = a => PL !== 'en' && PT().areas[a.id] ? { ...a, ...PT().areas[a.id] }
 const lv = i => PL !== 'en' && PT().levels[i] ? PT().levels[i] : LV[i];
 const trStrand = (a, name) => { const i = a.strands.indexOf(name); return i >= 0 ? loc(a).strands[i] : name; };
 const setRange = s => L(SET[s].range, SET[s].range.replace('up to', 'até').replace('months', 'meses'), SET[s].range.replace('up to', 'hasta').replace('months', 'meses'));
-const fmtDate = iso => { if (!iso) return ''; const d = new Date(iso + (iso.length === 10 ? 'T12:00:00' : '')); return d.toLocaleDateString(PL === 'pt' ? 'pt-BR' : PL === 'es' ? 'es-ES' : 'en-GB', {day:'numeric', month:'short', year:'numeric'}); };
+let PRINTING = false;
+const fmtDate = iso => { if (!iso) return ''; const d = new Date(iso + (iso.length === 10 ? 'T12:00:00' : '')); const l = PRINTING ? PL : (window.I18N ? I18N.lang : 'en'); return d.toLocaleDateString(l === 'pt' ? 'pt-BR' : l === 'es' ? 'es-ES' : 'en-GB', {day:'numeric', month:'short', year:'numeric'}); };
 
 /* ---------- Storage ---------- */
 const KEY = 'ddp.v1';
@@ -305,9 +306,18 @@ const setChip = s => `<span class="chip set">${SET[s].name}</span>`;
 const stChip = v => { const s = status(v); return `<span class="chip ${s.k}"><span class="dot ${s.k}"></span>${s.t}</span>`; };
 function topbar({ back, title, sub, actions = '' } = {}){
   const left = back ? `<button class="iconbtn" data-back="${back}" aria-label="Back">${svg('back')}</button>` : `<img class="mark" src="assets/logo-mark.png" alt="Balado">`;
-  $('#topbar').innerHTML = `${left}<div class="title"><b>${esc(title || 'DDP Screening')}</b><small>${esc(sub || 'Balado Neuro Education')}</small></div>${actions}`;
+  $('#topbar').innerHTML = `${left}<div class="title"><b>${esc(title || 'DDP Screening')}</b><small>${esc(sub || 'Balado Neuro Education')}</small></div>${langFlags()}${actions}`;
   $('#topbar').querySelector('[data-back]')?.addEventListener('click', e => location.hash = e.currentTarget.dataset.back);
+  $('#topbar').querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { if (b.dataset.lang === I18N.lang) return; I18N.set(b.dataset.lang).then(route); }));
 }
+/* Site language: three round flags in the header */
+const FLAGS = {
+  en: '<svg viewBox="0 0 60 60"><clipPath id="fc-en"><circle cx="30" cy="30" r="30"/></clipPath><g clip-path="url(#fc-en)"><rect width="60" height="60" fill="#012169"/><path d="M0 0L60 60M60 0L0 60" stroke="#fff" stroke-width="12"/><path d="M0 0L60 60M60 0L0 60" stroke="#C8102E" stroke-width="4"/><path d="M30 0V60M0 30H60" stroke="#fff" stroke-width="18"/><path d="M30 0V60M0 30H60" stroke="#C8102E" stroke-width="10"/></g></svg>',
+  pt: '<svg viewBox="0 0 60 60"><clipPath id="fc-pt"><circle cx="30" cy="30" r="30"/></clipPath><g clip-path="url(#fc-pt)"><rect width="60" height="60" fill="#009C3B"/><path d="M30 9L56 30L30 51L4 30Z" fill="#FFDF00"/><circle cx="30" cy="30" r="12" fill="#002776"/><path d="M18.6 26.6Q30 24 41.6 31.6" stroke="#fff" stroke-width="2.4" fill="none"/></g></svg>',
+  es: '<svg viewBox="0 0 60 60"><clipPath id="fc-es"><circle cx="30" cy="30" r="30"/></clipPath><g clip-path="url(#fc-es)"><rect width="60" height="60" fill="#AA151B"/><rect y="15" width="60" height="30" fill="#F1BF00"/></g></svg>'
+};
+const LANG_NAMES = { en: 'English (UK)', pt: 'Português (Brasil)', es: 'Español (España)' };
+const langFlags = () => `<div class="langs" data-noi18n>${['en', 'pt', 'es'].map(l => `<button type="button" class="flag${I18N.lang === l ? ' on' : ''}" data-lang="${l}" aria-label="${LANG_NAMES[l]}" title="${LANG_NAMES[l]}">${FLAGS[l]}</button>`).join('')}</div>`;
 function tabs(active){
   const t = [['home','Home','#/'],['kids','Children','#/children']];
   if (S.role === 'teacher') t.push(['class','Classes','#/classes']);
@@ -1261,7 +1271,7 @@ function linkSheet(link, text){
       <button class="btn soft block" id="copy">Copy link</button>
     </div>`, (el2) => {
     el2.querySelector('#nshare')?.addEventListener('click', () => navigator.share({ title:'DDP Screening data', text, url: link }).catch(() => {}));
-    el2.querySelector('#copy').onclick = () => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => { prompt('Copy this link:', link); });
+    el2.querySelector('#copy').onclick = () => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => { prompt(I18N.t('Copy this link:'), link); });
   });
 }
 /* Class page: share the whole-class data, with LGPD consent and an optional mentoring request */
@@ -1690,7 +1700,7 @@ async function adminFeedbackHTML(box){
     box.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
       const card = b.closest('[data-id]'), id = +card.dataset.id, f = rows.find(x => x.id === id), act = b.dataset.act;
       try {
-        if (act === 'del'){ if (!confirm('Delete this feedback?')) return; await sbFetch(`/rest/v1/feedback?id=eq.${id}`, { method:'DELETE' }); rows = rows.filter(x => x.id !== id); }
+        if (act === 'del'){ if (!confirm(I18N.t('Delete this feedback?'))) return; await sbFetch(`/rest/v1/feedback?id=eq.${id}`, { method:'DELETE' }); rows = rows.filter(x => x.id !== id); }
         else { const patch = act === 'reply' ? { reply: card.querySelector('[data-reply]').value.trim() || null, replied_at: new Date().toISOString(), status:'done' } : { status: f.status === 'open' ? 'done' : 'open' };
           await sbFetch(`/rest/v1/feedback?id=eq.${id}`, { method:'PATCH', headers:{ Prefer:'return=minimal' }, body: patch }); Object.assign(f, patch); }
         draw(); toast('Saved');
@@ -1859,7 +1869,7 @@ function _printClass(k){
 /* Download pop-up: report language (+ logo question for professionals without branding) */
 function choosePrint(run){
   const askBrand = (S.role === 'teacher' || S.role === 'therapist') && !brandOn() && !S.brandAskOff;
-  let lang = S.printLang || 'en';
+  let lang = S.printLang || I18N.lang || 'en';
   sheet(`<div style="text-align:center;font-size:34px;margin:4px 0">📄</div>
     <h2 style="text-align:center">Download the report</h2>
     <div class="f"><span class="small" style="font-weight:600;color:var(--mute)">Report language</span>
@@ -1873,7 +1883,7 @@ function choosePrint(run){
     const off = () => { const cb = el.querySelector('#boff'); if (cb && cb.checked){ S.brandAskOff = true; } };
     el.querySelector('#by')?.addEventListener('click', () => { off(); S.printLang = lang; save(); close(); try { sessionStorage.setItem('ddp.brandReturn', location.hash); } catch(e) {} location.hash = '#/settings'; });
     el.querySelector('#pgo').onclick = () => { off(); if (S.printLang !== lang || S.brandAskOff){ S.printLang = lang; save(); } close();
-      PL = lang; try { run(); } finally { setTimeout(() => { PL = 'en'; }, 0); } };
+      PL = lang; PRINTING = true; try { run(); } finally { setTimeout(() => { PL = 'en'; PRINTING = false; }, 0); } };
   });
 }
 const printChild = (c, ts, fromFamily) => choosePrint(() => { PRINT_FAMILY = fromFamily != null ? fromFamily : S.role === 'family'; try { _printChild(c, ts); } finally { PRINT_FAMILY = false; } });
@@ -1881,7 +1891,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.093531';
+const APP_VERSION = '20261201.101039';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;
@@ -1945,6 +1955,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (AUTH) { cloudSync(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cloudSync(); }); window.addEventListener('online', () => cloudSync()); }
   // Family plan: set always follows age
   if (S.role === 'family') { let ch = false; S.children.forEach(c => { const s = suggestSet(ageMonths(c.dob)); if (c.set !== s) { c.set = s; ch = true; } }); if (ch) save(); }
+  I18N.start();
   route();
   const sp = $('#splash'); setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 600); }, 900);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

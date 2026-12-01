@@ -1007,9 +1007,11 @@ function viewClass(id){
     <div class="section-head"><h2>Students</h2><button class="btn sm soft" id="addmany">Add students</button></div>
     ${kids.length ? `<div class="list">${kids.map(c => classChildItem(c, k)).join('')}</div>${fitKey(k, kids)}` : `<div class="card empty"><p class="muted">No students in this class yet.</p></div>`}
     <button class="btn primary block" id="shareK" style="margin-top:16px" ${Object.keys(cp.scores).length ? '' : 'disabled'}>Share data with Dr Suellen Balado</button>
+    ${kids.length ? `<button class="btn ghost block" id="csvK" style="margin-top:8px">Export class data (CSV)</button>` : ''}
     <div class="tiny muted" style="text-align:center;margin-top:6px">${k.sharedAt ? 'Last sent: ' + fmtDate(k.sharedAt) : Object.keys(cp.scores).length ? 'The class and its students' : 'Available after the first assessment'}</div>
   `, { tab:'#/classes' });
   $('#shareK').onclick = () => shareClassSheet(k);
+  $('#csvK') && ($('#csvK').onclick = () => csvExport(kids, k.name));
   $('#edit').onclick = () => classSheet(k);
   $('#discardK')?.addEventListener('click', () => confirmSheet('Discard the unfinished assessment?', 'Answers that were not saved as a finished assessment will be lost.', 'Discard', () => { delete k.draft; save(); route(); }));
   $('#addmany').onclick = () => sheet(`<h2>Add students</h2><label class="f"><span>One per line: <b>name and date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="8" placeholder="Ana Silva, 14/03/2022"></textarea></label><button class="btn primary block" id="ok">Add</button>`,
@@ -1196,6 +1198,7 @@ function viewSettings(){
       <h3>Your data</h3>
       <p class="small muted">${S.children.length} children · ${S.classes.length} classes · ${nRec} assessments. Everything is stored only on this device and browser.</p>
       <div class="stack"><button class="btn soft block" id="exp">Back up (download file)</button>
+      ${S.children.length ? '<button class="btn ghost block" id="csvAll">Export data (CSV)</button>' : ''}
       <label class="btn ghost block" style="cursor:pointer">Restore from backup<input type="file" id="imp" accept="application/json" hidden></label>
       <button class="btn ghost block" id="demo">Load sample data</button>
       <button class="btn ghost block" id="wipe" style="border-color:var(--red);color:var(--red)">Erase all data on this device</button></div>
@@ -1212,6 +1215,7 @@ function viewSettings(){
   let role = S.role;
   $('#roles').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; role = b.dataset.r; document.querySelectorAll('#roles button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#saveP').onclick = () => { S.name = $('#uname').value.trim(); S.role = role; save(); toast('Saved'); route(); };
+  $('#csvAll') && ($('#csvAll').onclick = () => csvExport(S.children.slice().sort((a, b) => a.name.localeCompare(b.name)), 'all-children'));
   $('#exp').onclick = () => { const b = new Blob([JSON.stringify(S, null, 1)], { type:'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `ddp-backup-${todayISO()}.json`; a.click(); };
   $('#imp').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const x = JSON.parse(t); if (!x.children) throw 0; S = x; save(); toast('Backup restored'); route(); } catch(_) { toast('This file is not a DDP backup'); } }); };
   $('#wipe').onclick = () => confirmSheet('Erase everything?', AUTH ? 'You will be signed out and this device will be cleared. Your data stays safe in your account.' : 'All children, classes and assessments on this device will be deleted. Make a backup first if you need it.', 'Erase', async () => { if (AUTH){ await cloudSignOut(true); return; } S = { role: null, name:'', children:[], classes:[], created: todayISO() }; save(); location.hash = '#/'; });
@@ -1399,6 +1403,42 @@ function shareClassSheet(k){
       route();
     };
   });
+}
+/* CSV export for spreadsheets and school analytics platforms (one row per student or per assessment) */
+function csvExport(kids, label){
+  sheet(`<h2>Export data (CSV)</h2>
+    <p class="small muted">${kids.length} students. The file opens in Excel or Google Sheets and can be uploaded to school data and analytics platforms. Scores: 1 Emerging · 2 Developing · 3 Proficient · 4 Advanced (empty = not assessed).</p>
+    <div class="stack"><button class="btn primary block" data-csv="latest">Latest profile (one row per student)</button>
+    <button class="btn ghost block" data-csv="all">All assessments (one row per assessment)</button></div>`, (el, close) => {
+    el.querySelectorAll('[data-csv]').forEach(b => b.onclick = () => { downloadCsv(kids, b.dataset.csv, label); close(); toast('CSV downloaded'); });
+  });
+}
+function downloadCsv(kids, mode, label){
+  const q = v => { v = v == null ? '' : String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const strandCols = AREAS.flatMap(a => a.strands.map(st => `${a.short}: ${st}`));
+  const head = ['student_id', 'student_name', 'date_of_birth', 'class', 'rubric_set', 'assessment_type', 'assessment_date', 'age_months', 'expected_level_for_age', ...AREAS.map(a => `${a.short} (average)`), 'overall_average', ...strandCols];
+  const row = (c, set, type, date, scores) => {
+    const k = c.classId ? klass(c.classId) : null, m = date ? ageMonths(c.dob, date) : '';
+    const avgs = AREAS.map(a => scores[a.id] && scores[a.id].some(Boolean) ? +avg(scores[a.id]).toFixed(2) : '');
+    const got = avgs.filter(x => x !== '');
+    return [c.id, c.name, c.dob, k ? k.name : '', SET[set] ? SET[set].name : set, type, date || '', m, SET[set] && m !== '' ? expectedScore(set, m) : '', ...avgs,
+      got.length ? +(got.reduce((x, y) => x + y, 0) / got.length).toFixed(2) : '',
+      ...AREAS.flatMap(a => a.strands.map((_, i) => (scores[a.id] && scores[a.id][i]) || ''))];
+  };
+  const rows = [];
+  kids.forEach(c => {
+    const set = c.classId && klass(c.classId) ? klass(c.classId).set : c.set;
+    if (mode === 'latest'){
+      const p = profile(c), dates = Object.values(p.when).sort();
+      rows.push(row(c, set, Object.keys(p.scores).length ? 'latest profile' : 'not assessed', dates[dates.length - 1] || '', p.scores));
+    } else {
+      (c.records || []).slice().sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts).forEach(r => rows.push(row(c, r.set || set, r.kind === 'class' ? 'class assessment' : 'individual screening', r.date, r.scores)));
+    }
+  });
+  const csv = '\ufeff' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `ddp-${(label || 'data').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${mode}-${todayISO()}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
 }
 function storeShare(x, rec){
   S.admin.shared = S.admin.shared || {}; S.admin.classes = S.admin.classes || {};
@@ -1958,7 +1998,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.160853';
+const APP_VERSION = '20261201.180824';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

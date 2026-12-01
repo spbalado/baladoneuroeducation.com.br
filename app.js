@@ -482,9 +482,17 @@ function mountPayPal(){
     }).render(el);
   })).catch(() => slots.forEach(el => { const n = el.nextElementSibling; if (n && n.matches('a.tiny')) n.remove(); el.innerHTML = `<a class="btn primary sm block" href="#/start">Start free trial</a>`; }));
 }
+const PLAN_PRICES = { basic: 97, pro: 397, plus: 67 };
+const PRODUCTS = { basic: 'Basic plan', pro: 'Pro plan', plus: 'Plus add-on', followup: 'Pedagogical follow-up', mentoring: 'Pedagogical mentoring', course: 'Online course', other: 'Other' };
+/* Each subscription or coupon is also recorded in the Supabase "sales" table, so the admin sales panel can follow it */
+async function recordSale(sale){
+  const body = { ...sale, client: (S.family && S.family.parent) || S.name || '', contact: AUTH ? AUTH.user.email : ((S.family && S.family.contact) || ''), status: 'active' };
+  try { await sbFetch('/rest/v1/sales', { method:'POST', auth: !!AUTH, headers:{ Prefer:'return=minimal' }, body }); } catch(e) {}
+}
 function subscribed(key, id){
   S.subscription = { plan: key, id, at: new Date().toISOString(), email: AUTH ? AUTH.user.email : '' };
   save();
+  recordSale({ product: key, amount: PLAN_PRICES[key] || 0, recurring: true, method: 'PayPal', source: 'paypal', subscription_id: id });
   const who = AUTH ? AUTH.user.email : (S.name || '');
   const msg = `Hello Dr Suellen Balado! I have just subscribed to the ${PLAN_NAMES[key]} plan on PayPal. Subscription ID: ${id}${who ? '. Account: ' + who : ''}.`;
   sheet(`<h2>Thank you! ✓</h2>
@@ -508,6 +516,7 @@ function couponSheet(){
       const code = el.querySelector('#cpn').value.trim().toUpperCase(), plan = code && COUPONS[await sha256(code)];
       if (!plan) return toast('This coupon is not valid');
       S.subscription = { plan, coupon: code, at: new Date().toISOString(), email: AUTH ? AUTH.user.email : '' }; save();
+      recordSale({ product: plan, amount: 0, recurring: false, method: 'Coupon', source: 'coupon', coupon: code });
       close(); toast('Coupon applied'); route();
     };
   });
@@ -1510,8 +1519,9 @@ function viewAdmin(){
         </div></div>`; }).join('') : `<div class="card empty"><div class="big">📬</div><p class="muted">Nothing shared yet.</p></div>`;
     };
     render(`
-      <div class="seg" id="atabs" style="margin:6px 0 14px"><button data-t="shared" class="on">Shared with you</button><button data-t="feedback">Feedback</button></div>
+      <div class="seg" id="atabs" style="margin:6px 0 14px"><button data-t="shared" class="on">Shared with you</button><button data-t="feedback">Feedback</button><button data-t="sales">Sales</button></div>
       <div id="tab-feedback" style="display:none"></div>
+      <div id="tab-sales" style="display:none"></div>
       <div id="tab-shared">
       <div class="card sky"><b>How sharing works</b><p class="small" style="margin:6px 0 0">Families (follow-up) and teachers or therapists (mentoring) tap <b>Share my data with Dr Suellen Balado</b>, confirm consent and send you a link. Open the link on this device and the data appears here.</p></div>
       <div class="seg" id="flt" style="margin:16px 0 4px"><button data-f="all" class="on">All</button><button data-f="family">Families</button><button data-f="prof">Professionals</button></div>
@@ -1521,10 +1531,11 @@ function viewAdmin(){
       <button class="btn ghost block" id="lock" style="margin-top:6px">Lock admin area</button>
     `, { tab:'#/settings' });
     draw();
-    let fbLoaded = false;
+    let fbLoaded = false, slLoaded = false;
     $('#atabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; document.querySelectorAll('#atabs button').forEach(x => x.classList.toggle('on', x === b));
-      $('#tab-shared').style.display = b.dataset.t === 'shared' ? '' : 'none'; $('#tab-feedback').style.display = b.dataset.t === 'feedback' ? '' : 'none';
-      if (b.dataset.t === 'feedback' && !fbLoaded){ fbLoaded = true; adminFeedbackHTML($('#tab-feedback')); } };
+      ['shared', 'feedback', 'sales'].forEach(t => $('#tab-' + t).style.display = b.dataset.t === t ? '' : 'none');
+      if (b.dataset.t === 'feedback' && !fbLoaded){ fbLoaded = true; adminFeedbackHTML($('#tab-feedback')); }
+      if (b.dataset.t === 'sales' && !slLoaded){ slLoaded = true; adminSalesHTML($('#tab-sales')); } };
     if (AUTH && !S.admin._checking){ (async () => { if (!AUTH.isAdmin) await checkAdmin(); const n = await importCloudShares(); if (n){ toast(n + ' new share' + (n > 1 ? 's' : '') + ' received'); viewAdmin(); } })(); }
     if (!AUTH) $('#glist').insertAdjacentHTML('beforebegin', `<div class="card small" style="padding:12px 14px">Sign in with your admin account to receive shares directly and see the feedback forum. <button class="btn sm primary" data-auth="in" style="margin-top:8px">Sign in</button></div>`);
     $('#flt').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('#flt button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
@@ -1793,6 +1804,93 @@ async function loadMyFeedback(){
       ${f.reply ? `<div class="flagnote" style="margin-top:8px"><b>Dr Suellen Balado:</b> ${esc(f.reply)}</div>` : ''}</div>`).join('')}`;
   } catch(e) {}
 }
+/* Admin · sales follow-up: PayPal subscriptions and coupons arrive automatically; other sales are added by hand */
+const brl = v => 'R$ ' + (+v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function adminSalesHTML(box){
+  if (!AUTH) { box.innerHTML = `<div class="card sky small">Sign in with your admin account to see the sales. <button class="btn sm primary" data-auth="in" style="margin-top:8px">Sign in</button></div>`; return; }
+  if (!AUTH.isAdmin) await checkAdmin();
+  if (!AUTH.isAdmin) { box.innerHTML = `<div class="card small">This account (${esc(AUTH.user.email)}) is not an admin account.</div>`; return; }
+  box.innerHTML = '<p class="muted small">Loading…</p>';
+  let rows;
+  try { rows = await sbFetch('/rest/v1/sales?select=*&order=sale_date.desc,created_at.desc&limit=2000'); }
+  catch(e) {
+    box.innerHTML = /sales|schema cache|does not exist|404/i.test(e.message + ' ' + e.status)
+      ? `<div class="card sky small"><b>Sales table not set up yet</b><p style="margin:6px 0 0">Run the "sales" SQL script in Supabase (SQL Editor) once, then open this tab again.</p></div>`
+      : `<div class="card small">Could not load sales: ${esc(e.message)}</div>`;
+    return;
+  }
+  let fStatus = 'all';
+  const month = todayISO().slice(0, 7), year = todayISO().slice(0, 4);
+  const draw = () => {
+    const act = rows.filter(r => r.status === 'active'), subs = act.filter(r => r.recurring);
+    const mrr = subs.reduce((t, r) => t + (+r.amount || 0), 0);
+    const inMonth = rows.filter(r => (r.sale_date || '').startsWith(month) && r.status !== 'refunded' && +r.amount > 0);
+    const inYear = rows.filter(r => (r.sale_date || '').startsWith(year) && r.status !== 'refunded' && +r.amount > 0);
+    const byProd = Object.keys(PRODUCTS).map(k => [k, act.filter(r => r.product === k)]).filter(x => x[1].length);
+    const coupons = rows.filter(r => r.source === 'coupon').length;
+    const list = rows.filter(r => fStatus === 'all' || r.status === fStatus);
+    box.innerHTML = `
+      <div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="card" style="margin:0;padding:12px 14px"><div class="tiny muted">Monthly recurring revenue</div><b style="font-size:20px">${brl(mrr)}</b><div class="tiny muted">${subs.length} active subscription${subs.length === 1 ? '' : 's'}</div></div>
+        <div class="card" style="margin:0;padding:12px 14px"><div class="tiny muted">New sales this month</div><b style="font-size:20px">${brl(inMonth.reduce((t, r) => t + (+r.amount || 0), 0))}</b><div class="tiny muted">${inMonth.length} sale${inMonth.length === 1 ? '' : 's'}</div></div>
+        <div class="card" style="margin:0;padding:12px 14px"><div class="tiny muted">Sales this year</div><b style="font-size:20px">${brl(inYear.reduce((t, r) => t + (+r.amount || 0), 0))}</b><div class="tiny muted">${inYear.length} sale${inYear.length === 1 ? '' : 's'}</div></div>
+        <div class="card" style="margin:0;padding:12px 14px"><div class="tiny muted">Coupons used</div><b style="font-size:20px">${coupons}</b><div class="tiny muted">Free plan access</div></div>
+      </div>
+      ${byProd.length ? `<div class="card" style="margin-top:12px"><div class="eyebrow">Active by product</div>${byProd.map(([k, v]) => `<div class="row between small" style="margin:6px 0"><span>${PRODUCTS[k]}</span><b>${v.length} · ${brl(v.reduce((t, r) => t + (+r.amount || 0), 0))}</b></div>`).join('')}</div>` : ''}
+      <div class="stack" style="margin-top:12px"><button class="btn primary block" id="slAdd">Add a sale</button>${rows.length ? '<button class="btn ghost block" id="slCsv">Export sales (CSV)</button>' : ''}</div>
+      <div class="seg" id="slF" style="margin:16px 0 4px"><button data-s="all" class="${fStatus==='all'?'on':''}">All</button><button data-s="active" class="${fStatus==='active'?'on':''}">Active</button><button data-s="cancelled" class="${fStatus==='cancelled'?'on':''}">Cancelled</button></div>
+      <div class="section-head"><h2>Sales</h2><span class="tiny muted">${list.length}</span></div>
+      ${list.length ? `<div class="list">${list.map(r => `<div class="item" style="align-items:flex-start"><div class="grow" style="min-width:0">
+          <div class="row" style="gap:6px;flex-wrap:wrap"><b data-noi18n>${esc(r.client || r.contact || '—')}</b><span class="chip ${r.status==='active'?'green':r.status==='cancelled'?'grey':'red'}">${r.status === 'active' ? 'Active' : r.status === 'cancelled' ? 'Cancelled' : 'Refunded'}</span></div>
+          <div class="tiny muted">${PRODUCTS[r.product] || esc(r.product)} · ${brl(r.amount)}${r.recurring ? '/month' : ''} · ${esc(r.method || '')} · ${fmtDate(r.sale_date)}</div>
+          ${r.contact && r.client ? `<div class="tiny muted" data-noi18n>${esc(r.contact)}</div>` : ''}
+          ${r.subscription_id ? `<div class="tiny muted">PayPal: <span data-noi18n>${esc(r.subscription_id)}</span></div>` : ''}${r.coupon ? `<div class="tiny muted">Coupon: <span data-noi18n>${esc(r.coupon)}</span></div>` : ''}
+          ${r.notes ? `<div class="tiny" data-noi18n>${esc(r.notes)}</div>` : ''}</div>
+          <button class="btn sm ghost" data-ed="${r.id}">Edit</button></div>`).join('')}</div>`
+        : `<div class="card empty"><p class="muted">No sales yet. PayPal subscriptions and coupons appear here automatically; add other sales (Pix, transfer, mentoring) by hand.</p></div>`}
+      <p class="tiny muted" style="margin-top:10px">PayPal subscriptions are recorded when the buyer completes the payment in the app. Cancellations made in PayPal are not detected yet: mark them here.</p>`;
+    box.querySelector('#slF').onclick = e => { const b = e.target.closest('[data-s]'); if (b){ fStatus = b.dataset.s; draw(); } };
+    box.querySelector('#slAdd').onclick = () => saleSheet(null);
+    const csvB = box.querySelector('#slCsv'); if (csvB) csvB.onclick = () => {
+      const head = ['sale_date', 'client', 'contact', 'product', 'amount_brl', 'recurring', 'method', 'status', 'source', 'paypal_subscription_id', 'coupon', 'notes'];
+      const q = v => { v = v == null ? '' : String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      const csv = '\ufeff' + [head, ...rows.map(r => [r.sale_date, r.client, r.contact, PRODUCTS[r.product] || r.product, r.amount, r.recurring ? 'yes' : 'no', r.method, r.status, r.source, r.subscription_id, r.coupon, r.notes])].map(x => x.map(q).join(',')).join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `ddp-sales-${todayISO()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+    };
+    box.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => saleSheet(rows.find(r => String(r.id) === b.dataset.ed)));
+  };
+  function saleSheet(r){
+    const v = r || { sale_date: todayISO(), product: 'mentoring', amount: '', method: 'Pix', recurring: false, status: 'active' };
+    sheet(`<h2>${r ? 'Edit sale' : 'Add a sale'}</h2>
+      <label class="f"><span>Client name</span><input class="input" id="sc" value="${esc(v.client || '')}"></label>
+      <label class="f"><span>WhatsApp or e-mail</span><input class="input" id="sct" value="${esc(v.contact || '')}"></label>
+      <label class="f"><span>Product</span><select class="input" id="sp">${Object.entries(PRODUCTS).map(([k, n]) => `<option value="${k}" ${v.product===k?'selected':''}>${n}</option>`).join('')}</select></label>
+      <div class="row" style="gap:10px"><label class="f grow"><span>Amount (R$)</span><input class="input" id="sa" type="number" step="0.01" min="0" inputmode="decimal" value="${v.amount ?? ''}"></label>
+      <label class="f grow"><span>Date</span><input class="input" id="sd" type="date" value="${v.sale_date || todayISO()}"></label></div>
+      <label class="f"><span>Payment method</span><select class="input" id="sm">${['PayPal', 'Pix', 'Bank transfer', 'Card', 'Cash', 'Coupon', 'Other'].map(m => `<option ${v.method===m?'selected':''}>${m}</option>`).join('')}</select></label>
+      <label class="row small" style="gap:10px;margin:4px 0 10px"><input type="checkbox" id="sr" ${v.recurring?'checked':''} style="width:20px;height:20px"> Monthly (recurring)</label>
+      <label class="f"><span>Status</span><select class="input" id="ss">${[['active','Active'],['cancelled','Cancelled'],['refunded','Refunded']].map(([k, n]) => `<option value="${k}" ${v.status===k?'selected':''}>${n}</option>`).join('')}</select></label>
+      <label class="f"><span>Notes (optional)</span><textarea class="input" id="sn" rows="2">${esc(v.notes || '')}</textarea></label>
+      <button class="btn primary block" id="sOk">Save</button>
+      ${r ? '<button class="btn ghost block" id="sDel" style="border-color:var(--red);color:var(--red)">Delete</button>' : ''}`, (el, close) => {
+      const g = id => el.querySelector(id);
+      g('#sp').onchange = () => { const k = g('#sp').value; if (PLAN_PRICES[k] && !g('#sa').value) { g('#sa').value = PLAN_PRICES[k]; g('#sr').checked = true; } };
+      g('#sOk').onclick = async () => {
+        const body = { client: g('#sc').value.trim(), contact: g('#sct').value.trim(), product: g('#sp').value, amount: +g('#sa').value || 0, sale_date: g('#sd').value || todayISO(),
+          method: g('#sm').value, recurring: g('#sr').checked, status: g('#ss').value, notes: g('#sn').value.trim() };
+        if (!body.client && !body.contact) return toast('Please add the client name');
+        try {
+          if (r){ await sbFetch(`/rest/v1/sales?id=eq.${r.id}`, { method:'PATCH', headers:{ Prefer:'return=minimal' }, body }); Object.assign(r, body); }
+          else { const out = await sbFetch('/rest/v1/sales', { method:'POST', headers:{ Prefer:'return=representation' }, body: { ...body, source: 'manual' } }); rows.unshift(...(out || [])); rows.sort((a, b) => (b.sale_date || '').localeCompare(a.sale_date || '')); }
+          close(); toast('Saved'); draw();
+        } catch(e) { toast('Could not save: ' + e.message); }
+      };
+      const d = g('#sDel'); if (d) d.onclick = async () => { if (!confirm(I18N.t('Delete this sale?'))) return;
+        try { await sbFetch(`/rest/v1/sales?id=eq.${r.id}`, { method:'DELETE' }); rows = rows.filter(x => x !== r); close(); draw(); } catch(e) { toast('Could not save: ' + e.message); } };
+    });
+  }
+  draw();
+}
 async function adminFeedbackHTML(box){
   if (!AUTH) { box.innerHTML = `<div class="card sky small">Sign in with your admin account to see the feedback. <button class="btn sm primary" data-auth="in" style="margin-top:8px">Sign in</button></div>`; bindAccount(); return; }
   if (!AUTH.isAdmin) await checkAdmin();
@@ -2010,7 +2108,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.202705';
+const APP_VERSION = '20261201.221225';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

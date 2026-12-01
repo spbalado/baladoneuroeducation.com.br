@@ -354,6 +354,7 @@ const routes = [
   [/^#\/class\/(\w+)\/report$/, viewClassReport],
   [/^#\/about$/, viewAbout],
   [/^#\/ddp$/, viewDDP],
+  [/^#\/world$/, viewWorld],
   [/^#\/settings$/, viewSettings],
   [/^#\/admin$/, viewAdmin],
   [/^#\/admin\/child\/(\w+)$/, viewAdminChild],
@@ -387,6 +388,7 @@ function viewHome(){
         <a class="btn primary block" href="${started ? '#/children' : '#/start'}">${started ? 'Show my children' : 'Start screening'}</a>
         <a class="btn ghost block" href="#/about">Meet Dr Suellen Balado</a>
         <a class="btn soft block" href="#/ddp">What is DDP</a>
+        <a class="btn soft block" href="#/world">🌍 DDP around the world</a>
         ${AUTH ? '' : `<div class="small muted" style="text-align:center;margin-top:4px">Already have an account? <a href="javascript:void 0" data-auth="in">Log in</a> · New here? <a href="javascript:void 0" data-auth="up">Create an account</a></div>`}
       </div>
     </div>
@@ -552,22 +554,170 @@ function footerHTML(){
 /* --- Start / role --- */
 function viewStart(){
   topbar({ back:'#/', title:'Get started' });
-  let role = S.role || null;
+  let role = S.school ? 'school' : (S.role || null);
   render(`
     <h1 style="margin-top:8px">Who will use DDP Screening?</h1>
     <p class="muted">This sets up the app for the way you work. You can change it later in Settings.</p>
     <div id="roles">
       ${[['teacher','I am a teacher','Register a class, assess everyone in one table, get a class report.'],
          ['therapist','I am a therapist / neuropsychopedagogue','Follow individual children with a session-by-session plan.'],
-         ['family','I am a parent or caregiver','Follow up to 3 children at home with simple activity ideas.']]
-        .map(([id, t, d]) => `<button class="role ${role===id?'on':''}" data-r="${id}"><div class="area-ico">${svg(id)}</div><div><b>${t}</b><div class="small muted">${d}</div></div></button>`).join('')}
+         ['family','I am a parent or caregiver','Follow up to 3 children at home with simple activity ideas.'],
+         ['school','We are a school','Coordinators: register the classes of your school and follow every group.']]
+        .map(([id, t, d]) => `<button class="role ${role===id?'on':''}" data-r="${id}"><div class="area-ico">${svg(id === 'school' ? 'class' : id)}</div><div><b>${t}</b><div class="small muted">${d}</div></div></button>`).join('')}
     </div>
+    <label class="f" style="margin-top:14px"><span>Where in the world are you?</span>${countrySelect('ucountry', S.country)}</label>
     <label class="f" style="margin-top:14px"><span>Your name (appears on reports)</span><input class="input" id="uname" value="${esc(S.name)}" placeholder="e.g. Ana Souza" autocomplete="name"></label>
     <div class="banner info"><div>🔒</div><div>Records are saved only on this device. Use <b>Settings → Back up</b> to keep a copy.</div></div>
     <button class="btn primary block" id="go" ${role?'':'disabled'}>Continue</button>
   `, { tab:'' });
-  $('#roles').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; role = b.dataset.r; document.querySelectorAll('.role').forEach(x => x.classList.toggle('on', x === b)); $('#go').disabled = false; };
-  $('#go').onclick = () => { S.role = role; S.name = $('#uname').value.trim(); save(); location.hash = role === 'teacher' ? '#/classes' : '#/children'; };
+  const ok = () => { $('#go').disabled = !(role && $('#ucountry').value); };
+  $('#roles').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; role = b.dataset.r; document.querySelectorAll('.role').forEach(x => x.classList.toggle('on', x === b)); ok(); };
+  $('#ucountry').onchange = ok; ok();
+  $('#go').onclick = () => { S.school = role === 'school'; S.role = S.school ? 'teacher' : role; S.country = $('#ucountry').value; S.name = $('#uname').value.trim(); save(); sendPresence();
+    location.hash = S.role === 'teacher' ? '#/classes' : '#/children'; };
+}
+
+/* ---------- DDP around the world: usage map + therapist directory ---------- */
+const WROLES = [['therapist', 'Therapists', '#1F8A8A'], ['teacher', 'Teachers', '#3B6EA8'], ['family', 'Families', '#D9668F'], ['school', 'Schools', '#E3A52B']];
+const WCOL = Object.fromEntries(WROLES.map(r => [r[0], r[2]]));
+const countryName = code => { if (!code) return ''; try { return new Intl.DisplayNames([I18N.lang === 'pt' ? 'pt-BR' : I18N.lang === 'es' ? 'es-ES' : 'en-GB'], { type: 'region' }).of(code); } catch(e) { return code; } };
+const countryList = () => (window.DDP_COUNTRIES || []).map(c => ({ ...c, name: countryName(c.code) })).sort((a, b) => a.name.localeCompare(b.name));
+const countrySelect = (id, val, all) => `<select class="input" id="${id}" data-noi18n><option value="">${esc(I18N.t(all || 'Choose your country'))}</option>${countryList().map(c => `<option value="${c.code}" ${c.code === val ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
+/* Counts each device or account once on the world map (role + country only, nothing else) */
+async function sendPresence(){
+  if (!S.role || !S.country) return;
+  const role = S.school ? 'school' : S.role, key = role + ':' + S.country + ':' + (AUTH ? AUTH.user.id : '');
+  if (S.presenceSent === key) return;
+  if (!S.deviceId) S.deviceId = uid() + uid();
+  try { await sbFetch('/rest/v1/rpc/ddp_presence', { method:'POST', auth: !!AUTH, body: { p_id: AUTH ? AUTH.user.id : S.deviceId, p_role: role, p_country: S.country } }); S.presenceSent = key; save(); } catch(e) {}
+}
+let WORLD = null;
+function loadWorld(){
+  return WORLD = WORLD || fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json').then(r => { if (!r.ok) throw new Error('map'); return r.json(); }).catch(e => { WORLD = null; throw e; });
+}
+/* Small TopoJSON decoder + Equal Earth projection, so no map library is needed */
+function worldPaths(topo){
+  const tf = topo.transform, arcs = topo.arcs.map(a => { let x = 0, y = 0; return a.map(p => { if (!tf) return p; x += p[0]; y += p[1]; return [x * tf.scale[0] + tf.translate[0], y * tf.scale[1] + tf.translate[1]]; }); });
+  const ring = idx => { const pts = []; idx.forEach((i, n) => { const a = i < 0 ? arcs[~i].slice().reverse() : arcs[i]; pts.push(...(n ? a.slice(1) : a)); }); return pts; };
+  const A1 = 1.340264, A2 = -0.081106, A3 = 0.000893, A4 = 0.003796, M = Math.sqrt(3) / 2, W = 1000, H = 487;
+  const proj = ([lon, lat]) => { const l = lon * Math.PI / 180, t = Math.asin(M * Math.sin(lat * Math.PI / 180)), t2 = t * t, t6 = t2 * t2 * t2;
+    const x = l * Math.cos(t) / (M * (A1 + 3 * A2 * t2 + t6 * (7 * A3 + 9 * A4 * t2))), y = t * (A1 + A2 * t2 + t6 * (A3 + A4 * t2));
+    return [W / 2 + x * W / 5.4133, H / 2 - y * H / 2.6347]; };
+  const d = rings => rings.map(r => { let out = '', prev = null; r.forEach(p => { const q = proj(p); out += (prev && Math.abs(p[0] - prev[0]) < 180 ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1); prev = p; }); return out + 'Z'; }).join('');
+  return topo.objects.countries.geometries.filter(g => g.id !== '010' && g.arcs).map(g => ({ id: g.id, name: (g.properties || {}).name, d: d(g.type === 'Polygon' ? g.arcs.map(ring) : g.arcs.flatMap(p => p.map(ring))) }));
+}
+function worldSVG(paths, byNum){
+  const pats = {};
+  const fill = roles => { if (!roles || !roles.length) return '#E4E4E4'; if (roles.length === 1) return WCOL[roles[0]];
+    const key = roles.join('-'); if (!pats[key]){ const w = 5; pats[key] = `<pattern id="p-${key}" patternUnits="userSpaceOnUse" width="${w * roles.length}" height="${w * roles.length}" patternTransform="rotate(45)">${roles.map((r, i) => `<rect x="${i * w}" y="0" width="${w}" height="${w * roles.length}" fill="${WCOL[r]}"/>`).join('')}</pattern>`; }
+    return `url(#p-${key})`; };
+  const body = paths.map(p => { const c = byNum[p.id]; const roles = c ? WROLES.map(r => r[0]).filter(r => c.roles[r]) : null;
+    return `<path d="${p.d}" fill="${fill(roles)}" stroke="#fff" stroke-width="0.5"><title>${esc(c ? countryName(c.code) : (p.name || ''))}</title></path>`; }).join('');
+  return `<svg viewBox="0 0 1000 487" style="width:100%;height:auto;display:block" role="img" aria-label="World map" data-noi18n><defs>${Object.values(pats).join('')}</defs>${body}</svg>`;
+}
+function distKm(a, b){ const r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r, h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); }
+function viewWorld(){
+  topbar({ back:'#/', title:'DDP around the world', sub:'Find a therapist near you' });
+  render(`
+    <div class="card" style="padding:14px">
+      <div class="eyebrow">DDP around the world</div>
+      <h2 style="margin:4px 0 8px">Where DDP is being used</h2>
+      <div id="wmap" style="background:#fff;border-radius:12px;min-height:160px;display:grid;place-items:center;overflow:hidden"><span class="small muted">Loading…</span></div>
+      <div class="row" style="flex-wrap:wrap;gap:10px 16px;margin-top:12px">${WROLES.map(([k, l, c]) => `<span class="small row" style="gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:${c};display:inline-block"></i>${l}</span>`).join('')}<span class="small row" style="gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#E4E4E4;display:inline-block"></i>Not yet</span></div>
+      <div id="wsum" class="tiny muted" style="margin-top:8px"></div>
+    </div>
+    <div class="section-head"><h2>Find a therapist</h2></div>
+    <div class="card" style="padding:12px 14px">
+      <label class="f"><span>Country</span>${countrySelect('wc', S.country || '', 'All countries')}</label>
+      <label class="f"><span>City, neighbourhood or name</span><input class="input" id="wq" placeholder="e.g. Rio de Janeiro"></label>
+      <button class="btn soft block" id="wnear">📍 Nearest to me</button>
+    </div>
+    <div id="wdir"><p class="small muted">Loading…</p></div>
+    ${S.role === 'therapist' ? `<div class="card sky"><b>Are you a therapist using DDP?</b><p class="small" style="margin:6px 0 10px">Add your public profile so families can find you.</p><button class="btn primary block" id="wme">My public profile</button></div>`
+      : `<div class="card flat small muted">Therapists who use DDP can add their public profile in Settings.</div>`}
+  `, { tab:'' });
+  $('#wme') && ($('#wme').onclick = dirSheet);
+  let dir = [], here = null;
+  const drawDir = () => {
+    const box = $('#wdir'); if (!box) return;
+    const c = $('#wc').value, q = $('#wq').value.trim().toLowerCase();
+    let list = dir.filter(t => (!c || t.country === c) && (!q || [t.name, t.city, t.address, t.title].join(' ').toLowerCase().includes(q)));
+    if (here) list = list.map(t => ({ ...t, km: t.lat != null && t.lng != null ? distKm(here, [t.lat, t.lng]) : null })).sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9));
+    box.innerHTML = list.length ? list.map(t => `<div class="card row" style="gap:12px;align-items:flex-start;padding:12px 14px">
+        ${t.photo ? `<img src="${esc(t.photo)}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;flex:0 0 64px">` : `<div class="avatar" style="width:64px;height:64px;flex:0 0 64px">${initials(t.name || '?')}</div>`}
+        <div class="grow" style="min-width:0"><b data-noi18n>${esc(t.name)}</b>${t.title ? `<div class="tiny muted" data-noi18n>${esc(t.title)}</div>` : ''}
+          <div class="small" style="margin-top:4px" data-noi18n>${esc(t.address || '')}${t.city ? `${t.address ? '<br>' : ''}${esc(t.city)}` : ''}</div>
+          <div class="tiny muted" data-noi18n>${esc(countryName(t.country))}${t.km != null ? ` · ${t.km < 10 ? t.km.toFixed(1) : Math.round(t.km)} km` : ''}</div>
+          <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${t.whatsapp ? `<a class="btn sm primary" target="_blank" rel="noopener" href="https://wa.me/${String(t.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(I18N.t('Hello! I found you on the DDP around the world page.'))}">WhatsApp</a>` : ''}
+          ${t.address || t.city ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([t.address, t.city, countryName(t.country)].filter(Boolean).join(', '))}">See on the map</a>` : ''}
+          ${AUTH && AUTH.isAdmin ? `<button class="btn sm ghost" data-rm="${esc(t.user_id)}" style="color:var(--red);border-color:var(--red)">Remove</button>` : ''}</div></div></div>`).join('')
+      : `<div class="card empty"><p class="muted">${dir.length ? 'No therapist found with these filters.' : 'No therapists listed yet.'}</p></div>`;
+    box.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!confirm(I18N.t('Remove this therapist from the page?'))) return;
+      try { await sbFetch(`/rest/v1/directory?user_id=eq.${b.dataset.rm}`, { method:'DELETE' }); dir = dir.filter(t => t.user_id !== b.dataset.rm); drawDir(); } catch(e) { toast('Could not save: ' + e.message); } });
+  };
+  $('#wc').onchange = drawDir; $('#wq').oninput = drawDir;
+  $('#wnear').onclick = () => { if (!navigator.geolocation) return toast('Location is not available on this device');
+    navigator.geolocation.getCurrentPosition(p => { here = [p.coords.latitude, p.coords.longitude]; $('#wc').value = ''; drawDir(); toast('Sorted by distance'); }, () => toast('Location is not available on this device'), { timeout: 10000 }); };
+  sbFetch('/rest/v1/directory?select=*&visible=eq.true&order=name.asc', { auth: !!AUTH }).then(r => { dir = r || []; drawDir(); })
+    .catch(() => { dir = []; drawDir(); });
+  Promise.all([loadWorld(), sbFetch('/rest/v1/rpc/ddp_world', { method:'POST', auth: !!AUTH, body: {} }).catch(() => [])]).then(([topo, rows]) => {
+    const byCode = {};
+    (rows || []).forEach(r => { if (!r.country) return; const c = byCode[r.country] = byCode[r.country] || { code: r.country, roles: {}, total: 0 }; c.roles[r.role] = (c.roles[r.role] || 0) + (+r.n || 0); c.total += +r.n || 0; });
+    const byNum = {}; (window.DDP_COUNTRIES || []).forEach(c => { if (byCode[c.code]) byNum[c.num] = byCode[c.code]; });
+    const el = $('#wmap'); if (!el) return;
+    el.innerHTML = worldSVG(worldPaths(topo), byNum); el.style.display = 'block';
+    const cs = Object.values(byCode).sort((a, b) => b.total - a.total);
+    $('#wsum').innerHTML = cs.length ? `<span>${esc(I18N.t('Countries'))}:</span> <span data-noi18n>${cs.map(c => `<b>${esc(countryName(c.code))}</b>`).join(' · ')}</span>` : '';
+  }).catch(() => { const el = $('#wmap'); if (el) el.innerHTML = '<span class="small muted">The map could not be loaded. Check your connection.</span>'; });
+}
+function askCountry(){
+  S.countryAsked = true; save();
+  sheet(`<h2>🌍 Where in the world are you?</h2><p class="small muted">We are building a map of everyone who uses DDP. Only your country and how you use the app are counted.</p>
+    <label class="f"><span>Country</span>${countrySelect('akC', '')}</label><button class="btn primary block" id="akOk">Save</button><button class="btn ghost block" id="akNo">Not now</button>`, (el, close) => {
+    el.querySelector('#akOk').onclick = () => { const v = el.querySelector('#akC').value; if (!v) return toast('Choose your country'); S.country = v; save(); sendPresence(); close(); toast('Saved'); };
+    el.querySelector('#akNo').onclick = close;
+  });
+}
+/* Therapist's public profile on the "DDP around the world" page */
+async function dirSheet(){
+  if (!AUTH) return sheet(`<h2>My public profile</h2><p class="small">Sign in (or create a free account) to publish your profile on the DDP around the world page.</p><button class="btn primary block" id="dsIn">Sign in</button>`, (el, close) => { el.querySelector('#dsIn').onclick = () => { close(); authSheet(false); }; });
+  let cur = {};
+  try { const r = await sbFetch(`/rest/v1/directory?select=*&user_id=eq.${AUTH.user.id}`); cur = (r && r[0]) || {}; } catch(e) {}
+  let photo = cur.photo || '';
+  sheet(`<h2>My public profile</h2>
+    <p class="small muted">This appears on the public page DDP around the world so families can find you.</p>
+    <div class="row" style="gap:12px;align-items:center;margin-bottom:10px"><div id="dsPh">${photo ? `<img src="${photo}" style="width:72px;height:72px;border-radius:50%;object-fit:cover">` : `<div class="avatar" style="width:72px;height:72px">📷</div>`}</div>
+      <label class="btn sm ghost" style="cursor:pointer">Add a photo<input type="file" id="dsF" accept="image/*" hidden></label></div>
+    <label class="f"><span>Name</span><input class="input" id="dsN" value="${esc(cur.name || S.name || '')}"></label>
+    <label class="f"><span>Title / role (optional)</span><input class="input" id="dsT" value="${esc(cur.title || '')}" placeholder="e.g. Neuropsychopedagogue"></label>
+    <label class="f"><span>Address where you see children</span><input class="input" id="dsA" value="${esc(cur.address || '')}" placeholder="Street, number, room"></label>
+    <label class="f"><span>City</span><input class="input" id="dsC" value="${esc(cur.city || '')}"></label>
+    <label class="f"><span>Country</span>${countrySelect('dsK', cur.country || S.country || '')}</label>
+    <label class="f"><span>WhatsApp for families (with country code)</span><input class="input" id="dsW" value="${esc(cur.whatsapp || '')}" inputmode="tel" placeholder="+55 21 99999-9999"></label>
+    <label class="row small" style="gap:10px;margin:4px 0 12px;align-items:flex-start"><input type="checkbox" id="dsOk" ${cur.user_id ? 'checked' : ''} style="width:20px;height:20px;flex:0 0 20px"> <span>I agree to show this information publicly on the DDP around the world page. I can remove it at any time.</span></label>
+    <button class="btn primary block" id="dsS">Publish</button>
+    ${cur.user_id ? '<button class="btn ghost block" id="dsD" style="border-color:var(--red);color:var(--red)">Remove my profile</button>' : ''}`, (el, close) => {
+    const g = id => el.querySelector(id);
+    g('#dsF').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image(), url = URL.createObjectURL(f);
+      img.onload = () => { const z = 240, sz = Math.min(img.width, img.height), cv = document.createElement('canvas'); cv.width = cv.height = z;
+        cv.getContext('2d').drawImage(img, (img.width - sz) / 2, (img.height - sz) / 2, sz, sz, 0, 0, z, z); photo = cv.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url);
+        g('#dsPh').innerHTML = `<img src="${photo}" style="width:72px;height:72px;border-radius:50%;object-fit:cover">`; };
+      img.onerror = () => toast('This file is not an image'); img.src = url; };
+    g('#dsS').onclick = async () => {
+      const body = { user_id: AUTH.user.id, name: g('#dsN').value.trim(), title: g('#dsT').value.trim(), address: g('#dsA').value.trim(), city: g('#dsC').value.trim(), country: g('#dsK').value, whatsapp: g('#dsW').value.trim(), photo, visible: true, updated_at: new Date().toISOString() };
+      if (!body.name || !body.city || !body.country) return toast('Please fill in name, city and country');
+      if (!g('#dsOk').checked) return toast('Please confirm the consent above.');
+      g('#dsS').disabled = true;
+      try { const q = encodeURIComponent([body.address, body.city, countryName(body.country)].filter(Boolean).join(', '));
+        const geo = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`).then(r => r.json());
+        if (geo && geo[0]) { body.lat = +geo[0].lat; body.lng = +geo[0].lon; } } catch(e) {}
+      try { await sbFetch('/rest/v1/directory?on_conflict=user_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body });
+        if (!S.country) { S.country = body.country; save(); sendPresence(); }
+        close(); toast('Your profile is published'); route();
+      } catch(e) { g('#dsS').disabled = false; toast('Could not save: ' + e.message); }
+    };
+    const d = g('#dsD'); if (d) d.onclick = async () => { try { await sbFetch(`/rest/v1/directory?user_id=eq.${AUTH.user.id}`, { method:'DELETE' }); close(); toast('Your profile was removed'); route(); } catch(e) { toast('Could not save: ' + e.message); } };
+  });
 }
 
 /* --- Children list --- */
@@ -1208,9 +1358,12 @@ function viewSettings(){
     <div class="card">
       <h3>Profile</h3>
       <label class="f"><span>Your name (appears on reports)</span><input class="input" id="uname" value="${esc(S.name)}"></label>
-      <label class="f"><span>I use the app as</span><div class="seg" id="roles">${[['teacher','Teacher'],['therapist','Therapist'],['family','Family']].map(([id, l]) => `<button data-r="${id}" class="${S.role===id?'on':''}">${l}</button>`).join('')}</div></label>
+      <label class="f"><span>I use the app as</span><div class="seg" id="roles">${[['teacher','Teacher'],['school','School'],['therapist','Therapist'],['family','Family']].map(([id, l]) => `<button data-r="${id}" class="${(S.school ? 'school' : S.role)===id?'on':''}">${l}</button>`).join('')}</div></label>
+      <label class="f"><span>Country</span>${countrySelect('ucountry', S.country)}</label>
       <button class="btn primary block" id="saveP">Save</button>
     </div>
+    ${S.role === 'therapist' ? `<div class="card"><h3>🌍 DDP around the world</h3><p class="small muted">Show your name, photo, address and WhatsApp on the public map page so families can find the nearest therapist who uses DDP.</p>
+      <div class="stack"><button class="btn primary block" id="dirMe">My public profile</button><a class="btn ghost block" href="#/world">See the page</a></div></div>` : ''}
     ${S.role === 'teacher' || S.role === 'therapist' ? brandCard() : ''}
     <div class="card row between"><div><b>Your plan</b><div class="tiny muted">${planNow() || 'Free (testing phase)'}</div></div>${planNow() ? '' : '<button class="btn sm ghost" data-coupon>Have a coupon?</button>'}</div>
     ${S.role ? followUpCard() : ''}
@@ -1233,9 +1386,10 @@ function viewSettings(){
     <div style="text-align:center;margin:6px 0 10px"><a href="#/admin" style="font-size:12px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px">🔒 Admin area</a></div>
   `, { tab:'#/settings' });
   bindFollowUp(); bindAccount(); loadMyFeedback(); bindBrand();
-  let role = S.role;
+  let role = S.school ? 'school' : S.role;
   $('#roles').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; role = b.dataset.r; document.querySelectorAll('#roles button').forEach(x => x.classList.toggle('on', x === b)); };
-  $('#saveP').onclick = () => { S.name = $('#uname').value.trim(); S.role = role; save(); toast('Saved'); route(); };
+  $('#saveP').onclick = () => { S.name = $('#uname').value.trim(); S.school = role === 'school'; S.role = S.school ? 'teacher' : role; S.country = $('#ucountry').value || S.country; save(); sendPresence(); toast('Saved'); route(); };
+  $('#dirMe') && ($('#dirMe').onclick = dirSheet);
   $('#csvAll') && ($('#csvAll').onclick = () => csvExport(S.children.slice().sort((a, b) => a.name.localeCompare(b.name)), 'all-children'));
   $('#exp').onclick = () => { const b = new Blob([JSON.stringify(S, null, 1)], { type:'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `ddp-backup-${todayISO()}.json`; a.click(); };
   $('#imp').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const x = JSON.parse(t); if (!x.children) throw 0; S = x; save(); toast('Backup restored'); route(); } catch(_) { toast('This file is not a DDP backup'); } }); };
@@ -1657,7 +1811,7 @@ function mergeState(L, R){
   const cl = x => JSON.parse(JSON.stringify(x));
   const und = new Set([...(L.undeleted || []), ...(R.undeleted || [])]);
   const out = cl(newer), del = new Set([...(L.deleted || []), ...(R.deleted || [])].filter(id => !und.has(id))); out.deleted = [...del]; out.undeleted = [...und];
-  ['role', 'name', 'family', 'dataVersion', 'subscription'].forEach(k => { if (out[k] == null || out[k] === '') out[k] = older[k]; });
+  ['role', 'name', 'family', 'dataVersion', 'subscription', 'country', 'school'].forEach(k => { if (out[k] == null || out[k] === '') out[k] = older[k]; });
   const byId = a => Object.fromEntries((a || []).map(x => [x.id, x]));
   const on = byId(newer.children), oo = byId(older.children);
   out.children = [...new Set([...Object.keys(on), ...Object.keys(oo)])].filter(id => !del.has(id)).map(id => {
@@ -2108,7 +2262,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.221225';
+const APP_VERSION = '20261201.222357';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;
@@ -2174,6 +2328,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (S.role === 'family') { let ch = false; S.children.forEach(c => { const s = suggestSet(ageMonths(c.dob)); if (c.set !== s) { c.set = s; ch = true; } }); if (ch) save(); }
   I18N.start();
   route();
+  // the world map counts each user once; existing users are asked for their country once
+  setTimeout(() => { if (S.role && !S.country && !S.countryAsked && !location.hash.startsWith('#/import')) askCountry(); else sendPresence(); }, 2500);
   const sp = $('#splash'); setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 600); }, 900);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 });

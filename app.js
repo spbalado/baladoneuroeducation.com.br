@@ -330,7 +330,7 @@ const LANG_NAMES = { en: 'English (UK)', pt: 'Português (Brasil)', es: 'Españo
 const langFlags = () => `<div class="langs" data-noi18n>${['en', 'pt', 'es'].map(l => `<button type="button" class="flag${I18N.lang === l ? ' on' : ''}" data-lang="${l}" aria-label="${LANG_NAMES[l]}" title="${LANG_NAMES[l]}">${FLAGS[l]}</button>`).join('')}</div>`;
 function tabs(active){
   const t = [['home','Home','#/'],['kids','Children','#/children']];
-  if (S.role === 'teacher') t.push(['class','Classes','#/classes']);
+  if (S.role === 'teacher' || S.classes.some(sharedIn)) t.push(['class','Groups','#/classes']);
   t.push(['user','About','#/about'],['gear','Settings','#/settings']);
   const nDue = S.children.filter(c => screeningDue(c)).length;
   const badge = h => nDue && (h === '#/children' || (h === '#/classes' && S.children.some(c => c.classId && screeningDue(c)))) ? `<b style="position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:var(--pink-ink);color:#fff;font-size:10px;line-height:17px;text-align:center;padding:0 4px">${h === '#/classes' ? S.children.filter(c => c.classId && screeningDue(c)).length : nDue}</b>` : '';
@@ -407,9 +407,9 @@ function viewHome(){
 
   <div class="section-head"><h2>How it works</h2></div>
   <div class="hscroll">
-    ${[['Register','Add a child or a whole class with name and date of birth. Age in months is calculated and kept up to date.'],
+    ${[['Register','Add a child or a whole group with name and date of birth. Age in months is calculated and kept up to date.'],
        ['Choose the set','Pre-Nursery, Nursery, PreK, Kinder or Grade 1. The app suggests the right set by age and tells you when it is time to move up.'],
-       ['Observe','Answer 33 strands across six areas, one child at a time or the whole class in a quick table.'],
+       ['Observe','Answer 33 strands across six areas, one child at a time or the whole group in a quick table.'],
        ['Plan','Get a radar profile, alerts by area, recommended activities, and a session plan that updates after every session.']]
       .map(([t, d], i) => `<div class="card"><div class="step-n">${i+1}</div><h3>${t}</h3><p class="small muted">${d}</p></div>`).join('')}
   </div>
@@ -424,7 +424,7 @@ function viewHome(){
 
   <div class="card navy">
     <div class="eyebrow" style="color:var(--pink)">Who it's for</div>
-    ${[['teacher','Teachers','Assess the whole class at once and see where the group needs you most, with flags for children above or below the class level.'],
+    ${[['teacher','Teachers','Assess the whole group at once and see where the group needs you most, with flags for children above or below the group level.'],
        ['therapist','Psychopedagogues or educational therapists','Follow each child strand by strand, with a focus for every session and reassessment at the end of it.'],
        ['family','Families','Track your child at home and receive simple activity ideas for everyday life.']]
       .map(([i, t, d]) => `<div class="row" style="align-items:flex-start;margin:12px 0"><div class="area-ico" style="background:rgba(255,255,255,.12)">${svg(i, 22, 'style="stroke:#F6C7CF"')}</div><div><h3 style="font-family:Montserrat;font-size:15px">${t}</h3><p class="small" style="opacity:.85;margin:0">${d}</p></div></div>`).join('')}
@@ -453,11 +453,11 @@ function servicesHTML(){
   return `<div class="section-head"><h2>Work with Dr Suellen Balado</h2></div>
   <p class="muted small" style="margin:-4px 2px 12px">Besides the app, Dr Suellen Balado offers professional guidance based on the screenings you record.</p>
   ${svcCard(SERVICES.family, 'For families', ['Review of your child\'s screenings', 'Activities and next steps for home', 'Guidance as your child grows and changes set'])}
-  ${svcCard(SERVICES.teacher, 'For teachers & therapists', ['Review of your class or the children you follow', 'Support turning results into lessons, groupings and sessions', 'Professional counselling for your planning'])}
+  ${svcCard(SERVICES.teacher, 'For teachers & therapists', ['Review of your group or the children you follow', 'Support turning results into lessons, groupings and sessions', 'Professional counselling for your planning'])}
   <div class="card sky">
     <h3>How to share your data with Dr Suellen Balado</h3>
-    ${[['Record','Register the children (or your class) and complete the screening in the app.'],
-       ['Share','Open <b>Children</b> or <b>Classes</b> (or Settings) and tap <b>Share my data with Dr Suellen Balado</b>. Choose what to share and confirm consent.'],
+    ${[['Record','Register the children (or your group) and complete the screening in the app.'],
+       ['Share','Open <b>Children</b> or <b>Groups</b> (or Settings) and tap <b>Share my data with Dr Suellen Balado</b>. Choose what to share and confirm consent.'],
        ['Send','Send it to Dr Suellen Balado in one tap.'],
        ['Get guidance','Dr Suellen Balado reviews the profile and talks with you about the next steps. Send an update whenever you reassess.']]
       .map(([t, d], i) => `<div class="row" style="align-items:flex-start;margin:10px 0"><div class="step-n" style="flex:0 0 30px;margin:0">${i+1}</div><div class="small"><b>${t}.</b> ${d}</div></div>`).join('')}
@@ -538,7 +538,7 @@ function plansHTML(){
   setTimeout(mountPayPal, 0);
   return `<div class="section-head"><h2>Plans</h2><span class="tiny muted">Monthly</span></div>
   <div class="hscroll">
-    <div class="plan"><h3>Basic</h3><div class="price">R$ 97<span class="small muted">/mo</span></div><ul><li>Individual professional</li><li>Up to 100 children</li><li>Unlimited classes & PDF reports</li><li>10-day free trial (up to 5 children, full screening & PDF report)</li></ul>${payBtn('basic')}</div>
+    <div class="plan"><h3>Basic</h3><div class="price">R$ 97<span class="small muted">/mo</span></div><ul><li>Individual professional</li><li>Up to 100 children</li><li>Unlimited groups & PDF reports</li><li>10-day free trial (up to 5 children, full screening & PDF report)</li></ul>${payBtn('basic')}</div>
     <div class="plan hl"><h3>Pro</h3><div class="price">R$ 397<span class="small muted">/mo</span></div><ul><li>Schools & clinics</li><li>Up to 1,000 children</li><li>Multiple users, a tutor per child</li><li>Your partner logo on reports</li><li>10-day free trial (up to 5 children, full screening & PDF report)</li></ul>${payBtn('pro')}</div>
     <div class="plan"><h3>Family</h3><div class="price">Free</div><ul><li>Up to 3 children</li><li>Full report &amp; PDF</li><li>Next steps for home</li><li>Notice when a new set is due</li></ul><a class="btn primary sm" href="#/start">Start free</a></div>
   </div>
@@ -569,10 +569,10 @@ function viewStart(){
     <h1 style="margin-top:8px">Who will use DDP Screening?</h1>
     <p class="muted">This sets up the app for the way you work. You can change it later in Settings.</p>
     <div id="roles">
-      ${[['teacher','I am a teacher','Register a class, assess everyone in one table, get a class report.'],
+      ${[['teacher','I am a teacher','Register a group, assess everyone in one table, get a group report.'],
          ['therapist','I am a therapist / neuropsychopedagogue','Follow individual children with a session-by-session plan.'],
          ['family','I am a parent or caregiver','Follow up to 3 children at home with simple activity ideas.'],
-         ['school','We are a school','Coordinators: register the classes of your school and follow every group.']]
+         ['school','We are a school or clinic','Coordinators: register groups of children, assign each group to a teacher or therapist and follow every group.']]
         .map(([id, t, d]) => `<button class="role ${role===id?'on':''}" data-r="${id}"><div class="area-ico">${svg(id === 'school' ? 'class' : id)}</div><div><b>${t}</b><div class="small muted">${d}</div></div></button>`).join('')}
     </div>
     <label class="f" style="margin-top:14px"><span>Where in the world are you?</span>${countrySelect('ucountry', S.country)}</label>
@@ -740,14 +740,14 @@ function viewChildren(){
     ${signInNudge()}
     ${S.role !== 'teacher' ? followUpCard() : ''}
     ${list.length ? `<div class="list">${list.map(childItem).join('')}</div>` :
-      `<div class="card empty"><div class="big">🌱</div><h2>No children yet</h2><p class="muted">${S.role==='teacher' ? 'Create a class to add your students, or add a single child here.' : 'Add the first child to start the screening.'}</p>
+      `<div class="card empty"><div class="big">🌱</div><h2>No children yet</h2><p class="muted">${S.role==='teacher' ? 'Create a group to add your students, or add a single child here.' : 'Add the first child to start the screening.'}</p>
        <button class="btn primary" id="add1">Add a child</button> ${S.role==='teacher' ? '<a class="btn ghost" href="#/classes">Create a class</a>' : ''}</div>`}
   `, { tab:'#/children' });
   $('#add1')?.addEventListener('click', addChildSheet);
   bindFollowUp();
   fab(addChildSheet, 'Add child');
 }
-function roleLabel(){ if (S.school) return 'School'; return { teacher:'Teacher', therapist:'Therapist', family:'Family' }[S.role] || ''; }
+function roleLabel(){ if (S.school) return 'School / clinic'; return { teacher:'Teacher', therapist:'Therapist', family:'Family' }[S.role] || ''; }
 function childItem(c){
   if (isBaby(c)) { const s = babyStage(ageMonths(c.dob)), [bn, bt] = babyCount(c, s);
     return `<a class="item" href="#/child/${c.id}"><div class="avatar p">${initials(c.name)}</div><div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)} months · 🎁 My baby's development diary</div></div><span class="chip pink">${bn}/${bt}</span><span class="chev">${svg('chevron', 18)}</span></a>`; }
@@ -784,7 +784,7 @@ function addChildSheet(prefClass){
     <label class="f"><span>Full name</span><input class="input" id="cn" autocomplete="off"></label>
     <label class="f"><span>Date of birth</span><input class="input" id="cd" type="date" max="${todayISO()}"></label>
     <div id="agehint" class="small muted" style="margin:-6px 0 14px"></div>
-    ${S.role === 'teacher' && classes.length ? `<label class="f"><span>Class</span><select class="input" id="cc"><option value="">No class</option>${classes.map(k => `<option value="${k.id}" ${prefClass===k.id?'selected':''}>${esc(k.name)} (${SET[k.set].name})</option>`).join('')}</select></label>` : ''}
+    ${S.role === 'teacher' && classes.length ? `<label class="f"><span>Group</span><select class="input" id="cc"><option value="">No group</option>${classes.map(k => `<option value="${k.id}" ${prefClass===k.id?'selected':''}>${esc(k.name)} (${SET[k.set].name})</option>`).join('')}</select></label>` : ''}
     <button class="btn primary block" id="ok">Save</button>`, (el, close) => {
     const hint = () => { const d = el.querySelector('#cd').value; if (!d) return el.querySelector('#agehint').textContent = '';
       const m = ageMonths(d); el.querySelector('#agehint').innerHTML = S.role === 'family' && m < 24 ? `Age: <b>${ageLabel(m)}</b> · <span>🎁 Bonus for families</span>: <b>My baby's development diary</b>`
@@ -929,7 +929,7 @@ function viewChild(id){
   if (isBaby(c)) return viewBabyHome(c);
   const m = ageMonths(c.dob), p = profile(c), n = assessedCount(p), sug = suggestSet(m);
   if (S.role === 'family' && c.baby && (c.baby.gift || c.baby.consent) && !c.baby.graduated) setTimeout(() => babyGraduation(c), 400);
-  topbar({ back: c.classId && S.role === 'teacher' ? '#/class/' + c.classId : '#/children', title: c.name, sub: `${m} months · ${SET[c.set].name}`,
+  topbar({ back: c.classId && klass(c.classId) && (S.role === 'teacher' || sharedIn(klass(c.classId))) ? '#/class/' + c.classId : '#/children', title: c.name, sub: `${m} months · ${SET[c.set].name}`,
     actions: `<button class="iconbtn" id="edit" aria-label="Edit">${svg('edit')}</button>` });
   const exp = expectedScore(c.set, m);
   const last = lastDate(c);
@@ -962,8 +962,8 @@ function viewChild(id){
 
 
     ${(() => { const sc = screenings(c), full = new Set(sc.map(r => r.ts));
-      return (c.records||[]).length ? `${sc.length ? `<div class="section-head"><h2>Saved screenings</h2><span class="tiny muted">${sc.length}</span></div><div class="list">${sc.slice().reverse().map((r, i) => `<a class="item" href="#/child/${c.id}/report${i ? '/' + r.ts : ''}"><div class="avatar">${svg('book',20)}</div><div class="grow"><b>${fmtDate(r.date)}${i ? '' : ' · latest'}</b><div class="tiny muted">${SET[r.set].name} · ${r.age} months · ${r.kind === 'class' ? 'class assessment' : r.kind === 'session' ? 'completed over ' + W().sessions : 'screening'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`).join('')}</div>` : ''}
-      <div class="section-head"><h2>History</h2></div><div class="card"><div class="timeline">${(c.records||[]).slice().reverse().map(r => `<div class="tl done"><b class="small">${fmtDate(r.date)}</b> · <span class="small">${r.kind === 'session' ? W().Session + ' ' + r.session + ' · ' : r.kind === 'class' ? 'Class assessment · ' : ''}${full.has(r.ts) ? 'Complete screening' : Object.keys(r.scores).map(a => AREAS.find(x => x.id === a).short).join(', ')}</span>${r.note ? `<div class="tiny muted">${esc(r.note)}</div>` : ''}</div>`).join('')}</div></div>` : ''; })()}
+      return (c.records||[]).length ? `${sc.length ? `<div class="section-head"><h2>Saved screenings</h2><span class="tiny muted">${sc.length}</span></div><div class="list">${sc.slice().reverse().map((r, i) => `<a class="item" href="#/child/${c.id}/report${i ? '/' + r.ts : ''}"><div class="avatar">${svg('book',20)}</div><div class="grow"><b>${fmtDate(r.date)}${i ? '' : ' · latest'}</b><div class="tiny muted">${SET[r.set].name} · ${r.age} months · ${r.kind === 'class' ? 'group assessment' : r.kind === 'session' ? 'completed over ' + W().sessions : 'screening'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`).join('')}</div>` : ''}
+      <div class="section-head"><h2>History</h2></div><div class="card"><div class="timeline">${(c.records||[]).slice().reverse().map(r => `<div class="tl done"><b class="small">${fmtDate(r.date)}</b> · <span class="small">${r.kind === 'session' ? W().Session + ' ' + r.session + ' · ' : r.kind === 'class' ? 'Group assessment · ' : ''}${full.has(r.ts) ? 'Complete screening' : Object.keys(r.scores).map(a => AREAS.find(x => x.id === a).short).join(', ')}</span>${r.note ? `<div class="tiny muted">${esc(r.note)}</div>` : ''}</div>`).join('')}</div></div>` : ''; })()}
   `, { tab:'#/children' });
   $('#applyset')?.addEventListener('click', () => { c.set = sug; save(); toast('Set updated to ' + SET[sug].name); route(); });
   $('#edit').onclick = () => editChildSheet(c);
@@ -1006,7 +1006,7 @@ function childSummary(c, reportHref){
       ${need.filter(a => status(vals[a.id]).k === 'yellow').length ? `<div style="margin-bottom:6px">🟡 <b>Needs support:</b> ${need.filter(a => status(vals[a.id]).k === 'yellow').map(a => a.short).join(', ')}</div>` : ''}
       ${need.length ? '' : `<div style="margin-bottom:6px">🟢 <b>No area below the goal.</b></div>`}
       ${diff.length ? `<div style="margin-bottom:6px">🔵 <b>Advanced:</b> ${diff.map(a => a.short).join(', ')}</div>` : ''}
-      ${below || above ? `<div style="margin-bottom:6px">${below ? `⚠️ ${below} strand${below>1?'s':''} below the class but adequate for age` : ''}${below && above ? ' · ' : ''}${above ? `⭐ ${above} strand${above>1?'s':''} above the class but adequate for age` : ''}</div>` : ''}
+      ${below || above ? `<div style="margin-bottom:6px">${below ? `⚠️ ${below} strand${below>1?'s':''} below the group but adequate for age` : ''}${below && above ? ' · ' : ''}${above ? `⭐ ${above} strand${above>1?'s':''} above the group but adequate for age` : ''}</div>` : ''}
       ${f ? `<div style="margin-bottom:6px"><span class="fitdot static" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${FIT_COL[f]};vertical-align:middle"></span> <b>${f < 0 ? 'Younger' : 'Older'} than the group:</b> the age fits the ${SET[suggestSet(ageMonths(c.dob))].name} set</div>` : ''}
     </div>
     <hr><div class="eyebrow" style="margin-bottom:8px">Intervention recommendation</div>
@@ -1049,7 +1049,7 @@ function editChildSheet(c){
     <label class="f"><span>Full name</span><input class="input" id="cn" value="${esc(c.name)}"></label>
     <label class="f"><span>Date of birth</span><input class="input" id="cd" type="date" value="${c.dob}" max="${todayISO()}"></label>
     <label class="f"><span>Rubric set ${S.role==='family' ? '(automatic by age)' : ''}</span><div class="seg" id="sets">${D.sets.map(s => `<button data-s="${s.id}" class="${c.set===s.id?'on':''}" ${S.role==='family'?'disabled':''}>${s.name}</button>`).join('')}</div></label>
-    ${S.role === 'teacher' ? `<label class="f"><span>Class</span><select class="input" id="cc"><option value="">No class</option>${S.classes.map(k => `<option value="${k.id}" ${c.classId===k.id?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>` : ''}
+    ${S.role === 'teacher' ? `<label class="f"><span>Group</span><select class="input" id="cc"><option value="">No group</option>${S.classes.map(k => `<option value="${k.id}" ${c.classId===k.id?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>` : ''}
     <button class="btn primary block" id="ok">Save</button>
     <button class="btn ghost block" id="del" style="margin-top:10px;border-color:var(--red);color:var(--red)">Delete child</button>`, (el, close) => {
     let set = c.set;
@@ -1145,18 +1145,18 @@ function doneSheet(key, printFn){
         <p class="small" style="margin-bottom:10px">Dr Suellen Balado offers <b>pedagogical follow-up</b> for families: she reviews your child's results with you and guides the next steps at home.</p>
         <a class="btn primary block" target="_blank" rel="noopener" href="${wa('Hello Dr Suellen Balado! I have just completed my child\'s DDP screening and I would like pedagogical follow-up.')}">Talk to Dr Suellen Balado</a></div>`;
   } else if (role === 'teacher' && isClass){
-    body = `<p class="small muted" style="text-align:center">The class report is ready, with the group profile and the intervention recommendation for the areas where the class needs support.</p>
-      <div class="stack" style="margin:14px 0"><button class="btn primary block" id="dl">${svg('print', 18)} Download the class report (PDF)</button><button class="btn ghost block" id="see">See the report on screen</button></div>
+    body = `<p class="small muted" style="text-align:center">The group report is ready, with the group profile and the intervention recommendation for the areas where the group needs support.</p>
+      <div class="stack" style="margin:14px 0"><button class="btn primary block" id="dl">${svg('print', 18)} Download the group report (PDF)</button><button class="btn ghost block" id="see">See the report on screen</button></div>
       <p class="tiny muted" style="text-align:center;margin:0 0 12px">You can also download each student's individual report: open the student and tap <b>Full PDF report</b>.</p>
       <div class="row" style="gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:12px"><span class="small" style="flex:1">Want support with the planning? <b>Pedagogical mentoring</b> with Dr Suellen Balado.</span>
-        <a class="btn sm soft" target="_blank" rel="noopener" href="${wa('Hello Dr Suellen Balado! I have just completed a DDP class assessment and I would like pedagogical mentoring.')}">Talk to her</a></div>`;
+        <a class="btn sm soft" target="_blank" rel="noopener" href="${wa('Hello Dr Suellen Balado! I have just completed a DDP group assessment and I would like pedagogical mentoring.')}">Talk to her</a></div>`;
   } else {
     body = `<p class="small muted" style="text-align:center">The individual report is ready, with the intervention recommendation (activities, materials and environment check) for each area that needs support.</p>
       <div class="stack" style="margin:14px 0 0"><button class="btn primary block" id="dl">${svg('print', 18)} Download the report (PDF)</button>${role === 'therapist' ? '<button class="btn soft block" id="nxt">See the next session</button>' : ''}<button class="btn ghost block" id="see">See the report on screen</button></div>
       ${role === 'teacher' ? `<div class="row" style="gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:12px;margin-top:14px"><span class="small" style="flex:1"><b>Pedagogical mentoring</b> with Dr Suellen Balado.</span><a class="btn sm soft" target="_blank" rel="noopener" href="${wa('Hello Dr Suellen Balado! I would like pedagogical mentoring.')}">Talk to her</a></div>` : ''}`;
   }
   setTimeout(() => sheet(`<div style="text-align:center;font-size:42px;margin:4px 0">🎉</div>
-    <h2 style="text-align:center">${isClass ? 'Class assessment complete' : 'Screening complete'}</h2>${body}`, (el, close) => {
+    <h2 style="text-align:center">${isClass ? 'Group assessment complete' : 'Screening complete'}</h2>${body}`, (el, close) => {
       el.querySelector('#dl')?.addEventListener('click', () => { close(); printFn(); });
       el.querySelector('#see').onclick = close;
       el.querySelector('#nxt')?.addEventListener('click', () => { close(); try { sessionStorage.setItem('ddp.gonext', key.slice(2)); } catch(e) {} location.hash = '#/child/' + key.slice(2); });
@@ -1190,7 +1190,7 @@ function viewChildReport(id, tsStr){
     <div class="section-head"><h2>Intervention recommendation</h2></div>
     ${interventionHTML(need, vals, true)}
 
-    ${mk.length ? `<div class="section-head"><h2>Compared with the class</h2></div><div class="card">${mk.map(x => `<div class="small" style="margin:6px 0">${x.type==='below' ? '⚠️ <b>Below the class, but adequate for age</b>' : '⭐ <b>Above the class, but adequate for age</b>'} · ${esc(x.strand)} <span class="muted">(${x.area.short})</span></div>`).join('')}</div>` : ''}
+    ${mk.length ? `<div class="section-head"><h2>Compared with the group</h2></div><div class="card">${mk.map(x => `<div class="small" style="margin:6px 0">${x.type==='below' ? '⚠️ <b>Below the group, but adequate for age</b>' : '⭐ <b>Above the group, but adequate for age</b>'} · ${esc(x.strand)} <span class="muted">(${x.area.short})</span></div>`).join('')}</div>` : ''}
 
     <div class="section-head"><h2>By area</h2></div>
     ${AREAS.map(a => { const sc = p.scores[a.id]; return `<details class="card acc"><summary><div class="row">${areaIcon(a)}<div style="flex:1;min-width:0"><b class="small">${a.name}</b><div>${stChip(vals[a.id])}</div></div><b>${r1(vals[a.id])}</b><span class="chev">${svg('chevron',16)}</span></div></summary>
@@ -1221,7 +1221,7 @@ const TEACH = {
       'I plan different levels of challenge for the same activity (differentiation).',
       'I set a clear developmental goal for each activity.',
       'I adjust my plans based on what I observe during the week.'],
-      tip: 'Start each week from your class profile: pick the area where the group needs most support and plan one activity with three levels of challenge for it.' },
+      tip: 'Start each week from your group profile: pick the area where the group needs most support and plan one activity with three levels of challenge for it.' },
     { id: 'interact', short: 'Interaction', name: 'Interaction & scaffolding', items: [
       'I ask open-ended questions that invite the children to think and explain.',
       'I wait and give children time to answer before I help.',
@@ -1379,38 +1379,39 @@ async function adminTeachHTML(box){
 
 function viewClasses(){
   if (needRole()) return;
-  topbar({ title:'Classes', sub:'Teacher' });
+  topbar({ title:'Groups', sub: roleLabel() });
   render(`
     ${signInNudge()}
     ${S.classes.length ? `<div class="list">${S.classes.map(k => { const n = S.children.filter(c => c.classId === k.id).length;
-      return `<a class="item" href="#/class/${k.id}"><div class="avatar">${svg('class', 22)}</div><div class="grow"><b>${esc(k.name)}</b><div class="tiny muted">${SET[k.set].name} · ${n} student${n===1?'':'s'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div>` :
-      `<div class="card empty"><div class="big">🏫</div><h2>Create your first class</h2><p class="muted">Add all your students at once, choose the rubric set for the group and assess everyone in one table.</p><button class="btn primary" id="add1">New class</button></div>`}
+      return `<a class="item" href="#/class/${k.id}"><div class="avatar">${svg('class', 22)}</div><div class="grow"><b>${esc(k.name)}</b><div class="tiny muted">${SET[k.set].name} · ${n} student${n===1?'':'s'}${sharedIn(k) ? ' · 🤝 ' + esc(k.sharedBy.name || k.sharedBy.email) : assignedOut(k) ? ' · 🤝 ' + esc(k.assign.email) : ''}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div>` :
+      `<div class="card empty"><div class="big">🏫</div><h2>Create your first group</h2><p class="muted">Add all your students at once, choose the rubric set for the group and assess everyone in one table.</p><button class="btn primary" id="add1">New group</button></div>`}
       ${teachCard()}
       ${followUpCard()}
   `, { tab:'#/classes' });
   bindFollowUp();
   $('#add1')?.addEventListener('click', () => classSheet());
-  fab(() => classSheet(), 'New class');
+  fab(() => classSheet(), 'New group');
 }
 function classSheet(k){
   const editing = !!k;
-  sheet(`<h2>${editing ? 'Edit class' : 'New class'}</h2>
-    <label class="f"><span>Class name</span><input class="input" id="kn" value="${esc(k?.name || '')}" placeholder="e.g. PreK A"></label>
-    <label class="f"><span>Rubric set for this class</span><div class="seg" id="sets">${D.sets.map(s => `<button data-s="${s.id}" class="${(k?.set||'prek')===s.id?'on':''}">${s.name}<div class="tiny" style="font-weight:500">${s.range}</div></button>`).join('')}</div></label>
+  sheet(`<h2>${editing ? 'Edit group' : 'New group'}</h2>
+    <label class="f"><span>Group name</span><input class="input" id="kn" value="${esc(k?.name || '')}" placeholder="e.g. PreK A"></label>
+    <label class="f"><span>Rubric set for this group</span><div class="seg" id="sets">${D.sets.map(s => `<button data-s="${s.id}" class="${(k?.set||'prek')===s.id?'on':''}">${s.name}<div class="tiny" style="font-weight:500">${s.range}</div></button>`).join('')}</div></label>
     ${editing ? '' : `<label class="f"><span>Students — one per line: <b>name and date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="7" placeholder="Ana Silva 14/03/2022&#10;Pedro Costa 02/11/2021"></textarea></label><div class="tiny muted" style="margin:-8px 0 14px">You can paste the list straight from a spreadsheet.</div>`}
-    <button class="btn primary block" id="ok">${editing ? 'Save' : 'Create class'}</button>
-    ${editing ? `<button class="btn ghost block" id="del" style="margin-top:10px;border-color:var(--red);color:var(--red)">Delete class</button>` : ''}`, (el, close) => {
+    <button class="btn primary block" id="ok">${editing ? 'Save' : 'Create group'}</button>
+    ${editing && sharedIn(k) ? '<div class="tiny muted" style="text-align:center;margin-top:10px">This group belongs to the school or clinic that shared it, so only they can delete it.</div>' : ''}
+    ${editing && !sharedIn(k) ? `<button class="btn ghost block" id="del" style="margin-top:10px;border-color:var(--red);color:var(--red)">Delete group</button>` : ''}`, (el, close) => {
     let set = k?.set || 'prek';
     el.querySelector('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; set = b.dataset.s; el.querySelectorAll('#sets button').forEach(x => x.classList.toggle('on', x === b)); };
     el.querySelector('#ok').onclick = () => {
-      const name = el.querySelector('#kn').value.trim(); if (!name) return toast('Give the class a name');
+      const name = el.querySelector('#kn').value.trim(); if (!name) return toast('Give the group a name');
       if (editing){ k.name = name; k.set = set; S.children.filter(c => c.classId === k.id).forEach(c => c.set = set); save(); close(); return route(); }
       const nk = { id: uid(), name, set, created: todayISO() }; S.classes.push(nk);
       const r = parseStudents(el.querySelector('#ks').value, nk);
       save(); close(); location.hash = '#/class/' + nk.id;
       setTimeout(() => importResult(r), 300);
     };
-    el.querySelector('#del')?.addEventListener('click', () => { close(); confirmSheet('Delete ' + k.name + '?', 'Students stay in your children list, without a class.', 'Delete class', () => { S.children.forEach(c => { if (c.classId === k.id) c.classId = ''; }); S.classes = S.classes.filter(x => x !== k); markDeleted(k.id); save(); location.hash = '#/classes'; }); });
+    el.querySelector('#del')?.addEventListener('click', () => { close(); confirmSheet('Delete ' + k.name + '?', assignedOut(k) ? 'Students stay in your children list, without a group. The assigned professional will no longer see this group.' : 'Students stay in your children list, without a group.', 'Delete group', () => { S.children.forEach(c => { if (c.classId === k.id) c.classId = ''; }); S.classes = S.classes.filter(x => x !== k); markDeleted(k.id); save(); location.hash = '#/classes'; if (assignedOut(k) && AUTH) sbFetch('/rest/v1/shared_groups?id=eq.' + encodeURIComponent(k.id), { method:'DELETE' }).catch(() => {}); }); });
   });
 }
 const MONTHS = {jan:1,january:1,janeiro:1,feb:2,february:2,fev:2,fevereiro:2,mar:3,march:3,marco:3,'março':3,apr:4,april:4,abr:4,abril:4,may:5,mai:5,maio:5,jun:6,june:6,junho:6,jul:7,july:7,julho:7,aug:8,august:8,ago:8,agosto:8,sep:9,sept:9,september:9,set:9,setembro:9,oct:10,october:10,out:10,outubro:10,nov:11,november:11,novembro:11,dec:12,december:12,dez:12,dezembro:12};
@@ -1456,31 +1457,33 @@ function viewClass(id){
   topbar({ back:'#/classes', title: k.name, sub: `${SET[k.set].name} · ${kids.length} students`, actions:`<button class="iconbtn" id="edit" aria-label="Edit">${svg('edit')}</button>` });
   const outOfRange = kids.filter(c => suggestSet(ageMonths(c.dob)) !== k.set).length;
   render(`
+    ${groupShareCard(k)}
     <div class="card">
-      <div class="row between"><div><div class="eyebrow">Class screening</div><b>${assessed} of ${kids.length} students fully assessed</b></div>${setChip(k.set)}</div>
+      <div class="row between"><div><div class="eyebrow">Group screening</div><b>${assessed} of ${kids.length} students fully assessed</b></div>${setChip(k.set)}</div>
       <div class="progress" style="margin:10px 0 14px"><i style="width:${kids.length ? assessed/kids.length*100 : 0}%"></i></div>
-      ${k.draft ? `<div class="banner pink" style="margin:0 0 12px"><div>📝</div><div><b>Unfinished class assessment</b> — stopped at strand ${(k.draft.idx||0)+1} of 33 · ${fmtDate(new Date(k.draft.updated).toISOString().slice(0,10))}. <button class="btn sm ghost" id="discardK" style="margin-top:8px;padding:6px 12px">Discard</button></div></div>` : ''}
-      <div class="grid2"><a class="btn primary sm ${kids.length?'':'disabled'}" href="#/class/${k.id}/assess" ${kids.length?'':'style="opacity:.45;pointer-events:none"'}>${k.draft ? 'Continue assessment' : 'Assess whole class'}</a>
-      <a class="btn soft sm" href="#/class/${k.id}/report" ${Object.keys(cp.scores).length?'':'style="opacity:.45;pointer-events:none"'}>Class report</a></div>
-      <p class="tiny muted" style="margin:10px 0 0">Two ways to assess, and both count in the class report: <b>the whole class together</b> (one strand at a time, a row per student) or <b>one student at a time</b> (tap a student below → Full screening). Use the individual way for a child who joins mid-year.</p>
+      ${k.draft ? `<div class="banner pink" style="margin:0 0 12px"><div>📝</div><div><b>Unfinished group assessment</b> — stopped at strand ${(k.draft.idx||0)+1} of 33 · ${fmtDate(new Date(k.draft.updated).toISOString().slice(0,10))}. <button class="btn sm ghost" id="discardK" style="margin-top:8px;padding:6px 12px">Discard</button></div></div>` : ''}
+      <div class="grid2"><a class="btn primary sm ${kids.length?'':'disabled'}" href="#/class/${k.id}/assess" ${kids.length?'':'style="opacity:.45;pointer-events:none"'}>${k.draft ? 'Continue assessment' : 'Assess whole group'}</a>
+      <a class="btn soft sm" href="#/class/${k.id}/report" ${Object.keys(cp.scores).length?'':'style="opacity:.45;pointer-events:none"'}>Group report</a></div>
+      <p class="tiny muted" style="margin:10px 0 0">Two ways to assess, and both count in the group report: <b>the whole group together</b> (one strand at a time, a row per student) or <b>one student at a time</b> (tap a student below → Full screening). Use the individual way for a child who joins mid-year.</p>
     </div>
     ${(() => { const vals = Object.fromEntries(AREAS.map(x => [x.id, cp.scores[x.id] ? avg(cp.scores[x.id]) : null]));
-      return Object.keys(cp.scores).length ? `<div class="card"><div class="row between"><div class="eyebrow" style="margin:0">Class profile</div><a class="small" style="white-space:nowrap" href="#/class/${k.id}/report">Full report ›</a></div>
+      return Object.keys(cp.scores).length ? `<div class="card"><div class="row between"><div class="eyebrow" style="margin:0">Group profile</div><a class="small" style="white-space:nowrap" href="#/class/${k.id}/report">Full report ›</a></div>
         ${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(x => [x.id, GOAL])), color:'#B8506A', dashed:true }])}
-        <div class="legend-row"><span><i></i>Class (mode per strand)</span><span><i class="d"></i>Goal: Proficient</span></div>
+        <div class="legend-row"><span><i></i>Group (mode per strand)</span><span><i class="d"></i>Goal: Proficient</span></div>
         ${scaleLegend()}</div>`
-      : `<div class="card flat small muted" style="text-align:center">The class graph appears here after the first class assessment.</div>`; })()}
-    ${(() => { const d = kids.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length} student${d.length > 1 ? 's have' : ' has'} reached a new age milestone</b> (full or half year) since the last assessment: ${d.map(c => esc(c.name.split(' ')[0])).join(', ')}. Time to reassess the class.</div></div>` : ''; })()}
-    ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set (marked with a dot below). The class keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
+      : `<div class="card flat small muted" style="text-align:center">The group graph appears here after the first group assessment.</div>`; })()}
+    ${(() => { const d = kids.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length} student${d.length > 1 ? 's have' : ' has'} reached a new age milestone</b> (full or half year) since the last assessment: ${d.map(c => esc(c.name.split(' ')[0])).join(', ')}. Time to reassess the group.</div></div>` : ''; })()}
+    ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set (marked with a dot below). The group keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
     <div class="section-head"><h2>Students</h2><button class="btn sm soft" id="addmany">Add students</button></div>
-    ${kids.length ? `<div class="list">${kids.map(c => classChildItem(c, k)).join('')}</div>${fitKey(k, kids)}` : `<div class="card empty"><p class="muted">No students in this class yet.</p></div>`}
+    ${kids.length ? `<div class="list">${kids.map(c => classChildItem(c, k)).join('')}</div>${fitKey(k, kids)}` : `<div class="card empty"><p class="muted">No students in this group yet.</p></div>`}
     <button class="btn primary block" id="shareK" style="margin-top:16px" ${Object.keys(cp.scores).length ? '' : 'disabled'}>Share data with Dr Suellen Balado</button>
-    ${kids.length ? `<button class="btn ghost block" id="csvK" style="margin-top:8px">Export class data (CSV)</button>` : ''}
-    <div class="tiny muted" style="text-align:center;margin-top:6px">${k.sharedAt ? 'Last sent: ' + fmtDate(k.sharedAt) : Object.keys(cp.scores).length ? 'The class and its students' : 'Available after the first assessment'}</div>
+    ${kids.length ? `<button class="btn ghost block" id="csvK" style="margin-top:8px">Export group data (CSV)</button>` : ''}
+    <div class="tiny muted" style="text-align:center;margin-top:6px">${k.sharedAt ? 'Last sent: ' + fmtDate(k.sharedAt) : Object.keys(cp.scores).length ? 'The group and its students' : 'Available after the first assessment'}</div>
   `, { tab:'#/classes' });
   $('#shareK').onclick = () => shareClassSheet(k);
   $('#csvK') && ($('#csvK').onclick = () => csvExport(kids, k.name));
   $('#edit').onclick = () => classSheet(k);
+  $('#assignK')?.addEventListener('click', () => assignSheet(k));
   $('#discardK')?.addEventListener('click', () => confirmSheet('Discard the unfinished assessment?', 'Answers that were not saved as a finished assessment will be lost.', 'Discard', () => { delete k.draft; save(); route(); }));
   $('#addmany').onclick = () => sheet(`<h2>Add students</h2><label class="f"><span>One per line: <b>name and date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="8" placeholder="Ana Silva, 14/03/2022"></textarea></label><button class="btn primary block" id="ok">Add</button>`,
     (el, close) => el.querySelector('#ok').onclick = () => { const r = parseStudents(el.querySelector('#ks').value, k); save(); close(); route(); importResult(r); });
@@ -1499,7 +1502,7 @@ function viewClassAssess(id){
   if (saved) setTimeout(() => toast(`Continuing at strand ${idx + 1} of ${flat.length}`), 300);
   function draw(){
     const { a, s, i } = flat[idx];
-    topbar({ back:'#/class/' + k.id, title:`Class assessment`, sub:`${k.name} · ${SET[k.set].name}` });
+    topbar({ back:'#/class/' + k.id, title:`Group assessment`, sub:`${k.name} · ${SET[k.set].name}` });
     render(`
       <div class="qhead"><div class="row between small" style="margin-bottom:6px"><b>${a.short}</b><span class="muted">Strand ${idx+1} of ${flat.length}</span></div><div class="progress"><i style="width:${(idx+1)/flat.length*100}%"></i></div><div class="tiny muted" style="margin-top:5px">✓ Progress is saved automatically. You can leave and continue later.</div></div>
       <div class="card">
@@ -1537,13 +1540,13 @@ function viewClassReport(id){
   const cp = classProfile(k);
   const vals = Object.fromEntries(AREAS.map(a => [a.id, cp.scores[a.id] ? avg(cp.scores[a.id]) : null]));
   const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((x, y) => vals[x.id] - vals[y.id]);
-  topbar({ back:'#/class/' + k.id, title:'Class report', sub: k.name, actions:`<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` });
+  topbar({ back:'#/class/' + k.id, title:'Group report', sub: k.name, actions:`<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` });
   const rows = cp.kids.map(c => { const p = profile(c); const red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).map(a => a.short); const mk = markers(c); return { c, red, below: mk.filter(x => x.type === 'below').length, above: mk.filter(x => x.type === 'above').length, n: assessedCount(p) }; });
   render(`
     <div class="card">
-      <div class="row between"><div><div class="eyebrow">Class profile · majority level</div><h2 style="margin:0">${esc(k.name)}</h2></div>${setChip(k.set)}</div>
+      <div class="row between"><div><div class="eyebrow">Group profile · majority level</div><h2 style="margin:0">${esc(k.name)}</h2></div>${setChip(k.set)}</div>
       ${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}
-      <div class="legend-row"><span><i></i>Class (mode per strand)</span><span><i class="d"></i>Goal</span></div>
+      <div class="legend-row"><span><i></i>Group (mode per strand)</span><span><i class="d"></i>Goal</span></div>
     </div>
     ${progressHTML(classProgress(k))}
     ${need.length ? `<div class="card pink"><h3>Where the group needs you most</h3>${need.map(a => `<div class="row between small" style="margin:6px 0"><span>${a.name}</span><b>${r1(vals[a.id])}</b></div>`).join('')}</div>` : ''}
@@ -1553,7 +1556,7 @@ function viewClassReport(id){
     <div class="section-head"><h2>Students</h2></div>
     <div class="list">${rows.map(r => `<a class="item" href="#/child/${r.c.id}/report"><div class="avatar ${r.red.length?'p':''}" style="position:relative">${initials(r.c.name)}${fitDot(r.c, k)}</div><div class="grow"><b>${esc(r.c.name)}</b><div class="tiny muted">${ageMonths(r.c.dob)}m${fitText(r.c, k)} · ${r.n < 6 ? `${r.n}/6 areas · ` : ''}${belowGoalText(profile(r.c))}</div></div>${r.below ? `<span class="chip amber">⚠️ ${r.below}</span>` : ''}${r.above ? `<span class="chip set">⭐ ${r.above}</span>` : ''}</a>`).join('')}</div>
     ${fitKey(k, cp.kids)}
-    <p class="tiny muted">⚠️ below the class but adequate for age · ⭐ above the class but adequate for age (number of strands).</p>
+    <p class="tiny muted">⚠️ below the group but adequate for age · ⭐ above the group but adequate for age (number of strands).</p>
     <button class="btn primary block" id="pdf2">${svg('print', 18)} Full PDF report</button>
   `, { tab:'#/classes' });
   const go = () => printClass(k); $('#pdf').onclick = go; $('#pdf2').onclick = go;
@@ -1667,7 +1670,7 @@ function viewSettings(){
     <div class="card">
       <h3>Profile</h3>
       <label class="f"><span>Your name (appears on reports)</span><input class="input" id="uname" value="${esc(S.name)}"></label>
-      <label class="f"><span>I use the app as</span><div class="seg" id="roles">${[['teacher','Teacher'],['school','School'],['therapist','Therapist'],['family','Family']].map(([id, l]) => `<button data-r="${id}" class="${(S.school ? 'school' : S.role)===id?'on':''}">${l}</button>`).join('')}</div></label>
+      <label class="f"><span>I use the app as</span><div class="seg" id="roles">${[['teacher','Teacher'],['school','School / clinic'],['therapist','Therapist'],['family','Family']].map(([id, l]) => `<button data-r="${id}" class="${(S.school ? 'school' : S.role)===id?'on':''}">${l}</button>`).join('')}</div></label>
       <label class="f"><span>Country</span>${countrySelect('ucountry', S.country)}</label>
       <button class="btn primary block" id="saveP">Save</button>
     </div>
@@ -1679,7 +1682,7 @@ function viewSettings(){
     ${S.admin ? `<a class="card row between" href="#/admin" style="text-decoration:none;color:inherit"><div><b>Admin area</b><div class="tiny muted">Families who shared data with you · ${Object.keys(S.admin.shared||{}).length} children</div></div><span class="chev">${svg('chevron',18)}</span></a>` : ''}
     <div class="card">
       <h3>Your data</h3>
-      <p class="small muted">${S.children.length} children · ${S.classes.length} classes · ${nRec} assessments. Everything is stored only on this device and browser.</p>
+      <p class="small muted">${S.children.length} children · ${S.classes.length} groups · ${nRec} assessments. Everything is stored only on this device and browser.</p>
       <div class="stack"><button class="btn soft block" id="exp">Back up (download file)</button>
       ${S.children.length ? '<button class="btn ghost block" id="csvAll">Export data (CSV)</button>' : ''}
       <label class="btn ghost block" style="cursor:pointer">Restore from backup<input type="file" id="imp" accept="application/json" hidden></label>
@@ -1702,14 +1705,14 @@ function viewSettings(){
   $('#csvAll') && ($('#csvAll').onclick = () => csvExport(S.children.slice().sort((a, b) => a.name.localeCompare(b.name)), 'all-children'));
   $('#exp').onclick = () => { const b = new Blob([JSON.stringify(S, null, 1)], { type:'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `ddp-backup-${todayISO()}.json`; a.click(); };
   $('#imp').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const x = JSON.parse(t); if (!x.children) throw 0; S = x; save(); toast('Backup restored'); route(); } catch(_) { toast('This file is not a DDP backup'); } }); };
-  $('#wipe').onclick = () => confirmSheet('Erase everything?', AUTH ? 'You will be signed out and this device will be cleared. Your data stays safe in your account.' : 'All children, classes and assessments on this device will be deleted. Make a backup first if you need it.', 'Erase', async () => { if (AUTH){ await cloudSignOut(true); return; } S = { role: null, name:'', children:[], classes:[], created: todayISO() }; save(); location.hash = '#/'; });
+  $('#wipe').onclick = () => confirmSheet('Erase everything?', AUTH ? 'You will be signed out and this device will be cleared. Your data stays safe in your account.' : 'All children, groups and assessments on this device will be deleted. Make a backup first if you need it.', 'Erase', async () => { if (AUTH){ await cloudSignOut(true); return; } S = { role: null, name:'', children:[], classes:[], created: todayISO() }; save(); location.hash = '#/'; });
   $('#demo').onclick = () => { loadDemo(); toast('Sample data added'); };
 }
 function loadDemo(){
   const rnd = (base) => Math.max(1, Math.min(4, base + (Math.random() < .3 ? -1 : Math.random() > .8 ? 1 : 0)));
   const mkDob = m => { const d = new Date(); d.setMonth(d.getMonth() - m); return d.toISOString().slice(0, 10); };
   if (!S.role) S.role = 'teacher';
-  const k = { id: uid(), name:'Sample class · PreK A', set:'prek', created: todayISO() }; S.classes.push(k);
+  const k = { id: uid(), name:'Sample group · PreK A', set:'prek', created: todayISO() }; S.classes.push(k);
   [['Sample Child A', 52], ['Sample Child B', 49], ['Sample Child C', 57], ['Sample Child D', 50], ['Sample Child E', 54]].forEach(([n, m], j) => {
     const sc = Object.fromEntries(AREAS.map((a, ai) => [a.id, a.strands.map(() => rnd(ai === 3 || ai === 5 ? 2 : 3))]));
     S.children.push({ id: uid(), name: n, dob: mkDob(m), set:'prek', classId: k.id, records:[{ id: uid(), date: todayISO(), ts: Date.now(), set:'prek', age:m, scores: sc, kind:'class' }], sessions:[], created: todayISO(), demo:true });
@@ -1726,7 +1729,7 @@ const SERVICES = {
               desc:'Dr Suellen Balado follows your child\'s development with you: she reviews the screenings you record here and guides you with activities and next steps for home.',
               hire:'Hello Dr Suellen Balado! I would like to hire the pedagogical follow-up service for my child.' },
   teacher:  { key:'mentoring', name:'Pedagogical mentoring with Dr Suellen Balado', price:'', who:'teacher',
-              desc:'Dr Suellen Balado mentors your planning: she reviews your class and student screenings and helps you turn them into lessons, groupings and interventions.',
+              desc:'Dr Suellen Balado mentors your planning: she reviews your group and student screenings and helps you turn them into lessons, groupings and interventions.',
               hire:'Hello Dr Suellen Balado! I am a teacher and I would like to hire the pedagogical mentoring service.' },
   therapist:{ key:'mentoring', name:'Pedagogical mentoring with Dr Suellen Balado', price:'', who:'therapist',
               desc:'Dr Suellen Balado mentors your clinical-pedagogical work: she reviews the screenings of the children you follow and supports your session planning and family guidance.',
@@ -1780,8 +1783,8 @@ function shareSheet(){
     <label class="f"><span>Your name</span><input class="input" id="pn" value="${esc(fam.parent || S.name || '')}" autocomplete="name"></label>
     ${prof ? `<label class="f"><span>School / clinic (optional)</span><input class="input" id="po" value="${esc(fam.org || '')}"></label>` : ''}
     <label class="f"><span>Your WhatsApp or e-mail (so Dr Suellen Balado can reply)</span><input class="input" id="pc" value="${esc(fam.contact || '')}"></label>
-    ${S.role === 'teacher' && S.classes.length ? `<div class="f"><span class="small" style="font-weight:600;color:var(--mute)">Classes (all students of the class)</span>${S.classes.map(k => row('sk', k.id, k.name, `${SET[k.set].name} · ${S.children.filter(c => c.classId === k.id).length} students`)).join('')}</div>` : ''}
-    ${(S.role === 'teacher' ? loose : S.children).length ? `<div class="f"><span class="small" style="font-weight:600;color:var(--mute)">${S.role === 'teacher' ? 'Children without a class' : 'Children'}</span>${(S.role === 'teacher' ? loose : S.children).map(c => row('sc', c.id, c.name, `${ageMonths(c.dob)} months · ${assessedCount(profile(c))}/6 areas`)).join('')}</div>` : ''}
+    ${S.role === 'teacher' && S.classes.length ? `<div class="f"><span class="small" style="font-weight:600;color:var(--mute)">Groups (all students of the group)</span>${S.classes.map(k => row('sk', k.id, k.name, `${SET[k.set].name} · ${S.children.filter(c => c.classId === k.id).length} students`)).join('')}</div>` : ''}
+    ${(S.role === 'teacher' ? loose : S.children).length ? `<div class="f"><span class="small" style="font-weight:600;color:var(--mute)">${S.role === 'teacher' ? 'Children without a group' : 'Children'}</span>${(S.role === 'teacher' ? loose : S.children).map(c => row('sc', c.id, c.name, `${ageMonths(c.dob)} months · ${assessedCount(profile(c))}/6 areas`)).join('')}</div>` : ''}
     <label class="row small" style="align-items:flex-start;gap:10px;margin:14px 0"><input type="checkbox" id="consent" style="width:22px;height:22px;flex:0 0 22px"> <span>${prof
       ? 'I confirm that I am authorised by the families and/or my school or clinic to share these children\'s names, dates of birth and screening results with Dr Suellen Balado for pedagogical mentoring, and that the data can be deleted on request.'
       : 'I am the parent or legal guardian and I authorise sharing these children\'s names, dates of birth and screening results with Dr Suellen Balado for pedagogical follow-up. I can ask for this data to be deleted at any time.'}</span></label>
@@ -1833,15 +1836,15 @@ function linkSheet(link, text){
 function shareClassSheet(k){
   const fam = S.family || {}, kids = S.children.filter(c => c.classId === k.id);
   sheet(`<h2>Share data with Dr Suellen Balado</h2>
-    <p class="small muted">The data of <b>${esc(k.name)}</b> is shared: the class profile and its ${kids.length} student${kids.length === 1 ? "" : "s"} (names, dates of birth and screening results).</p>
+    <p class="small muted">The data of <b>${esc(k.name)}</b> is shared: the group profile and its ${kids.length} student${kids.length === 1 ? "" : "s"} (names, dates of birth and screening results).</p>
     <label class="f"><span>Your name</span><input class="input" id="pn" value="${esc(fam.parent || S.name || '')}" autocomplete="name"></label>
     <label class="f"><span>School (optional)</span><input class="input" id="po" value="${esc(fam.org || '')}"></label>
     <label class="f"><span>Your WhatsApp or e-mail (so Dr Suellen Balado can reply)</span><input class="input" id="pc" value="${esc(fam.contact || '')}"></label>
     <details class="card flat small" style="padding:12px 14px;margin:4px 0 10px"><summary style="cursor:pointer;font-weight:600">Data handling terms (LGPD)</summary>
       <ul style="margin:8px 0 0;padding-left:18px">
         <li>The data is processed by Dr Suellen Balado in accordance with the Brazilian General Data Protection Law (LGPD, Law No. 13,709/2018), on the basis of your consent.</li>
-        <li>Purpose: pedagogical mentoring and support for your class only.</li>
-        <li>Shared data: the class profile and each student's name, date of birth and screening results. Only what is needed for the mentoring is shared.</li>
+        <li>Purpose: pedagogical mentoring and support for your group only.</li>
+        <li>Shared data: the group profile and each student's name, date of birth and screening results. Only what is needed for the mentoring is shared.</li>
         <li>The data is stored securely and is not sold or shared with third parties.</li>
         <li>You can ask for access, correction or deletion of the data, or withdraw your consent, at any time by contacting Dr Suellen Balado.</li>
         <li>You confirm that you are authorised by the families and/or your school to share this data.</li>
@@ -1862,7 +1865,7 @@ function shareClassSheet(k){
       S.family = { parent, contact, org, role: S.role, id: (S.family && S.family.id) || uid() };
       const payload = { t:'ddp-share', v:3, service: svc().key, at: new Date().toISOString(), sender: S.family, family: S.family, consent: true, consentTerms: 'LGPD (Law 13,709/2018)', mentoring: want === 'yes', children: kids.map(c => ({ id: c.id, name: c.name, dob: c.dob, set: c.set, classId: k.id, records: c.records || [], sessions: c.sessions || [] })), classes: [{ id: k.id, name: k.name, set: k.set }] };
       const markSent = () => { const now = todayISO(); k.sharedAt = now; kids.forEach(c => c.sharedAt = now); save(); };
-      const ask = `Hello Dr Suellen Balado! I am ${parent}${org ? ', ' + org : ''}, a teacher. I have just shared the data of my class ${k.name} with you and I would like to schedule a pedagogical mentoring session.`;
+      const ask = `Hello Dr Suellen Balado! I am ${parent}${org ? ', ' + org : ''}, a teacher. I have just shared the data of my group ${k.name} with you and I would like to schedule a pedagogical mentoring session.`;
       const openWa = msg => { const url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`; if (win && !win.closed) { win.location.href = url; return true; } return false; };
       if (AUTH){
         try { await sbFetch('/rest/v1/shares', { method:'POST', headers:{ Prefer:'return=minimal' }, body:{ service: payload.service, sender: payload.sender, payload } });
@@ -1876,13 +1879,13 @@ function shareClassSheet(k){
       const link = location.origin + location.pathname + '#/import/' + await packData(payload);
       markSent(); close();
       if (mentor){
-        const msg = ask + ' Here is the class data: ' + link;
+        const msg = ask + ' Here is the group data: ' + link;
         const opened = openWa(msg);
-        sheet(`<h2>${opened ? 'Almost done' : 'Link ready'}</h2><p class="small">${opened ? 'WhatsApp opened with your mentoring request and the class data link: just tap send.' : 'Tap below to send your mentoring request with the class data link.'}</p>
+        sheet(`<h2>${opened ? 'Almost done' : 'Link ready'}</h2><p class="small">${opened ? 'WhatsApp opened with your mentoring request and the group data link: just tap send.' : 'Tap below to send your mentoring request with the group data link.'}</p>
           ${opened ? '' : `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}">Send on WhatsApp</a>`}`);
       } else {
         if (win) win.close();
-        linkSheet(link, `Dr Suellen Balado, here is the DDP Screening data of the class ${k.name} from ${parent}${org ? ', ' + org : ''}. Open the link to receive it:`);
+        linkSheet(link, `Dr Suellen Balado, here is the DDP Screening data of the group ${k.name} from ${parent}${org ? ', ' + org : ''}. Open the link to receive it:`);
       }
       route();
     };
@@ -1900,7 +1903,7 @@ function csvExport(kids, label){
 function downloadCsv(kids, mode, label){
   const q = v => { v = v == null ? '' : String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const strandCols = AREAS.flatMap(a => a.strands.map(st => `${a.short}: ${st}`));
-  const head = ['student_id', 'student_name', 'date_of_birth', 'class', 'rubric_set', 'assessment_type', 'assessment_date', 'age_months', 'expected_level_for_age', ...AREAS.map(a => `${a.short} (average)`), 'overall_average', ...strandCols];
+  const head = ['student_id', 'student_name', 'date_of_birth', 'group', 'rubric_set', 'assessment_type', 'assessment_date', 'age_months', 'expected_level_for_age', ...AREAS.map(a => `${a.short} (average)`), 'overall_average', ...strandCols];
   const row = (c, set, type, date, scores) => {
     const k = c.classId ? klass(c.classId) : null, m = date ? ageMonths(c.dob, date) : '';
     const avgs = AREAS.map(a => scores[a.id] && scores[a.id].some(Boolean) ? +avg(scores[a.id]).toFixed(2) : '');
@@ -1916,7 +1919,7 @@ function downloadCsv(kids, mode, label){
       const p = profile(c), dates = Object.values(p.when).sort();
       rows.push(row(c, set, Object.keys(p.scores).length ? 'latest profile' : 'not assessed', dates[dates.length - 1] || '', p.scores));
     } else {
-      (c.records || []).slice().sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts).forEach(r => rows.push(row(c, r.set || set, r.kind === 'class' ? 'class assessment' : 'individual screening', r.date, r.scores)));
+      (c.records || []).slice().sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts).forEach(r => rows.push(row(c, r.set || set, r.kind === 'group' ? 'group assessment' : 'individual screening', r.date, r.scores)));
     }
   });
   const csv = '\ufeff' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n');
@@ -2008,7 +2011,7 @@ function viewAdmin(){
           ${G.classes.map(x => { const kids = sh.filter(y => y.child.classId === x.cls.id).map(y => y.child).sort((p, q) => p.name.localeCompare(q.name));
             return `<details class="acc" style="border-bottom:1px solid var(--line)"><summary class="item" style="border-bottom:0"><div class="avatar">${svg('class',22)}</div><div class="grow"><b>${esc(x.cls.name)}</b><div class="tiny muted">${SET[x.cls.set].name} · ${kids.length} students · received ${fmtDate(x.receivedAt)}</div></div><span class="chev">${svg('chevron',18)}</span></summary>
               <div style="padding:0 12px 10px 66px">
-                <a class="btn sm soft" href="#/admin/class/${x.cls.id}" style="margin:2px 0 8px">Open class profile</a>
+                <a class="btn sm soft" href="#/admin/class/${x.cls.id}" style="margin:2px 0 8px">Open group profile</a>
                 ${kids.map(c => { const p = profile(c), red = AREAS.filter(a => p.scores[a.id] && avg(p.scores[a.id]) < GOAL).length;
                   return `<a href="#/admin/child/${c.id}" class="row" style="padding:8px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit;gap:8px"><span title="${ageFit(c, x.cls) ? (ageFit(c, x.cls) < 0 ? 'Younger' : 'Older') + ' than the group' : ''}" style="flex:0 0 10px;height:10px;border-radius:50%;background:${ageFit(c, x.cls) ? FIT_COL[ageFit(c, x.cls)] : 'transparent'}"></span><span class="small" style="flex:1"><b>${esc(c.name)}</b> <span class="tiny muted">${ageMonths(c.dob)}m</span></span>${assessedCount(p) ? (red ? `<span class="chip red">${red} area${red>1?'s':''}</span>` : '<span class="chip green">On target</span>') : '<span class="chip grey">–</span>'}</a>`; }).join('')}
               </div></details>`; }).join('')}
@@ -2056,7 +2059,7 @@ function viewAdminClass(id){
     render(`
       <div class="banner info"><div>🏫</div><div>Shared by <b>${esc(sd.parent)}</b>${sd.org ? ' · ' + esc(sd.org) : ''} · received ${fmtDate(x.receivedAt)}. Read-only copy.</div></div>
       <div class="card"><div class="eyebrow">Class profile · majority level</div>
-        ${Object.keys(cp.scores).length ? radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }]) + '<div class="legend-row"><span><i></i>Class</span><span><i class="d"></i>Goal</span></div>' : '<p class="muted small">No assessment yet.</p>'}</div>
+        ${Object.keys(cp.scores).length ? radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }]) + '<div class="legend-row"><span><i></i>Group</span><span><i class="d"></i>Goal</span></div>' : '<p class="muted small">No assessment yet.</p>'}</div>
       ${need.length ? `<div class="card pink"><h3>Where the group needs support</h3>${need.map(a => `<div class="row between small" style="margin:6px 0"><span>${a.name}</span><b>${r1(vals[a.id])}</b></div>`).join('')}</div>` : ''}
       <div class="section-head"><h2>Intervention recommendation</h2></div>
       ${interventionHTML(need, vals, false)}
@@ -2198,12 +2201,115 @@ async function cloudSync(force){
     const before = JSON.stringify(S), merged = mergeState(S, remote);
     merged.owner = AUTH.user.id;
     const changedLocal = JSON.stringify(merged) !== before;
-    applyMerged(merged); save({ fromSync:true });
+    applyMerged(merged);
+    const beforeShared = JSON.stringify(S);
+    try { await syncSharedGroups(); } catch(e) { console.warn('shared groups', e); }
+    save({ fromSync:true });
+    if (!changedLocal && JSON.stringify(S) !== beforeShared) setTimeout(() => { if (!document.body.classList.contains('qmode')) route(); }, 0);
     if (force || !remote || JSON.stringify(remote) !== JSON.stringify(S)) await cloudPush();
     syncState = { status:'ok', at: Date.now() };
     if (changedLocal && !document.body.classList.contains('qmode')) route();
   } catch(e) { syncState = { status:'error', err: e.message }; }
   syncing = false; paintSync();
+}
+/* --- Groups shared between a school/clinic account and a professional ---
+   The school (owner) assigns a group to a professional's e-mail. Both accounts keep a copy of the group and its
+   children; each sync merges the copies through the shared_groups table (records are never lost). */
+const myEmail = () => ((AUTH && AUTH.user.email) || '').toLowerCase();
+const sharedIn = k => !!(k && k.sharedBy);                 // group I received from a school / clinic
+const assignedOut = k => !!(k && k.assign && k.assign.email); // group I own and assigned to someone
+function mergeKid(a, b){
+  const cl = x => JSON.parse(JSON.stringify(x)), byId = arr => Object.fromEntries((arr || []).map(x => [x.id, x]));
+  const c = cl(a), recs = byId(a.records); (b.records || []).forEach(r => { if (!recs[r.id]) recs[r.id] = r; });
+  c.records = Object.values(recs).sort((x, y) => (x.ts || 0) - (y.ts || 0));
+  const kk = x => x.n + '|' + x.date + '|' + x.area, ss = new Map((a.sessions || []).map(x => [kk(x), x])); (b.sessions || []).forEach(x => { if (!ss.has(kk(x))) ss.set(kk(x), x); }); c.sessions = [...ss.values()];
+  return c;
+}
+const kidOut = c => ({ id: c.id, name: c.name, dob: c.dob, set: c.set, records: c.records || [], sessions: c.sessions || [], created: c.created });
+async function syncSharedGroups(){
+  if (!AUTH || PREVIEW) return;
+  const me = myEmail(), mine = AUTH.user.id;
+  if (!S.classes.some(k => assignedOut(k) || sharedIn(k)) && !S.school && !S.classes.length && S.role === 'family') return;
+  let rows; try { rows = await sbFetch('/rest/v1/shared_groups?select=*'); } catch(e) { if (e.status === 404) return; throw e; }
+  rows = rows || [];
+  const del = new Set(S.deleted || []), seen = new Set();
+  for (const row of rows){
+    const owner = row.owner_id === mine, assignee = (row.teacher_email || '').toLowerCase() === me && !owner;
+    if (!owner && !assignee) continue;
+    seen.add(row.id);
+    const d = row.data || {}, g = d.group || {}, rdel = new Set(d.deleted || []);
+    let k = klass(row.id);
+    if (owner && (!k || del.has(row.id))){ try { await sbFetch('/rest/v1/shared_groups?id=eq.' + encodeURIComponent(row.id), { method:'DELETE' }); } catch(e) {} continue; }
+    if (owner && !assignedOut(k)){ try { await sbFetch('/rest/v1/shared_groups?id=eq.' + encodeURIComponent(row.id), { method:'DELETE' }); } catch(e) {} continue; }
+    if (assignee && !k){ if (del.has(row.id)) continue; k = { id: row.id, name: g.name || 'Group', set: g.set || 'prek', created: g.created || todayISO() }; S.classes.push(k); }
+    const remoteNewer = new Date(row.updated_at || 0).getTime() > (k.sharedSync || 0);
+    if (assignee){ k.sharedBy = { email: row.owner_email || '', name: d.ownerName || '' }; if (remoteNewer){ k.name = g.name || k.name; k.set = g.set || k.set; } }
+    const known = new Set(k.sharedKids || []), rk = Object.fromEntries((d.children || []).map(c => [c.id, c]));
+    // remote deletions
+    rdel.forEach(id => { const c = child(id); if (c && c.classId === k.id){ S.children = S.children.filter(x => x !== c); markDeleted(id); } });
+    // children present locally
+    S.children.filter(c => c.classId === k.id).forEach(c => {
+      const r = rk[c.id];
+      if (r){ const m = mergeKid(remoteNewer ? { ...c, name: r.name, dob: r.dob, set: r.set } : c, r); Object.keys(m).forEach(x => c[x] = m[x]); return; }
+      if (assignee && known.has(c.id) && remoteNewer) S.children = S.children.filter(x => x !== c);   // moved out of the group by the school
+    });
+    // children only in the shared copy
+    Object.values(rk).forEach(r => { if (child(r.id) || del.has(r.id) || rdel.has(r.id)) { const c = child(r.id); if (c && c.classId !== k.id && assignee) c.classId = k.id; return; }
+      S.children.push({ ...JSON.parse(JSON.stringify(r)), classId: k.id }); });
+    const kids = S.children.filter(c => c.classId === k.id);
+    const goneHere = [...known].filter(id => del.has(id));
+    const data = { group: { id: k.id, name: k.name, set: k.set, created: k.created }, ownerName: owner ? (S.name || '') : (d.ownerName || ''), teacherName: assignee ? (S.name || '') : (d.teacherName || ''),
+      children: kids.map(kidOut), deleted: [...new Set([...rdel, ...goneHere])].slice(-500) };
+    k.sharedKids = kids.map(c => c.id);
+    if (JSON.stringify(data) !== JSON.stringify({ group: d.group, ownerName: d.ownerName, teacherName: d.teacherName, children: d.children, deleted: d.deleted })){
+      const now = new Date().toISOString();
+      const res = await sbFetch('/rest/v1/shared_groups?id=eq.' + encodeURIComponent(row.id) + '&updated_at=eq.' + encodeURIComponent(row.updated_at), { method:'PATCH', headers:{ Prefer:'return=representation' }, body:{ data, updated_at: now, updated_by: mine } });
+      if (res && res.length) k.sharedSync = new Date(now).getTime();   // otherwise the other side changed it meanwhile: next sync merges again
+    } else k.sharedSync = new Date(row.updated_at || 0).getTime();
+  }
+  // groups I received that are no longer shared with me (unassigned or deleted by the school)
+  S.classes.filter(k => sharedIn(k) && !seen.has(k.id)).forEach(k => { S.children = S.children.filter(c => c.classId !== k.id); S.classes = S.classes.filter(x => x !== k); });
+  // new assignments made on this device
+  for (const k of S.classes.filter(k => assignedOut(k) && !seen.has(k.id))){
+    const kids = S.children.filter(c => c.classId === k.id), now = new Date().toISOString();
+    await sbFetch('/rest/v1/shared_groups', { method:'POST', headers:{ Prefer:'return=minimal' }, body:{ id: k.id, owner_id: mine, owner_email: me, teacher_email: k.assign.email, updated_at: now, updated_by: mine,
+      data: { group: { id: k.id, name: k.name, set: k.set, created: k.created }, ownerName: S.name || '', teacherName: '', children: kids.map(kidOut), deleted: [] } } });
+    k.sharedSync = new Date(now).getTime(); k.sharedKids = kids.map(c => c.id);
+  }
+}
+async function setAssignment(k, email){
+  email = (email || '').trim().toLowerCase();
+  const had = assignedOut(k) ? k.assign.email : '';
+  if (email) k.assign = { email, at: todayISO() }; else delete k.assign;
+  save();
+  if (had && had !== email){ try { await sbFetch('/rest/v1/shared_groups?id=eq.' + encodeURIComponent(k.id), { method:'DELETE' }); } catch(e) {} }
+  await cloudSync(true);
+}
+function assignSheet(k){
+  if (!AUTH) return sheet(`<h2>Assign this group</h2><p class="small muted">To share a group with a teacher or therapist, both of you need an account. Sign in first.</p><button class="btn primary block" data-auth="in">Sign in</button><button class="btn ghost block" data-auth="up" style="margin-top:8px">Create account</button>`, (el, close) => el.querySelectorAll('[data-auth]').forEach(b => b.onclick = () => { close(); authSheet(b.dataset.auth === 'up'); }));
+  sheet(`<h2>Assign this group</h2>
+    <p class="small muted">Enter the e-mail the teacher or therapist uses (or will use) to sign in to DDP Screening. You and the professional will both see this group, its children and every assessment, and both can assess and follow progress.</p>
+    <label class="f"><span>Professional's e-mail</span><input class="input" id="ge" type="email" inputmode="email" autocomplete="off" value="${esc(k.assign?.email || '')}" placeholder="teacher@school.com"></label>
+    <div class="tiny muted" style="margin:-6px 0 14px">The group appears in their <b>Groups</b> tab after they sign in with this e-mail.</div>
+    <div id="gerr" class="small" style="color:var(--red);margin-bottom:10px"></div>
+    <button class="btn primary block" id="gok">${assignedOut(k) ? 'Save' : 'Assign group'}</button>
+    ${assignedOut(k) ? '<button class="btn ghost block" id="gno" style="margin-top:10px;border-color:var(--red);color:var(--red)">Stop sharing</button>' : ''}`, (el, close) => {
+    el.querySelector('#gok').onclick = async () => {
+      const e = el.querySelector('#ge').value.trim().toLowerCase(), err = el.querySelector('#gerr');
+      if (!/^\S+@\S+\.\S+$/.test(e)) return err.textContent = I18N.t('Please enter a valid e-mail.');
+      if (e === myEmail()) return err.textContent = I18N.t('This is your own e-mail. Enter the professional\'s e-mail.');
+      const b = el.querySelector('#gok'); b.disabled = true; b.textContent = I18N.t('Please wait…');
+      await setAssignment(k, e); close(); route();
+      toast(syncState.status === 'error' ? 'Saved on this device. It will be shared at the next sync.' : 'Group shared');
+    };
+    el.querySelector('#gno')?.addEventListener('click', () => { close(); confirmSheet('Stop sharing this group?', 'The professional will no longer see this group. Your data stays here.', 'Stop sharing', async () => { await setAssignment(k, ''); route(); toast('Sharing stopped'); }); });
+  });
+}
+function groupShareCard(k){
+  if (sharedIn(k)) return `<div class="banner info"><div>🤝</div><div><div><b>Shared with you by ${esc(k.sharedBy.name || k.sharedBy.email)}</b></div>${k.sharedBy.name && k.sharedBy.email ? `<div class="tiny muted" data-noi18n>${esc(k.sharedBy.email)}</div>` : ''}<div>You both see this group and every assessment, and you can both assess and follow progress.</div></div></div>`;
+  if (!S.school) return '';
+  if (assignedOut(k)) return `<div class="card sky"><div class="row between" style="gap:10px"><div><div class="eyebrow" style="margin:0">Assigned professional</div><b style="word-break:break-all">${esc(k.assign.email)}</b><div class="tiny muted">You and this professional both follow this group.</div></div><button class="btn sm ghost" id="assignK">Change e-mail</button></div></div>`;
+  return `<div class="card sky"><div class="eyebrow">Assigned professional</div><p class="small" style="margin:0 0 10px">Assign this group to a teacher or therapist. You will both see the children and follow their progress.</p><button class="btn primary sm" id="assignK">Assign to a professional</button></div>`;
 }
 /* Update the data in place, keeping the same objects for each child and class, so a questionnaire or
    page that is open never ends up writing into an old copy (that would lose the result). */
@@ -2238,7 +2344,7 @@ function bindAccount(){
 }
 function authSheet(create){
   sheet(`<h2>${create ? 'Create your account' : 'Sign in'}</h2>
-    <p class="small muted">${create ? 'Your children, classes and screenings on this device will be saved to your new account.' : 'Your data will appear on this device and stay in sync.'}</p>
+    <p class="small muted">${create ? 'Your children, groups and screenings on this device will be saved to your new account.' : 'Your data will appear on this device and stay in sync.'}</p>
     <label class="f"><span>E-mail</span><input class="input" id="ae" type="email" autocomplete="email" inputmode="email"></label>
     <label class="f"><span>Password ${create ? '(at least 8 characters)' : ''}</span><input class="input" id="ap" type="password" autocomplete="${create ? 'new-password' : 'current-password'}"></label>
     ${create ? `<label class="row small" style="align-items:flex-start;gap:10px;margin:4px 0 14px"><input type="checkbox" id="aok" style="width:20px;height:20px;flex:0 0 20px"> <span>I agree that my data (and the children's data I record, with the authorisation of their families or school) is stored securely in my account to provide this service.</span></label>` : ''}
@@ -2435,13 +2541,13 @@ async function importCloudShares(){
   if (!AUTH || !AUTH.isAdmin) return 0;
   let rows; try { rows = await sbFetch('/rest/v1/shares?select=*&order=created_at.asc&limit=1000'); } catch(e) { return 0; }
   S.admin = S.admin || { shared:{} }; S.admin.shared = S.admin.shared || {}; S.admin.classes = S.admin.classes || {};
-  if (!S.admin.restoredClassKids){  // bring back the class students removed on 30 Nov 2026 (whole-class-only sharing, since cancelled)
+  if (!S.admin.restoredClassKids){  // bring back the group students removed on 30 Nov 2026 (whole-class-only sharing, since cancelled)
     S.undeleted = S.undeleted || []; let r = 0;
     rows.forEach(row => { const x = row.payload || {}, sd = row.sender || x.sender || x.family || {};
       (x.children || []).forEach(c => { if (!c.classId || !S.admin.classes[c.classId] || S.admin.shared[c.id]) return;
         S.admin.shared[c.id] = { receivedAt: row.created_at.slice(0, 10), sentAt: row.created_at, sender: sd, service: row.service || x.service || 'followup', child: c };
         S.deleted = (S.deleted || []).filter(id => id !== 'a:' + c.id); if (!S.undeleted.includes('a:' + c.id)) S.undeleted.push('a:' + c.id); r++; }); });
-    S.admin.restoredClassKids = true; save(); if (r) setTimeout(() => toast(r + ' class student' + (r > 1 ? 's' : '') + ' restored'), 400);
+    S.admin.restoredClassKids = true; save(); if (r) setTimeout(() => toast(r + ' group student' + (r > 1 ? 's' : '') + ' restored'), 400);
   }
   const done = new Set(S.admin.importedShares || []); let n = 0;
   rows.forEach(row => { if (done.has(row.id)) return; const x = row.payload || {}, sd = row.sender || x.sender || x.family || {};
@@ -2518,7 +2624,7 @@ function prAgeNote(c){
   const k = c.classId && klass(c.classId) ? klass(c.classId) : { set: c.set };
   const f = ageFit(c, k); if (!f) return '';
   const m = ageMonths(c.dob), fit = SET[suggestSet(m)].name, col = FIT_COL[f], nm = esc(c.name.split(' ')[0]);
-  const grp = k.name ? L(`the class ${esc(k.name)} (${SET[k.set].name} set)`, `da turma ${esc(k.name)} (conjunto ${SET[k.set].name})`, `de la clase ${esc(k.name)} (conjunto ${SET[k.set].name})`) : L(`the ${SET[k.set].name} set`, `do conjunto ${SET[k.set].name}`, `del conjunto ${SET[k.set].name}`);
+  const grp = k.name ? L(`the group ${esc(k.name)} (${SET[k.set].name} set)`, `do grupo ${esc(k.name)} (conjunto ${SET[k.set].name})`, `del grupo ${esc(k.name)} (conjunto ${SET[k.set].name})`) : L(`the ${SET[k.set].name} set`, `do conjunto ${SET[k.set].name}`, `del conjunto ${SET[k.set].name}`);
   const txt = L(
     `<b style="color:${col}">Age note: ${f < 0 ? 'younger' : 'older'} than the group.</b> At ${m} months, ${nm} is ${f < 0 ? 'below' : 'above'} the age range of ${grp}, ${setRange(k.set)}; the age fits the <b>${fit}</b> set. Results were rated with the ${SET[k.set].name} rubrics; the expected level for age (${lv(expectedScore(k.set, m)-1)}) takes this into account.`,
     `<b style="color:${col}">Observação de idade: ${f < 0 ? 'mais nova' : 'mais velha'} que o grupo.</b> Aos ${m} meses, ${nm} está ${f < 0 ? 'abaixo' : 'acima'} da faixa etária ${grp}, ${setRange(k.set)}; a idade corresponde ao conjunto <b>${fit}</b>. Os resultados foram avaliados com as rubricas ${SET[k.set].name}; o nível esperado para a idade (${lv(expectedScore(k.set, m)-1)}) leva isso em conta.`, `<b style="color:${col}">Nota sobre la edad: ${f < 0 ? 'menor' : 'mayor'} que el grupo.</b> Con ${m} meses, ${nm} está ${f < 0 ? 'por debajo' : 'por encima'} del rango de edad ${grp}, ${setRange(k.set)}; la edad corresponde al conjunto <b>${fit}</b>. Los resultados se valoraron con las rúbricas ${SET[k.set].name}; el nivel esperado para la edad (${lv(expectedScore(k.set, m)-1)}) lo tiene en cuenta.`);
@@ -2552,7 +2658,7 @@ function _printChild(c, ts){
   ${prProgress(pr, L('Progress', 'Progresso', 'Progreso'), esc(c.name))}
   <section class="pr-page">${prHead(L('Results by strand', 'Resultados por strand', 'Resultados por subárea'), esc(c.name))}
     ${AREAS.filter(a => p.scores[a.id]).map(a => prBars(a, p.scores[a.id])).join('')}
-    ${mk.length ? `<div class="pr-avoid" style="font-size:9pt;margin-top:8px"><b>${L('Special markers (compared with the class)', 'Marcadores especiais (em comparação com a turma)', 'Marcadores especiales (en comparación con la clase)')}</b>${mk.map(x => `<div>${x.type === 'below' ? L('⚠️ Below the class, but adequate for age', '⚠️ Abaixo da turma, mas adequado para a idade', '⚠️ Por debajo de la clase, pero adecuado para la edad') : L('⭐ Above the class, but adequate for age', '⭐ Acima da turma, mas adequado para a idade', '⭐ Por encima de la clase, pero adecuado para la edad')}: ${esc(trStrand(x.area, x.strand))} (${loc(x.area).short})</div>`).join('')}</div>` : ''}
+    ${mk.length ? `<div class="pr-avoid" style="font-size:9pt;margin-top:8px"><b>${L('Special markers (compared with the group)', 'Marcadores especiais (em comparação com o grupo)', 'Marcadores especiales (en comparación con el grupo)')}</b>${mk.map(x => `<div>${x.type === 'below' ? L('⚠️ Below the group, but adequate for age', '⚠️ Abaixo do grupo, mas adequado para a idade', '⚠️ Por debajo del grupo, pero adecuado para la edad') : L('⭐ Above the group, but adequate for age', '⭐ Acima do grupo, mas adequado para a idade', '⭐ Por encima del grupo, pero adecuado para la edad')}: ${esc(trStrand(x.area, x.strand))} (${loc(x.area).short})</div>`).join('')}</div>` : ''}
     ${prFoot()}
   </section>
   <section class="pr-page">${prHead(L('Intervention recommendation', 'Recomendação de intervenção', 'Recomendación de intervención'), esc(c.name))}
@@ -2567,22 +2673,22 @@ function _printClass(k){
   const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL);
   const nY = cp.kids.filter(c => ageFit(c, k) < 0).length, nO = cp.kids.filter(c => ageFit(c, k) > 0).length;
   realPrint(`
-  <section class="pr-page">${prHead(L('Class Screening Report', 'Relatório de Triagem da Turma', 'Informe de Cribado de la Clase'), `${L('Issued', 'Emitido em', 'Emitido el')} ${fmtDate(todayISO())}`)}
+  <section class="pr-page">${prHead(L('Group Screening Report', 'Relatório de Triagem do Grupo', 'Informe de Cribado del Grupo'), `${L('Issued', 'Emitido em', 'Emitido el')} ${fmtDate(todayISO())}`)}
     <div style="font-family:'Playfair Display',serif;font-size:24pt;color:var(--blue)">${esc(k.name)}</div>
-    <div style="font-size:9pt;color:var(--mute);margin-bottom:10px">${L(`${SET[k.set].name} set · ${cp.n} students · class level = majority (mode) per strand`, `Conjunto ${SET[k.set].name} · ${cp.n} alunos · nível da turma = maioria (moda) por strand`, `Conjunto ${SET[k.set].name} · ${cp.n} alumnos · nivel de la clase = mayoría (moda) por subárea`)}</div>
+    <div style="font-size:9pt;color:var(--mute);margin-bottom:10px">${L(`${SET[k.set].name} set · ${cp.n} students · group level = majority (mode) per strand`, `Conjunto ${SET[k.set].name} · ${cp.n} alunos · nível do grupo = maioria (moda) por strand`, `Conjunto ${SET[k.set].name} · ${cp.n} alumnos · nivel del grupo = mayoría (moda) por subárea`)}</div>
     <div style="display:flex;gap:16px;align-items:center"><div style="flex:0 0 58%">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
     <div style="flex:1;font-size:9pt">${areaList(vals)}<div style="margin-top:8px;color:var(--mute);font-size:8pt">${colourKey()}</div></div></div>
     <div style="background:var(--pink-2);border-radius:8px;padding:10px 12px;font-size:9.5pt;margin-top:10px"><b>${L('Group priorities.', 'Prioridades do grupo.', 'Prioridades del grupo.')}</b> ${need.length ? need.map(a => loc(a).name).join(', ') + L('. See the intervention recommendation.', '. Veja a recomendação de intervenção.', '. Consulta la recomendación de intervención.') : L('No area below the goal for the group.', 'Nenhuma área abaixo da meta para o grupo.', 'Ninguna área por debajo de la meta para el grupo.')}</div>
     ${prFoot()}
   </section>
-  ${prProgress(classProgress(k), L('Class progress', 'Progresso da turma', 'Progreso de la clase'), esc(k.name))}
+  ${prProgress(classProgress(k), L('Group progress', 'Progresso do grupo', 'Progreso del grupo'), esc(k.name))}
   <section class="pr-page">${prHead(L('Intervention recommendation', 'Recomendação de intervenção', 'Recomendación de intervención'), esc(k.name))}${prIntervention(need, vals)}${prFoot()}</section>
-  <section class="pr-page">${prHead(L('Class results by strand', 'Resultados da turma por strand', 'Resultados de la clase por subárea'), esc(k.name))}${AREAS.filter(a => cp.scores[a.id]).map(a => prBars(a, cp.scores[a.id])).join('')}${prFoot()}</section>
+  <section class="pr-page">${prHead(L('Group results by strand', 'Resultados do grupo por strand', 'Resultados del grupo por subárea'), esc(k.name))}${AREAS.filter(a => cp.scores[a.id]).map(a => prBars(a, cp.scores[a.id])).join('')}${prFoot()}</section>
   <section class="pr-page">${prHead(L('Students and flags', 'Alunos e sinalizações', 'Alumnos y señales'), esc(k.name))}
     <table class="pr-table"><tr><th>${L('Student', 'Aluno', 'Alumno/a')}</th><th>${L('Age', 'Idade', 'Edad')}</th>${AREAS.map(a => `<th>${loc(a).short}</th>`).join('')}<th>${L('Markers', 'Marcadores', 'Marcadores')}</th></tr>
     ${cp.kids.sort((a, b) => a.name.localeCompare(b.name)).map(c => { const p = profile(c), mk = markers(c), f = ageFit(c, k);
       return `<tr><td>${f ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[f]};margin-right:4px"></span>` : ''}${esc(c.name)}</td><td style="white-space:nowrap">${ageMonths(c.dob)}m${f ? `<div style="color:${FIT_COL[f]};font-weight:600;font-size:7.5pt">${f < 0 ? L('younger', 'mais nova', 'menor') : L('older', 'mais velha', 'mayor')}: ${SET[suggestSet(ageMonths(c.dob))].name}</div>` : ''}</td>${AREAS.map(a => { const v = p.scores[a.id] ? avg(p.scores[a.id]) : null; return `<td style="color:${barColor(v)};font-weight:700">${r1(v)}</td>`; }).join('')}<td>${mk.filter(x => x.type==='below').length ? '⚠️' + mk.filter(x => x.type==='below').length + ' ' : ''}${mk.filter(x => x.type==='above').length ? '⭐' + mk.filter(x => x.type==='above').length : ''}</td></tr>`; }).join('')}</table>
-    <div style="font-size:8pt;color:var(--mute);margin-top:6px">${L('Scores: red 0–1.9 (needs intervention) · yellow 2–2.9 (needs support) · green 3–3.9 (on target) · blue 4 (advanced). ⚠️ below the class but adequate for age · ⭐ above the class but adequate for age (number of strands).', 'Pontuações: vermelho 0–1.9 (precisa de intervenção) · amarelo 2–2.9 (precisa de apoio) · verde 3–3.9 (dentro do esperado) · azul 4 (avançado). ⚠️ abaixo da turma, mas adequado para a idade · ⭐ acima da turma, mas adequado para a idade (número de strands).', 'Puntuaciones: rojo 0–1,9 (necesita intervención) · amarillo 2–2,9 (necesita apoyo) · verde 3–3,9 (dentro de lo esperado) · azul 4 (avanzado). ⚠️ por debajo de la clase, pero adecuado para la edad · ⭐ por encima de la clase, pero adecuado para la edad (número de subáreas).')}</div>
+    <div style="font-size:8pt;color:var(--mute);margin-top:6px">${L('Scores: red 0–1.9 (needs intervention) · yellow 2–2.9 (needs support) · green 3–3.9 (on target) · blue 4 (advanced). ⚠️ below the group but adequate for age · ⭐ above the group but adequate for age (number of strands).', 'Pontuações: vermelho 0–1.9 (precisa de intervenção) · amarelo 2–2.9 (precisa de apoio) · verde 3–3.9 (dentro do esperado) · azul 4 (avançado). ⚠️ abaixo do grupo, mas adequado para a idade · ⭐ acima do grupo, mas adequado para a idade (número de strands).', 'Puntuaciones: rojo 0–1,9 (necesita intervención) · amarillo 2–2,9 (necesita apoyo) · verde 3–3,9 (dentro de lo esperado) · azul 4 (avanzado). ⚠️ por debajo del grupo, pero adecuado para la edad · ⭐ por encima del grupo, pero adecuado para la edad (número de subáreas).')}</div>
     ${nY || nO ? `<div style="font-size:8pt;margin-top:6px"><b>${L(`Age vs. the ${SET[k.set].name} set (${setRange(k.set)}):`, `Idade em relação ao conjunto ${SET[k.set].name} (${setRange(k.set)}):`, `Edad en relación con el conjunto ${SET[k.set].name} (${setRange(k.set)}):`)}</b> <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[-1]}"></span> ${L('younger than the group', 'mais novos que o grupo', 'menores que el grupo')} (${nY}) · <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FIT_COL[1]}"></span> ${L('older than the group', 'mais velhos que o grupo', 'mayores que el grupo')} (${nO}). ${L("The set named is the one that fits the child's age.", 'O conjunto indicado é o que corresponde à idade da criança.', 'El conjunto indicado es el que corresponde a la edad del niño o niña.')}</div>` : ''}
     ${prFoot()}
   </section>`);
@@ -2612,7 +2718,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.225123';
+const APP_VERSION = '20261201.230821';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

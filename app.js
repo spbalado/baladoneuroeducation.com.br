@@ -1114,6 +1114,18 @@ function viewDDP(){
       <p class="small muted">The reported positive impact reflects the creator's professional experience and classroom observations. Further systematic research is needed to establish and quantify its effectiveness across different educational contexts.</p>
     </div>
     <div class="card">
+      <h2>Understand my rubrics</h2>
+      ${P('The content of my rubrics, their milestones and their timing come from internationally recognised scientific literature, developmental theories and professional guidance from authoritative organisations such as the Centers for Disease Control and Prevention (CDC), the American Academy of Pediatrics (AAP) and the World Health Organization (WHO).')}
+      ${P('The goal of DDP is to provide data that supports instructional planning that is age-appropriate and developmentally stimulating, supporting children\'s natural growth and development. It is not meant to push children, but to bring them closer and closer to their full potential.')}
+      <h3>Why only four levels?</h3>
+      ${P('Because each rubric set covers one school year: from the age at which a child might start it to the age at which a child might finish it, with what the child should be doing at every 6-month step along the way.')}
+      <div class="card sky" style="margin:10px 0">
+        <div class="eyebrow">Example · PreK</div>
+        <p style="margin:6px 0 0">A child would normally start PreK at 4 years old. For different reasons, however, a child may be placed in PreK at around 3 years and 8 months, which is plausible in the school system. Give or take a few months, the teacher might be working with a child of about 3 and a half. To capture that, make growth visible and identify the pedagogical needs that child may have, the PreK rubric starts at 3 and a half (42 months) and moves in 6-month steps up to 5 years old (60 months), when a child is expected to finish PreK and move up to Kindergarten.</p>
+      </div>
+      ${P('So the idea is to connect where the child is, where they should be, and how we can help them get there.')}
+    </div>
+    <div class="card">
       <h2>The relationship between DDP and the Interaction Protocol</h2>
       ${P('DDP and the Interaction Protocol constitute two interconnected and complementary dimensions of the same pedagogical approach. They are designed to work hand in hand.')}
       ${P('DDP provides the developmental framework that informs teachers about what to observe, assess, prioritise and plan. The Interaction Protocol provides the practical methodology that guides how teachers interact with children, mediate learning, scaffold emerging competencies and create meaningful opportunities for development.')}
@@ -1998,7 +2010,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.180824';
+const APP_VERSION = '20261201.202705';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

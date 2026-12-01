@@ -271,29 +271,31 @@ const areaIcon = a => `<div class="area-ico">${svg(a.icon)}</div>`;
 
 /* ---------- Radar chart ---------- */
 function radar(series, opts = {}){
+  const AX = opts.axes || AREAS, lab = a => opts.axes ? a.short : loc(a).short;
   const W = 340, H = 300, cx = W/2, cy = 150, R = 104, n = 6;
   const pt = (i, r) => [cx + r * Math.sin(2*Math.PI*i/n), cy - r * Math.cos(2*Math.PI*i/n)];
   let g = '';
   [1,2,3,4].forEach(l => {
-    g += `<polygon points="${AREAS.map((_, i) => pt(i, R*l/4).join(',')).join(' ')}" fill="${l===3?'rgba(246,199,207,.18)':'none'}" stroke="#E3DBCF" stroke-width="1"/>`;
+    g += `<polygon points="${AX.map((_, i) => pt(i, R*l/4).join(',')).join(' ')}" fill="${l===3?'rgba(246,199,207,.18)':'none'}" stroke="#E3DBCF" stroke-width="1"/>`;
   });
-  AREAS.forEach((a, i) => {
+  AX.forEach((a, i) => {
     const [x, y] = pt(i, R); g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#E3DBCF"/>`;
     const [lx, ly] = pt(i, R + 22); const anc = Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end';
-    g += `<text x="${lx}" y="${ly + 4}" text-anchor="${anc}" font-size="11" font-weight="600" fill="#24384B" font-family="Montserrat,sans-serif">${loc(a).short}</text>`;
+    g += `<text x="${lx}" y="${ly + 4}" text-anchor="${anc}" font-size="11" font-weight="600" fill="#24384B" font-family="Montserrat,sans-serif">${esc(lab(a))}</text>`;
   });
   [1,2,3,4].forEach(l => g += `<text x="${cx + 3}" y="${cy - R*l/4 + 3}" font-size="8" fill="#9AA6B2" font-family="Montserrat">${l}</text>`);
   series.forEach(s => {
-    const pts = AREAS.map((a, i) => pt(i, R * Math.max(0, (s.values[a.id] || 0)) / 4));
+    const pts = AX.map((a, i) => pt(i, R * Math.max(0, (s.values[a.id] || 0)) / 4));
     if (s.dashed) g += `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${s.color}" stroke-width="2" stroke-dasharray="5 4"/>`;
     else if (s.ghost) g += `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="${s.color}" fill-opacity=".10" stroke="${s.color}" stroke-width="1.8" stroke-linejoin="round"/>`;
     else {
       g += `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="${s.color}" fill-opacity=".18" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round"/>`;
-      AREAS.forEach((a, i) => { const v = s.values[a.id]; if (!v) return; const st = status(v).k; const col = COL[st];
+      AX.forEach((a, i) => { const v = s.values[a.id]; if (!v) return; const st = status(v).k; const col = COL[st];
         g += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="5" fill="${col}" stroke="#fff" stroke-width="2"/>`; });
     }
   });
-  return `<svg viewBox="-36 0 ${W+72} ${H}" width="100%" role="img" aria-label="Radar chart of the six development areas">${g}</svg>`;
+  const pad = opts.axes ? 64 : 36;
+  return `<svg viewBox="-${pad} 0 ${W + pad * 2} ${H}" width="100%" role="img" aria-label="${opts.label || 'Radar chart of the six development areas'}">${g}</svg>`;
 }
 const barColor = v => COL[status(v).k];
 
@@ -361,6 +363,8 @@ const routes = [
   [/^#\/about$/, viewAbout],
   [/^#\/ddp$/, viewDDP],
   [/^#\/world$/, viewWorld],
+  [/^#\/teach$/, viewTeach],
+  [/^#\/teach\/report$/, viewTeachReport],
   [/^#\/settings$/, viewSettings],
   [/^#\/admin$/, viewAdmin],
   [/^#\/admin\/child\/(\w+)$/, viewAdminChild],
@@ -1172,6 +1176,177 @@ function viewChildReport(id, tsStr){
 }
 
 /* --- Classes --- */
+/* ---------- "How is my teaching?" — teacher self-assessment (DDP + Interaction Protocol) ---------- */
+const TEACH = {
+  scale: ['Rarely', 'Sometimes', 'Often', 'Consistently'],
+  domains: [
+    { id: 'obs', short: 'Observation', name: 'Developmental observation & assessment', items: [
+      'I observe each child regularly and record evidence of what they can do.',
+      'I use developmental indicators (such as the DDP rubrics) to understand where each child is.',
+      'I reassess the children periodically and compare their progress over time.',
+      'I share my observations with families in a clear and positive way.'],
+      tip: 'Choose two or three children a day to observe closely and note one piece of evidence per area. Short, regular notes are more useful than long, occasional reports.' },
+    { id: 'plan', short: 'Planning', name: 'Development-driven planning', items: [
+      'My planning starts from the children\'s developmental needs, not only from the curriculum content.',
+      'I plan different levels of challenge for the same activity (differentiation).',
+      'I set a clear developmental goal for each activity.',
+      'I adjust my plans based on what I observe during the week.'],
+      tip: 'Start each week from your class profile: pick the area where the group needs most support and plan one activity with three levels of challenge for it.' },
+    { id: 'interact', short: 'Interaction', name: 'Interaction & scaffolding', items: [
+      'I ask open-ended questions that invite the children to think and explain.',
+      'I wait and give children time to answer before I help.',
+      'I offer just enough support for the child to succeed, and then step back.',
+      'I follow the children\'s interests and expand on their ideas during play.'],
+      tip: 'Practise the pause: after a question, count silently to five before helping. Then describe what the child is doing and add one new idea or word.' },
+    { id: 'lang', short: 'Language', name: 'Bilingual language environment', items: [
+      'I model rich vocabulary in the target language throughout the day.',
+      'I use visuals, gestures and routines to make the second language understandable.',
+      'I value the children\'s home language and allow it as a bridge.',
+      'I create daily opportunities for the children to talk, not only to listen.'],
+      tip: 'Plan the key words of each activity in advance, support them with images and gestures, and create moments where the children speak more than you.' },
+    { id: 'env', short: 'Environment', name: 'Learning environment & materials', items: [
+      'Materials are within the children\'s reach and organised with visual labels.',
+      'The environment offers open-ended materials for exploration.',
+      'Learning areas are clearly defined and rotated with purpose.',
+      'The environment reflects the children\'s identities and cultures.'],
+      tip: 'Look at your room from the children\'s height. Remove what is not used, add open-ended materials and label shelves with pictures so the children can choose on their own.' },
+    { id: 'emo', short: 'Emotional climate', name: 'Emotional climate & self-regulation', items: [
+      'I name and validate the children\'s emotions.',
+      'I teach and model calming strategies (breathing, a calm corner).',
+      'Routines are predictable and transitions are announced in advance.',
+      'I build a warm, individual relationship with every child.'],
+      tip: 'Announce transitions with a visual or a song, name emotions out loud during the day and keep a calm corner with two or three simple strategies the children know.' }
+  ]
+};
+const teachVals = sc => Object.fromEntries(TEACH.domains.map(d => { const a = (sc[d.id] || []).filter(Boolean); return [d.id, a.length ? a.reduce((x, y) => x + y, 0) / a.length : null]; }));
+const teachDone = sc => TEACH.domains.every(d => d.items.every((_, i) => (sc[d.id] || [])[i]));
+function teachCard(){
+  const last = (S.teach && S.teach.results || []).slice(-1)[0];
+  return `<div class="card sky"><div class="eyebrow">Self-assessment</div><h3 style="margin:4px 0 6px">How is my teaching?</h3>
+    <p class="small" style="margin:0 0 10px">Reflect on your practice in six areas (24 short statements, about 5 minutes) and receive a report with your strengths, areas to grow and next steps.</p>
+    <div class="stack"><a class="btn primary block" href="#/teach">${S.teach && S.teach.draft ? 'Continue my self-assessment' : last ? 'Do a new self-assessment' : 'Start my self-assessment'}</a>
+    ${last ? `<a class="btn ghost block" href="#/teach/report">See my last report (${fmtDate(last.date)})</a>` : ''}
+    <a class="btn ghost block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(I18N.t('Hello Dr Suellen Balado! I am a teacher and I would like to schedule a mentoring session with you.'))}">Request mentoring with Dr Suellen Balado</a></div></div>`;
+}
+function viewTeach(){
+  S.teach = S.teach || {}; const sc = S.teach.draft = S.teach.draft || {};
+  topbar({ back:'#/classes', title:'How is my teaching?', sub:'Self-assessment' });
+  const total = TEACH.domains.length * 4, answered = () => TEACH.domains.reduce((t, d) => t + (sc[d.id] || []).filter(Boolean).length, 0);
+  render(`
+    <div class="card"><p class="small" style="margin:0">For each statement, choose how often it describes your practice today. There are no right or wrong answers: be honest, this is for you.</p>
+      <div class="tiny muted" style="margin-top:8px">${TEACH.scale.map((x, i) => `<span style="margin-right:10px">${i + 1} = <span>${x}</span></span>`).join('')}</div>
+      <div class="tiny" style="margin-top:6px" id="tProg"></div></div>
+    ${TEACH.domains.map((d, di) => `<div class="card"><div class="eyebrow">${di + 1} · ${d.short}</div><h3 style="margin:4px 0 8px">${d.name}</h3>
+      ${d.items.map((it, i) => `<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="small" style="margin-bottom:8px">${it}</div>
+        <div class="seg" data-d="${d.id}" data-i="${i}">${TEACH.scale.map((x, v) => `<button type="button" data-v="${v + 1}" class="${(sc[d.id] || [])[i] === v + 1 ? 'on' : ''}" style="font-size:12px;padding:8px 4px">${x}</button>`).join('')}</div></div>`).join('')}</div>`).join('')}
+    <div class="tiny" style="color:var(--green);margin:0 2px 8px">✓ Progress is saved automatically. You can leave and continue later.</div>
+    <button class="btn primary block" id="tFin">Review and finish</button>
+  `, { tab:'#/classes' });
+  const prog = () => { $('#tProg').textContent = `${answered()} / ${total}`; };
+  prog();
+  document.querySelectorAll('.seg[data-d]').forEach(g => g.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return;
+    const arr = sc[g.dataset.d] = sc[g.dataset.d] || []; arr[+g.dataset.i] = +b.dataset.v; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); S.teach.draftUpdated = Date.now(); save(); prog(); });
+  $('#tFin').onclick = () => { if (!teachDone(sc)) return toast('Please answer every statement'); teachFinish(sc); };
+}
+function teachFinish(sc){
+  const fam = S.family || {};
+  sheet(`<h2>Finish and send</h2>
+    <p class="small muted">Your report will be ready right away. A copy goes to Dr Suellen Balado, and you can send a copy to your e-mail.</p>
+    <label class="f"><span>Your name</span><input class="input" id="tN" value="${esc(S.name || fam.parent || '')}"></label>
+    <label class="f"><span>E-mail</span><input class="input" id="tE" type="email" value="${esc(AUTH ? AUTH.user.email : (fam.contact && /@/.test(fam.contact) ? fam.contact : ''))}"></label>
+    <label class="f"><span>School (optional)</span><input class="input" id="tS" value="${esc(fam.org || (S.brand || {}).org || '')}"></label>
+    <label class="f"><span>WhatsApp (optional)</span><input class="input" id="tW" inputmode="tel" value="${esc(fam.contact && !/@/.test(fam.contact) ? fam.contact : '')}"></label>
+    <label class="row small" style="gap:10px;margin:4px 0 12px;align-items:flex-start"><input type="checkbox" id="tOk" checked style="width:20px;height:20px;flex:0 0 20px"> <span>I agree to send a copy of my self-assessment to Dr Suellen Balado.</span></label>
+    <button class="btn primary block" id="tGo">Finish and send</button>`, (el, close) => {
+    const g = id => el.querySelector(id);
+    g('#tGo').onclick = async () => {
+      const name = g('#tN').value.trim(), email = g('#tE').value.trim();
+      if (!name) return toast('Please write your name');
+      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Please enter a valid e-mail.');
+      const res = { id: uid(), date: todayISO(), name, email, school: g('#tS').value.trim(), whatsapp: g('#tW').value.trim(), scores: JSON.parse(JSON.stringify(sc)) };
+      S.teach.results = S.teach.results || []; S.teach.results.push(res); delete S.teach.draft; S.name = S.name || name; save();
+      g('#tGo').disabled = true;
+      if (g('#tOk').checked){
+        try { await sbFetch('/rest/v1/teacher_assessments', { method:'POST', auth: !!AUTH, headers:{ Prefer:'return=minimal' },
+          body: { name, email, school: res.school, whatsapp: res.whatsapp, country: S.country || null, scores: res.scores, averages: teachVals(res.scores) } }); res.sent = true; save(); }
+        catch(e) { toast(I18N.t('Could not send:') + ' ' + e.message); }
+      }
+      close(); location.hash = '#/teach/report';
+    };
+  });
+}
+function teachSummary(res){
+  const v = teachVals(res.scores), ds = TEACH.domains;
+  const strong = ds.filter(d => v[d.id] >= 3).sort((a, b) => v[b.id] - v[a.id]), grow = ds.filter(d => v[d.id] < 3).sort((a, b) => v[a.id] - v[b.id]);
+  return { v, strong, grow, avg: ds.reduce((t, d) => t + v[d.id], 0) / ds.length };
+}
+const TEACH_ENC = 'Thank you for taking the time to reflect on your teaching. Self-assessment is one of the most powerful tools for professional growth: every strength you see here is something the children already feel every day, and every area to grow is an opportunity, not a failure. Small, intentional changes in how we observe, plan and interact make a big difference in children\'s development. Keep going — you are not alone on this journey.';
+function teachReportBody(res, T){
+  const { v, strong, grow, avg } = teachSummary(res), ax = TEACH.domains.map(d => ({ id: d.id, short: T(d.short) }));
+  return `
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+      <div style="flex:1 1 260px;max-width:360px">${radar([{ values: v, color:'#355A7C' }, { values: Object.fromEntries(TEACH.domains.map(d => [d.id, 3])), color:'#B8506A', dashed:true }], { axes: ax, label: T('How is my teaching?') })}</div>
+      <div style="flex:1 1 200px">${TEACH.domains.map(d => `<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #E3DBCF;padding:5px 0;font-size:13px"><span>${T(d.name)}</span><b style="color:${barColor(v[d.id])}">${r1(v[d.id])}</b></div>`).join('')}
+        <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><b>${T('Overall')}</b><b>${r1(avg)}</b></div>
+        <div style="font-size:11px;color:#7A8794">${T('Scale')}: ${TEACH.scale.map((x, i) => `${i + 1} ${I18N.t(x)}`).join(' · ')} · ${T('Dashed line: Often (3)')}</div></div></div>
+    <div style="background:#E3F1EA;border-radius:12px;padding:12px 14px;margin-top:14px"><b style="color:#2F7D5B">💪 ${T('Your strengths')}</b>
+      ${strong.length ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:13px">${strong.map(d => `<li><b>${T(d.name)}</b> (${r1(v[d.id])})</li>`).join('')}</ul>` : `<p style="font-size:13px;margin:6px 0 0">${T('Your strengths will show up here as your practice grows. Every step counts!')}</p>`}</div>
+    <div style="background:#FDF1D8;border-radius:12px;padding:12px 14px;margin-top:10px"><b style="color:#9A6A0C">🌱 ${T('Areas to grow')}</b>
+      ${grow.length ? grow.map(d => `<div style="margin-top:8px;font-size:13px"><b>${T(d.name)}</b> (${r1(v[d.id])})<div style="margin-top:2px">${T(d.tip)}</div></div>`).join('') : `<p style="font-size:13px;margin:6px 0 0">${T('All six areas are at Often or above. Keep refining and sharing your practice with colleagues.')}</p>`}</div>
+    <div style="background:#FBE7EC;border-radius:12px;padding:14px;margin-top:10px"><p style="font-size:13px;margin:0 0 8px">${T(TEACH_ENC)}</p>
+      <p style="font-size:13px;margin:0"><b>Dr Suellen Balado</b><br>${T('Pedagogical mentoring')} · WhatsApp +55 21 99986-4676 · Instagram @${CONFIG.instagram || 'suellenbalado.educacaobilingue'} · baladoneuroeducation.com.br</p></div>`;
+}
+function viewTeachReport(){
+  const res = (S.teach && S.teach.results || []).slice(-1)[0]; if (!res) return location.hash = '#/teach';
+  topbar({ back:'#/classes', title:'How is my teaching?', sub:`Self-assessment · ${fmtDate(res.date)}` });
+  render(`
+    ${res.sent ? `<div class="banner info"><div>✓</div><div>A copy was sent to Dr Suellen Balado.</div></div>` : ''}
+    <div class="card"><div class="eyebrow">Self-assessment report</div><h2 style="margin:4px 0 2px" data-noi18n>${esc(res.name)}</h2><div class="tiny muted">${fmtDate(res.date)}${res.school ? ' · <span data-noi18n>' + esc(res.school) + '</span>' : ''}</div>
+      <div style="margin-top:8px">${teachReportBody(res, s => s)}</div></div>
+    <div class="stack">
+      <button class="btn primary block" id="tPdf">Download the report (PDF)</button>
+      <a class="btn soft block" id="tMail" href="#">Send a copy to my e-mail</a>
+      <a class="btn ghost block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(I18N.t('Hello Dr Suellen Balado! I have just done the self-assessment “How is my teaching?” and I would like to schedule a mentoring session with you.'))}">Request mentoring with Dr Suellen Balado</a>
+      <a class="btn ghost block" href="#/teach">Do a new self-assessment</a></div>
+  `, { tab:'#/classes' });
+  $('#tPdf').onclick = () => realPrint(`<section class="pr-page">${prHead(I18N.t('How is my teaching?') + ' — ' + I18N.t('Self-assessment report'), fmtDate(res.date))}
+    <div style="font-family:'Playfair Display',serif;font-size:22pt;color:var(--blue);margin:6px 0">${esc(res.name)}</div>${res.school ? `<div style="font-size:9pt;color:var(--mute);margin-bottom:10px">${esc(res.school)}</div>` : ''}
+    ${teachReportBody(res, s => I18N.t(s))}
+    <div class="pr-foot" style="display:flex;gap:10px;align-items:center"><img src="assets/logo-mark.png" alt="Balado" style="height:22px"><span>DDP · Development Driven Planning — © Dr Suellen Balado · Balado Neuro Education</span></div></section>`);
+  $('#tMail').onclick = e => { e.preventDefault();
+    const { v, strong, grow } = teachSummary(res), T = s => I18N.t(s);
+    const body = [`${T('How is my teaching?')} — ${T('Self-assessment report')} · ${fmtDate(res.date)}`, '', ...TEACH.domains.map(d => `${T(d.name)}: ${r1(v[d.id])}`), '',
+      `${T('Your strengths')}: ${strong.map(d => T(d.short)).join(', ') || '—'}`, `${T('Areas to grow')}: ${grow.map(d => T(d.short)).join(', ') || '—'}`, '',
+      ...grow.map(d => `• ${T(d.name)}: ${T(d.tip)}`), '', T(TEACH_ENC), '', 'Dr Suellen Balado · WhatsApp +55 21 99986-4676 · baladoneuroeducation.com.br'].join('\n');
+    location.href = `mailto:${encodeURIComponent(res.email || '')}?subject=${encodeURIComponent(T('How is my teaching?') + ' — ' + T('Self-assessment report'))}&body=${encodeURIComponent(body)}`; };
+}
+/* Admin · teachers' self-assessments */
+async function adminTeachHTML(box){
+  if (!AUTH) { box.innerHTML = `<div class="card sky small">Sign in with your admin account to see the self-assessments. <button class="btn sm primary" data-auth="in" style="margin-top:8px">Sign in</button></div>`; return; }
+  if (!AUTH.isAdmin) await checkAdmin();
+  if (!AUTH.isAdmin) { box.innerHTML = `<div class="card small">This account (${esc(AUTH.user.email)}) is not an admin account.</div>`; return; }
+  box.innerHTML = '<p class="muted small">Loading…</p>';
+  let rows;
+  try { rows = await sbFetch('/rest/v1/teacher_assessments?select=*&order=created_at.desc&limit=1000'); }
+  catch(e) { box.innerHTML = /schema cache|does not exist|404/i.test(e.message + ' ' + e.status) ? `<div class="card sky small"><b>Self-assessment table not set up yet</b><p style="margin:6px 0 0">Run the "teacher self-assessment" SQL script in Supabase (SQL Editor) once, then open this tab again.</p></div>` : `<div class="card small">Could not load: ${esc(e.message)}</div>`; return; }
+  const draw = () => {
+    box.innerHTML = rows.length ? `<div class="section-head"><h2>Teachers' self-assessments</h2><span class="tiny muted">${rows.length}</span></div><div class="list">${rows.map(r => { const sm = teachSummary({ scores: r.scores || {} });
+      return `<a class="item" href="javascript:void 0" data-ta="${r.id}"><div class="avatar">${initials(r.name || '?')}</div><div class="grow"><b data-noi18n>${esc(r.name || '')}</b><div class="tiny muted"><span data-noi18n>${esc([r.school, r.email].filter(Boolean).join(' · '))}</span> · ${fmtDate((r.created_at || '').slice(0, 10))}</div></div><span class="chip ${sm.grow.length ? 'amber' : 'green'}">${r1(sm.avg)}</span><span class="chev">${svg('chevron', 18)}</span></a>`; }).join('')}</div>`
+      : `<div class="card empty"><p class="muted">No self-assessments yet.</p></div>`;
+    box.querySelectorAll('[data-ta]').forEach(a => a.onclick = () => { const r = rows.find(x => String(x.id) === a.dataset.ta); if (!r) return;
+      const res = { name: r.name, date: (r.created_at || '').slice(0, 10), scores: r.scores || {} };
+      sheet(`<h2 data-noi18n>${esc(r.name)}</h2><div class="tiny muted" style="margin-bottom:8px"><span data-noi18n>${esc([r.school, r.email, r.whatsapp].filter(Boolean).join(' · '))}</span> · ${fmtDate(res.date)}</div>
+        ${teachReportBody(res, s => s)}
+        <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">${r.whatsapp ? `<a class="btn sm primary" target="_blank" rel="noopener" href="https://wa.me/${String(r.whatsapp).replace(/\D/g, '')}">WhatsApp</a>` : ''}${r.email ? `<a class="btn sm soft" href="mailto:${esc(r.email)}">E-mail</a>` : ''}
+        <button class="btn sm ghost" id="taDel" style="color:var(--red);border-color:var(--red)">Delete</button></div>`, (el, close) => {
+        el.querySelector('#taDel').onclick = async () => { if (!confirm(I18N.t('Delete this self-assessment?'))) return;
+          try { await sbFetch(`/rest/v1/teacher_assessments?id=eq.${r.id}`, { method:'DELETE' }); rows = rows.filter(x => x !== r); close(); draw(); } catch(e) { toast('Could not save: ' + e.message); } };
+      });
+    });
+  };
+  draw();
+}
+
 function viewClasses(){
   if (needRole()) return;
   topbar({ title:'Classes', sub:'Teacher' });
@@ -1180,6 +1355,7 @@ function viewClasses(){
     ${S.classes.length ? `<div class="list">${S.classes.map(k => { const n = S.children.filter(c => c.classId === k.id).length;
       return `<a class="item" href="#/class/${k.id}"><div class="avatar">${svg('class', 22)}</div><div class="grow"><b>${esc(k.name)}</b><div class="tiny muted">${SET[k.set].name} · ${n} student${n===1?'':'s'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div>` :
       `<div class="card empty"><div class="big">🏫</div><h2>Create your first class</h2><p class="muted">Add all your students at once, choose the rubric set for the group and assess everyone in one table.</p><button class="btn primary" id="add1">New class</button></div>`}
+      ${teachCard()}
       ${followUpCard()}
   `, { tab:'#/classes' });
   bindFollowUp();
@@ -1811,8 +1987,9 @@ function viewAdmin(){
         </div></div>`; }).join('') : `<div class="card empty"><div class="big">📬</div><p class="muted">Nothing shared yet.</p></div>`;
     };
     render(`
-      <div class="seg" id="atabs" style="margin:6px 0 14px"><button data-t="shared" class="on">Shared with you</button><button data-t="feedback">Feedback</button><button data-t="sales">Sales</button></div>
+      <div class="seg" id="atabs" style="margin:6px 0 14px"><button data-t="shared" class="on">Shared with you</button><button data-t="feedback">Feedback</button><button data-t="sales">Sales</button><button data-t="teach">Teachers</button></div>
       <div id="tab-feedback" style="display:none"></div>
+      <div id="tab-teach" style="display:none"></div>
       <div id="tab-sales" style="display:none"></div>
       <div id="tab-shared">
       <div class="card sky"><b>How sharing works</b><p class="small" style="margin:6px 0 0">Families (follow-up) and teachers or therapists (mentoring) tap <b>Share my data with Dr Suellen Balado</b>, confirm consent and send you a link. Open the link on this device and the data appears here.</p></div>
@@ -1826,9 +2003,10 @@ function viewAdmin(){
     `, { tab:'#/settings' });
     $('#vAs').onclick = e => { const b = e.target.closest('[data-view]'); if (b) startPreview(b.dataset.view); };
     draw();
-    let fbLoaded = false, slLoaded = false;
+    let fbLoaded = false, slLoaded = false, taLoaded = false;
     $('#atabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; document.querySelectorAll('#atabs button').forEach(x => x.classList.toggle('on', x === b));
-      ['shared', 'feedback', 'sales'].forEach(t => $('#tab-' + t).style.display = b.dataset.t === t ? '' : 'none');
+      ['shared', 'feedback', 'sales', 'teach'].forEach(t => $('#tab-' + t).style.display = b.dataset.t === t ? '' : 'none');
+      if (b.dataset.t === 'teach' && !taLoaded){ taLoaded = true; adminTeachHTML($('#tab-teach')); }
       if (b.dataset.t === 'feedback' && !fbLoaded){ fbLoaded = true; adminFeedbackHTML($('#tab-feedback')); }
       if (b.dataset.t === 'sales' && !slLoaded){ slLoaded = true; adminSalesHTML($('#tab-sales')); } };
     if (AUTH && !S.admin._checking){ (async () => { if (!AUTH.isAdmin) await checkAdmin(); const n = await importCloudShares(); if (n){ toast(n + ' new share' + (n > 1 ? 's' : '') + ' received'); viewAdmin(); } })(); }
@@ -1953,7 +2131,7 @@ function mergeState(L, R){
   const cl = x => JSON.parse(JSON.stringify(x));
   const und = new Set([...(L.undeleted || []), ...(R.undeleted || [])]);
   const out = cl(newer), del = new Set([...(L.deleted || []), ...(R.deleted || [])].filter(id => !und.has(id))); out.deleted = [...del]; out.undeleted = [...und];
-  ['role', 'name', 'family', 'dataVersion', 'subscription', 'country', 'school'].forEach(k => { if (out[k] == null || out[k] === '') out[k] = older[k]; });
+  ['role', 'name', 'family', 'dataVersion', 'subscription', 'country', 'school', 'teach'].forEach(k => { if (out[k] == null || out[k] === '') out[k] = older[k]; });
   const byId = a => Object.fromEntries((a || []).map(x => [x.id, x]));
   const on = byId(newer.children), oo = byId(older.children);
   out.children = [...new Set([...Object.keys(on), ...Object.keys(oo)])].filter(id => !del.has(id)).map(id => {
@@ -2404,7 +2582,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.224336';
+const APP_VERSION = '20261201.224717';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

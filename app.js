@@ -480,7 +480,7 @@ function mountPayPal(){
       onApprove: data => subscribed(key, data.subscriptionID),
       onError: () => toast('PayPal could not complete the payment. Please try again.')
     }).render(el);
-  })).catch(() => slots.forEach(el => { el.innerHTML = `<a class="btn primary sm block" href="#/start">Start free trial</a>`; }));
+  })).catch(() => slots.forEach(el => { const n = el.nextElementSibling; if (n && n.matches('a.tiny')) n.remove(); el.innerHTML = `<a class="btn primary sm block" href="#/start">Start free trial</a>`; }));
 }
 function subscribed(key, id){
   S.subscription = { plan: key, id, at: new Date().toISOString(), email: AUTH ? AUTH.user.email : '' };
@@ -496,16 +496,33 @@ function subscribed(key, id){
     const b = el.querySelector('#subAcc'); if (b) b.onclick = () => { close(); authSheet(true); };
   });
 }
+/* Coupons: unlimited-use codes handed out by Dr Suellen Balado. Only the SHA-256 of each code is kept here. */
+const COUPONS = { '442d17c47f9cfa4b5b0a79d8f1d8848a095ee7624c83f0c2657bf3b723fc7932': 'basic' };  // teacher plan (Basic)
+const planNow = () => S.subscription && PLAN_NAMES[S.subscription.plan] ? PLAN_NAMES[S.subscription.plan] + (S.subscription.coupon ? ' · coupon' : '') : '';
+async function sha256(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function couponSheet(){
+  sheet(`<h2>Have a coupon?</h2><p class="small muted">Enter the code you received from Dr Suellen Balado.</p>
+    <label class="f"><span>Coupon code</span><input class="input" id="cpn" autocapitalize="characters" autocomplete="off" data-noi18n></label>
+    <button class="btn primary block" id="cpnGo">Apply coupon</button>`, (el, close) => {
+    el.querySelector('#cpnGo').onclick = async () => {
+      const code = el.querySelector('#cpn').value.trim().toUpperCase(), plan = code && COUPONS[await sha256(code)];
+      if (!plan) return toast('This coupon is not valid');
+      S.subscription = { plan, coupon: code, at: new Date().toISOString(), email: AUTH ? AUTH.user.email : '' }; save();
+      close(); toast('Coupon applied'); route();
+    };
+  });
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-coupon]')) couponSheet(); });
 function plansHTML(){
   setTimeout(mountPayPal, 0);
   return `<div class="section-head"><h2>Plans</h2><span class="tiny muted">Monthly</span></div>
   <div class="hscroll">
-    <div class="plan"><h3>Trial</h3><div class="price">Free</div><ul><li>10 days</li><li>Up to 5 children</li><li>Full screening & PDF report</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
-    <div class="plan"><h3>Basic</h3><div class="price">R$ 97<span class="small muted">/mo</span></div><ul><li>Individual professional</li><li>Up to 100 children</li><li>Unlimited classes & PDF reports</li></ul>${payBtn('basic')}</div>
-    <div class="plan hl"><h3>Pro</h3><div class="price">R$ 397<span class="small muted">/mo</span></div><ul><li>Schools & clinics</li><li>Up to 1,000 children</li><li>Multiple users, a tutor per child</li><li>Your partner logo on reports</li></ul>${payBtn('pro')}</div>
-    <div class="plan"><h3>Family</h3><div class="price">Free</div><ul><li>Up to 3 children</li><li>Full report &amp; PDF</li><li>Next steps for home</li><li>Notice when a new set is due</li></ul><a class="btn primary sm" href="#/start">Start free trial</a></div>
+    <div class="plan"><h3>Basic</h3><div class="price">R$ 97<span class="small muted">/mo</span></div><ul><li>Individual professional</li><li>Up to 100 children</li><li>Unlimited classes & PDF reports</li><li>10-day free trial (up to 5 children, full screening & PDF report)</li></ul>${payBtn('basic')}</div>
+    <div class="plan hl"><h3>Pro</h3><div class="price">R$ 397<span class="small muted">/mo</span></div><ul><li>Schools & clinics</li><li>Up to 1,000 children</li><li>Multiple users, a tutor per child</li><li>Your partner logo on reports</li><li>10-day free trial (up to 5 children, full screening & PDF report)</li></ul>${payBtn('pro')}</div>
+    <div class="plan"><h3>Family</h3><div class="price">Free</div><ul><li>Up to 3 children</li><li>Full report &amp; PDF</li><li>Next steps for home</li><li>Notice when a new set is due</li></ul><a class="btn primary sm" href="#/start">Start free</a></div>
   </div>
   <p class="tiny muted">Need more room? Plus add-on: +100 children for R$ 67/month on Basic and Pro.</p>
+  <p class="small" style="text-align:center;margin:6px 0 0">${planNow() ? `✓ Your plan: <b>${planNow()}</b>` : `<a href="javascript:void 0" data-coupon>Have a coupon?</a>`}</p>
   ${CONFIG.paypal.plans.plus ? `<div class="card" style="padding:12px 14px"><b class="small">Plus add-on · R$ 67/month</b>${payBtn('plus')}</div>` : ''}
   <div class="banner pink" style="margin-top:10px"><div>🌱</div><div><b>Testing phase:</b> every plan is free to try while we fine-tune the app. Your feedback helps us improve it.
     <div style="margin-top:8px"><button class="btn sm primary" data-feedback>Send feedback</button></div></div></div>`;
@@ -1172,6 +1189,7 @@ function viewSettings(){
       <button class="btn primary block" id="saveP">Save</button>
     </div>
     ${S.role === 'teacher' || S.role === 'therapist' ? brandCard() : ''}
+    <div class="card row between"><div><b>Your plan</b><div class="tiny muted">${planNow() || 'Free (testing phase)'}</div></div>${planNow() ? '' : '<button class="btn sm ghost" data-coupon>Have a coupon?</button>'}</div>
     ${S.role ? followUpCard() : ''}
     ${S.admin ? `<a class="card row between" href="#/admin" style="text-decoration:none;color:inherit"><div><b>Admin area</b><div class="tiny muted">Families who shared data with you · ${Object.keys(S.admin.shared||{}).length} children</div></div><span class="chev">${svg('chevron',18)}</span></a>` : ''}
     <div class="card">
@@ -1576,7 +1594,7 @@ function mergeState(L, R){
   const cl = x => JSON.parse(JSON.stringify(x));
   const und = new Set([...(L.undeleted || []), ...(R.undeleted || [])]);
   const out = cl(newer), del = new Set([...(L.deleted || []), ...(R.deleted || [])].filter(id => !und.has(id))); out.deleted = [...del]; out.undeleted = [...und];
-  ['role', 'name', 'family', 'dataVersion'].forEach(k => { if (out[k] == null || out[k] === '') out[k] = older[k]; });
+  ['role', 'name', 'family', 'dataVersion', 'subscription'].forEach(k => { if (out[k] == null || out[k] === '') out[k] = older[k]; });
   const byId = a => Object.fromEntries((a || []).map(x => [x.id, x]));
   const on = byId(newer.children), oo = byId(older.children);
   out.children = [...new Set([...Object.keys(on), ...Object.keys(oo)])].filter(id => !del.has(id)).map(id => {
@@ -1940,7 +1958,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.160327';
+const APP_VERSION = '20261201.160853';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

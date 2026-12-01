@@ -36,12 +36,17 @@ const fmtDate = iso => { if (!iso) return ''; const d = new Date(iso + (iso.leng
 
 /* ---------- Storage ---------- */
 const KEY = 'ddp.v1';
+/* Admin "View as": a sample account for one profile, kept only in this tab; nothing is saved or sent */
+const PREVIEW_ROLES = [['family', 'Family'], ['teacher', 'Teacher'], ['school', 'School'], ['therapist', 'Therapist']];
+const PREVIEW = (() => { try { return sessionStorage.getItem('ddp.preview'); } catch(e) { return null; } })();
 let S = load();
 function load(){
+  if (PREVIEW){ try { const x = JSON.parse(sessionStorage.getItem('ddp.preview.state')); if (x && x.children) return x; } catch(e) {} return previewState(PREVIEW); }
   try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.children) return x; } catch(e) {}
   return { role: null, name: '', children: [], classes: [], created: todayISO() };
 }
-function save(opts){ if (!(opts && opts.fromSync)) S.updatedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast('Could not save on this device'); } if (!(opts && opts.fromSync)) cloudDirty(); }
+function save(opts){ if (PREVIEW){ try { sessionStorage.setItem('ddp.preview.state', JSON.stringify(S)); } catch(e) {} return; }
+  if (!(opts && opts.fromSync)) S.updatedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast('Could not save on this device'); } if (!(opts && opts.fromSync)) cloudDirty(); }
 const markDeleted = id => { S.deleted = S.deleted || []; if (!S.deleted.includes(id)) S.deleted.push(id); };
 const child = id => S.children.find(c => c.id === id);
 const klass = id => S.classes.find(c => c.id === id);
@@ -738,8 +743,10 @@ function viewChildren(){
   bindFollowUp();
   fab(addChildSheet, 'Add child');
 }
-function roleLabel(){ return { teacher:'Teacher', therapist:'Therapist', family:'Family' }[S.role] || ''; }
+function roleLabel(){ if (S.school) return 'School'; return { teacher:'Teacher', therapist:'Therapist', family:'Family' }[S.role] || ''; }
 function childItem(c){
+  if (isBaby(c)) { const s = babyStage(ageMonths(c.dob)), [bn, bt] = babyCount(c, s);
+    return `<a class="item" href="#/child/${c.id}"><div class="avatar p">${initials(c.name)}</div><div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)} months · 🎁 My baby's development diary</div></div><span class="chip pink">${bn}/${bt}</span><span class="chev">${svg('chevron', 18)}</span></a>`; }
   const m = ageMonths(c.dob), p = profile(c), n = assessedCount(p);
   const sug = suggestSet(m), alert = sug !== c.set && S.role !== 'teacher';
   return `<a class="item" href="#/child/${c.id}"><div class="avatar ${n===6?'':'p'}">${initials(c.name)}</div>
@@ -1717,6 +1724,41 @@ function storeShare(x, rec){
   (x.children || []).forEach(c => S.admin.shared[c.id] = { ...rec, child: c });
 }
 
+/* ---------- Admin "View as" (preview a profile with sample data) ---------- */
+function startPreview(role){
+  try { sessionStorage.setItem('ddp.preview', role); sessionStorage.removeItem('ddp.preview.state'); } catch(e) { return toast('Could not save on this device'); }
+  location.hash = '#/'; location.reload();
+}
+function exitPreview(){
+  try { sessionStorage.removeItem('ddp.preview'); sessionStorage.removeItem('ddp.preview.state'); } catch(e) {}
+  location.hash = '#/admin'; location.reload();
+}
+function previewState(role){
+  const mkDob = m => { const d = new Date(); d.setMonth(d.getMonth() - m); d.setDate(Math.min(d.getDate(), 28)); return d.toISOString().slice(0, 10); };
+  const lv = (ai, base) => AREAS[ai].strands.map((_, i) => Math.max(1, Math.min(4, base + ((i + ai) % 3 === 0 ? -1 : (i + ai) % 5 === 0 ? 1 : 0))));
+  const rec = (set, m, base, kind) => ({ id: uid(), date: todayISO(), ts: Date.now(), set, age: m, kind, scores: Object.fromEntries(AREAS.map((a, ai) => [a.id, lv(ai, ai === 3 || ai === 5 ? base - 1 : base)])) });
+  const st = { role: role === 'school' ? 'teacher' : role, school: role === 'school', name: 'Sample ' + (PREVIEW_ROLES.find(r => r[0] === role) || [, ''])[1], country: 'BR', countryAsked: true, children: [], classes: [], created: todayISO() };
+  if (role === 'family'){
+    st.children.push({ id: uid(), name: 'Sample Baby', dob: mkDob(10), set: 'prenursery', classId: '', records: [], sessions: [] });
+    st.children.push({ id: uid(), name: 'Sample Child', dob: mkDob(50), set: 'prek', classId: '', records: [rec('prek', 50, 3)], sessions: [] });
+  } else if (role === 'therapist'){
+    [['Sample Child A', 40, 'nursery', 2], ['Sample Child B', 62, 'kinder', 3]].forEach(([n, m, set, b]) => st.children.push({ id: uid(), name: n, dob: mkDob(m), set, classId: '', records: [rec(set, m, b)], sessions: [] }));
+  } else {
+    (role === 'school' ? [['Sample class · Nursery', 'nursery', 40], ['Sample class · PreK A', 'prek', 52]] : [['Sample class · PreK A', 'prek', 52]]).forEach(([n, set, m]) => {
+      const k = { id: uid(), name: n, set, created: todayISO() }; st.classes.push(k);
+      ['A', 'B', 'C', 'D', 'E'].forEach((x, j) => st.children.push({ id: uid(), name: 'Sample Child ' + x, dob: mkDob(m + j - 2), set, classId: k.id, records: [rec(set, m + j - 2, j % 2 ? 2 : 3, 'class')], sessions: [] }));
+    });
+  }
+  return st;
+}
+function previewPill(){
+  const b = document.createElement('div');
+  b.setAttribute('style', 'position:fixed;left:12px;bottom:calc(90px + env(safe-area-inset-bottom));white-space:nowrap;z-index:60;background:#1f2b3a;color:#fff;border-radius:999px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:13px;max-width:calc(100% - 24px)');
+  b.innerHTML = `<span>👁 <span>Viewing as</span> <b>${I18N.t((PREVIEW_ROLES.find(r => r[0] === PREVIEW) || [, PREVIEW])[1])}</b></span><button id="pvX" style="border:0;border-radius:999px;background:#fff;color:#1f2b3a;padding:6px 12px;font-weight:600;cursor:pointer">Exit</button>`;
+  document.body.appendChild(b);
+  b.querySelector('#pvX').onclick = exitPreview;
+}
+
 /* ---------- Admin area (Dr Suellen Balado) ---------- */
 async function sha(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ddp:' + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function adminUnlocked(){ try { return sessionStorage.getItem('ddp.admin') === '1'; } catch(e) { return false; } }
@@ -1778,8 +1820,11 @@ function viewAdmin(){
       <div class="section-head"><h2>Shared with you</h2><span class="tiny muted">${Object.keys(groups).length} senders · ${sh.length} children</span></div>
       <div id="glist"></div>
       </div>
+      <div class="card" style="margin-top:14px"><h3>👁 View as</h3><p class="small muted">See the app exactly as each profile sees it, with sample data. Nothing is saved or sent, and your own data is not touched.</p>
+        <div class="grid2" id="vAs" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${PREVIEW_ROLES.map(([k, l]) => `<button class="btn soft sm" data-view="${k}">${l}</button>`).join('')}</div></div>
       <button class="btn ghost block" id="lock" style="margin-top:6px">Lock admin area</button>
     `, { tab:'#/settings' });
+    $('#vAs').onclick = e => { const b = e.target.closest('[data-view]'); if (b) startPreview(b.dataset.view); };
     draw();
     let fbLoaded = false, slLoaded = false;
     $('#atabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; document.querySelectorAll('#atabs button').forEach(x => x.classList.toggle('on', x === b));
@@ -1861,11 +1906,12 @@ function viewImport(data){
 /* ================= CLOUD (Supabase): accounts, sync, feedback, direct sharing =================
    Plain fetch calls to Supabase Auth and REST APIs, no external library. */
 const AKEY = 'ddp.auth';
-let AUTH = (() => { try { return JSON.parse(localStorage.getItem(AKEY)) || null; } catch(e) { return null; } })();
+let AUTH = PREVIEW ? null : (() => { try { return JSON.parse(localStorage.getItem(AKEY)) || null; } catch(e) { return null; } })();
 let syncState = { status: AUTH ? 'idle' : 'off', at: null, err: '' }, pushTimer = null, syncing = false;
 const isAdminEmail = () => !!(AUTH && AUTH.isAdmin);
-function setAuth(a){ AUTH = a; try { a ? localStorage.setItem(AKEY, JSON.stringify(a)) : localStorage.removeItem(AKEY); } catch(e) {} }
+function setAuth(a){ AUTH = a; if (PREVIEW) return; try { a ? localStorage.setItem(AKEY, JSON.stringify(a)) : localStorage.removeItem(AKEY); } catch(e) {} }
 async function sbFetch(path, { method = 'GET', body, auth = true, headers = {} } = {}){
+  if (PREVIEW && (path.startsWith('/auth/') || (method !== 'GET' && !/rpc\/ddp_world/.test(path)))) throw new Error(I18N.t('Preview only: nothing is sent'));
   const h = { apikey: CONFIG.supabaseKey, 'Content-Type': 'application/json', ...headers };
   if (auth && AUTH){ await ensureFresh(); if (AUTH) h.Authorization = 'Bearer ' + AUTH.access_token; }
   const r = await fetch(CONFIG.supabaseUrl + path, { method, headers: h, body: body != null ? JSON.stringify(body) : undefined });
@@ -1938,7 +1984,7 @@ async function cloudPush(){
   await sbFetch('/rest/v1/user_data', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:{ user_id: AUTH.user.id, data: S, updated_at: new Date().toISOString() } });
 }
 async function cloudSync(force){
-  if (!AUTH || syncing || !navigator.onLine) return; syncing = true; syncState.status = 'syncing'; paintSync();
+  if (!AUTH || PREVIEW || syncing || !navigator.onLine) return; syncing = true; syncState.status = 'syncing'; paintSync();
   try {
     const remote = await cloudPull();
     const before = JSON.stringify(S), merged = mergeState(S, remote);
@@ -1961,7 +2007,7 @@ function applyMerged(m){
   const children = keepObjs(S.children, m.children), classes = keepObjs(S.classes, m.classes);
   Object.keys(S).forEach(k => delete S[k]); Object.assign(S, m, { children, classes });
 }
-function cloudDirty(){ if (!AUTH) return; clearTimeout(pushTimer); pushTimer = setTimeout(() => cloudSync(), 1500); }
+function cloudDirty(){ if (!AUTH || PREVIEW) return; clearTimeout(pushTimer); pushTimer = setTimeout(() => cloudSync(), 1500); }
 function paintSync(){ const el = document.getElementById('syncline'); if (el) el.innerHTML = syncText(); }
 function syncText(){
   if (!AUTH) return '';
@@ -2358,7 +2404,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.223703';
+const APP_VERSION = '20261201.224336';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;
@@ -2425,7 +2471,8 @@ document.addEventListener('DOMContentLoaded', () => {
   I18N.start();
   route();
   // the world map counts each user once; existing users are asked for their country once
-  setTimeout(() => { if (S.role && !S.country && !S.countryAsked && !location.hash.startsWith('#/import')) askCountry(); else sendPresence(); }, 2500);
+  if (PREVIEW) previewPill();
+  else setTimeout(() => { if (S.role && !S.country && !S.countryAsked && !location.hash.startsWith('#/import')) askCountry(); else sendPresence(); }, 2500);
   const sp = $('#splash'); setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 600); }, 900);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 });

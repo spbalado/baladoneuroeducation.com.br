@@ -30,7 +30,7 @@
     if (depth === -1 || (depth || 0) > 3) return null;  // -1: HTML lookup, exact matches only
     const d = (depth || 0) + 1;
     // leading/trailing symbols (emoji, ›, :, →, brackets) around a known text
-    const m = k.match(/^([^A-Za-zÀ-ÿ\d]*)(.*?)([\s›:…→.,)(]*)$/);
+    const m = k.match(/^([^A-Za-zÀ-ÿ\d]*)(.*?)([\s›:…→.,)(·]*)$/);
     if (m && (m[1] || m[3]) && m[2]){
       for (const [a, b, c] of [[m[1], m[2] + m[3], ''], [m[1], m[2], m[3]]]) { if (!a && !c) continue; const r = t(b, d); if (r != null) return a + r + c; }
     }

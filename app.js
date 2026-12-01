@@ -831,6 +831,29 @@ function babyConsent(c, then){
       c.baby = c.baby || {}; c.baby.consent = new Date().toISOString(); save(); close(); then && then(); };
   });
 }
+/* Progress chart: % of milestones ticked at each stage, plus the current stage by area */
+function babyProgressHTML(c, focusM){
+  const B = BABY(), m = ageMonths(c.dob), cur = babyStage(m), fm = focusM || cur.m;
+  const W = 340, H = 170, x0 = 30, y0 = 14, ch = 120, bw = (W - x0 - 6) / B.stages.length;
+  let g = '';
+  [0, 50, 100].forEach(p => { const y = y0 + ch - ch * p / 100; g += `<line x1="${x0}" y1="${y}" x2="${W - 4}" y2="${y}" stroke="#E3DBCF" stroke-width="1"/><text x="${x0 - 4}" y="${y + 3}" text-anchor="end" font-size="9" fill="#9AA6B2" font-family="Montserrat">${p}%</text>`; });
+  B.stages.forEach((st, i) => {
+    const [n, t] = babyCount(c, st), pc = t ? n / t : 0, x = x0 + i * bw + bw * 0.18, w = bw * 0.64, h = Math.max(pc ? 3 : 0, ch * pc), y = y0 + ch - h;
+    const col = pc === 1 ? '#2F7D5B' : pc > 0 ? '#E0A43A' : '#D9D2C7', fut = st.m > m;
+    g += `<rect x="${x}" y="${y0}" width="${w}" height="${ch}" rx="5" fill="${fut ? '#F6F2EC' : '#F1ECE4'}"/>`;
+    if (h) g += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${col}"/>`;
+    if (n) g += `<text x="${x + w / 2}" y="${y - 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#24384B" font-family="Montserrat">${Math.round(pc * 100)}%</text>`;
+    g += `<text x="${x + w / 2}" y="${y0 + ch + 14}" text-anchor="middle" font-size="10" font-weight="${st.m === fm ? 700 : 500}" fill="${st.m === fm ? '#355A7C' : '#5B6B7B'}" font-family="Montserrat">${st.m}m</text>`;
+    if (st.m === cur.m) g += `<circle cx="${x + w / 2}" cy="${y0 + ch + 24}" r="3" fill="#B8506A"/>`;
+  });
+  const st = B.stages.find(x => x.m === fm) || cur, chk = babyChecks(c, st.m);
+  const rows = B.areas.map(([a, name]) => { const t = (st.items[a] || []).length, n = (chk[a] || []).filter(Boolean).length, pc = t ? n / t : 0;
+    return `<div style="margin:6px 0"><div class="row between tiny"><span>${name}</span><b>${n}/${t}</b></div><div style="height:7px;background:#EEE8DE;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${pc * 100}%;background:${pc === 1 ? '#2F7D5B' : '#E0A43A'}"></i></div></div>`; }).join('');
+  return `<div class="eyebrow">Progress</div>
+    <svg viewBox="0 0 ${W} ${H + 12}" width="100%" role="img" aria-label="Progress" data-noi18n>${g}</svg>
+    <div class="row tiny muted" style="gap:12px;flex-wrap:wrap;margin:2px 0 8px"><span class="row" style="gap:5px"><i style="width:10px;height:10px;border-radius:3px;background:#2F7D5B;display:inline-block"></i>All ticked</span><span class="row" style="gap:5px"><i style="width:10px;height:10px;border-radius:3px;background:#E0A43A;display:inline-block"></i>In progress</span><span class="row" style="gap:5px"><i style="width:8px;height:8px;border-radius:50%;background:#B8506A;display:inline-block"></i>Current age</span></div>
+    <div class="tiny muted" style="margin-top:4px">${babyStageLabel(st.m)} · <span>by area</span></div>${rows}`;
+}
 function babyHomeCard(c){
   const m = ageMonths(c.dob), s = babyStage(m), [n, t] = babyCount(c, s);
   return `<div class="card pink">
@@ -843,6 +866,7 @@ function viewBabyHome(c){
   topbar({ back:'#/children', title: c.name, sub: `${m} months · My baby's development diary`, actions: `<button class="iconbtn" id="edit" aria-label="Edit">${svg('edit')}</button>` });
   render(`
     ${babyHomeCard(c)}
+    ${(c.baby || {}).checks ? `<div class="card">${babyProgressHTML(c)}</div>` : ''}
     <div class="card sky small">The DDP screening starts at 2 years. Until then, follow your baby with this diary.</div>
     <div class="small muted" style="margin:4px 2px 12px">Born ${fmtDate(c.dob)}</div>
   `, { tab:'#/children' });
@@ -856,17 +880,20 @@ function viewBaby(id, stageM){
   const cur = babyStage(m), s = B.stages.find(x => x.m === +stageM) || cur;
   topbar({ back:'#/child/' + c.id, title: "My baby's development diary", sub: c.name });
   const ch = babyChecks(c, s.m), [n, t] = babyCount(c, s), past = m >= s.m;
+  const chips = () => B.stages.map(x => { const [a, b] = babyCount(c, x);
+      return `<a class="chip ${x.m === s.m ? 'set' : ''}" style="white-space:nowrap;text-decoration:none;${x.m === s.m ? 'font-weight:700' : ''}" href="#/child/${c.id}/baby/${x.m}">${babyStageLabel(x.m)}${a ? ` · ${a}/${b}` : ''}${x.m === cur.m ? ' ●' : ''}</a>`; }).join('');
+  const warn = (n, t) => past && n < t && (n > 0 || s.m < cur.m) ? `<div class="banner warn"><div>🔔</div><div class="small">Some milestones of this age are not ticked yet. Act early: talk to your paediatrician.</div></div>` : '';
   render(`
-    <div style="display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 12px">${B.stages.map(x => { const [a, b] = babyCount(c, x);
-      return `<a class="chip ${x.m === s.m ? 'set' : ''}" style="white-space:nowrap;text-decoration:none;${x.m === s.m ? 'font-weight:700' : ''}" href="#/child/${c.id}/baby/${x.m}">${babyStageLabel(x.m)}${a ? ` · ${a}/${b}` : ''}${x.m === cur.m ? ' ●' : ''}</a>`; }).join('')}</div>
+    <div id="bChips" style="display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 12px">${chips()}</div>
+    <div class="card" id="bProg">${babyProgressHTML(c, s.m)}</div>
     ${s.intro ? `<div class="card sky small"><b>${s.intro}</b></div>` : ''}
     ${s.assess ? `<div class="banner info"><div>🩺</div><div>${s.assess}</div></div>` : ''}
     <div class="card">
       <div class="eyebrow">${babyStageLabel(s.m)}${s.m === cur.m ? ' · <span>Current stage</span>' : m < s.m ? ' · <span>Coming up</span>' : ''}</div>
       <h2 style="margin:4px 0 2px">What most babies do at this age</h2><p class="small muted" style="margin:0 0 6px">Tick the skills your baby already has</p>
-      <div class="tiny muted">${n}/${t} <span>milestones ticked</span></div>
+      <div class="tiny muted"><span id="bCnt">${n}/${t}</span> <span>milestones ticked</span></div>
     </div>
-    ${past && n < t && (n > 0 || s.m < cur.m) ? `<div class="banner warn"><div>🔔</div><div class="small">Some milestones of this age are not ticked yet. Act early: talk to your paediatrician.</div></div>` : ''}
+    <div id="bWarn">${warn(n, t)}</div>
     ${B.areas.map(([a, name]) => `<div class="card"><div class="row" style="gap:10px;margin-bottom:6px"><div class="area-ico">${svg(BABY_ICON[a] || 'heart')}</div><b>${name}</b></div>
       ${(s.items[a] || []).map((txt, i) => `<label class="row small" style="gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)"><input type="checkbox" data-a="${a}" data-i="${i}" ${(ch[a] || [])[i] ? 'checked' : ''} style="width:22px;height:22px;flex:0 0 22px;margin-top:1px"><span>${txt}</span></label>`).join('')}</div>`).join('')}
     <details class="card acc"><summary><b>${s.support_title}</b></summary>
@@ -877,7 +904,10 @@ function viewBaby(id, stageM){
   `, { tab:'#/children' });
   document.querySelectorAll('[data-a]').forEach(cb => cb.onchange = () => {
     c.baby.checks = c.baby.checks || {}; const st = c.baby.checks[s.m] = c.baby.checks[s.m] || {}, arr = st[cb.dataset.a] = st[cb.dataset.a] || [];
-    arr[+cb.dataset.i] = cb.checked; c.baby.updated = todayISO(); save(); route();
+    arr[+cb.dataset.i] = cb.checked; c.baby.updated = todayISO(); save();
+    // update the counters and the chart in place, so the page stays where it is
+    const [n2, t2] = babyCount(c, s);
+    $('#bCnt').textContent = `${n2}/${t2}`; $('#bWarn').innerHTML = warn(n2, t2); $('#bChips').innerHTML = chips(); $('#bProg').innerHTML = babyProgressHTML(c, s.m);
   });
   $('#bGen').onclick = () => sheet(`<h2>General guidelines</h2>${babyGeneralHTML()}<p class="tiny muted">✓ ${fmtDate(c.baby.consent.slice(0, 10))}</p>`);
 }
@@ -2582,7 +2612,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.224717';
+const APP_VERSION = '20261201.225123';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

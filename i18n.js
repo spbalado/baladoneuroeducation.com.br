@@ -1,13 +1,13 @@
-/* Site language (British English, Brazilian Portuguese, Spanish from Spain).
+/* Site language (British English, Brazilian Portuguese, Spanish from Spain, French from France).
    The app is written in English; when another language is chosen, every text shown on screen is
-   translated on the fly from the dictionaries in i18n-pt.js and i18n-es.js (window.DDP_I18N).
+   translated on the fly from the dictionaries in i18n-pt.js, i18n-es.js and i18n-fr.js (window.DDP_I18N).
    PDF reports keep their own language choice and are never touched here (#print). */
 (function(){
   const KEY = 'ddp.lang';
   const norm = s => s.replace(/\s+/g, ' ').trim();
   let lang = 'en';
   try { lang = localStorage.getItem(KEY) || ''; } catch(e) {}
-  if (!['en', 'pt', 'es'].includes(lang)) lang = 'en';  // English is the default; the flags change it
+  if (!['en', 'pt', 'es', 'fr'].includes(lang)) lang = 'en';  // English is the default; the flags change it
   const miss = new Set(), missHtml = new Set();
   const VER = ((document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/)) || [])[1] || '';
   const loading = {};
@@ -71,7 +71,7 @@
   let obs = null;
   function start(){
     if (lang !== 'en' && !dict()) return load(lang).then(() => { if (dict()) start(); });
-    document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang === 'es' ? 'es-ES' : 'en-GB';
+    document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang === 'es' ? 'es-ES' : lang === 'fr' ? 'fr-FR' : 'en-GB';
     if (obs) obs.disconnect();
     if (lang === 'en') return;
     apply(document.body);
@@ -89,6 +89,9 @@
     set(l){ lang = l; try { localStorage.setItem(KEY, l); } catch(e) {} return load(l).then(() => start()); },
     t: s => t(s) ?? s,
     tr: s => t(s),
+    // translate into another language than the one on screen (used by the PDF reports)
+    tin(l, s){ if (l === 'en' || !(window.DDP_I18N || {})[l]) return null; const prev = lang; lang = l; try { return t(s); } finally { lang = prev; } },
+    load,
     apply, start, miss, missHtml
   };
 })();

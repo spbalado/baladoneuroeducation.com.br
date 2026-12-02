@@ -1531,7 +1531,7 @@ function teachReportBody(res, T){
     <div style="background:#FDF1D8;border-radius:12px;padding:12px 14px;margin-top:10px"><b style="color:#9A6A0C">🌱 ${T('Areas to grow')}</b>
       ${grow.length ? grow.map(d => `<div style="margin-top:8px;font-size:13px"><b>${T(d.name)}</b> (${r1(v[d.id])})<div style="margin-top:2px">${T(d.tip)}</div></div>`).join('') : `<p style="font-size:13px;margin:6px 0 0">${T('All six areas are at Often or above. Keep refining and sharing your practice with colleagues.')}</p>`}</div>
     <div style="background:#FBE7EC;border-radius:12px;padding:14px;margin-top:10px"><p style="font-size:13px;margin:0 0 8px">${T(TEACH_ENC)}</p>
-      <p style="font-size:13px;margin:0"><b>Dr Suellen Balado</b><br>${T('Pedagogical mentoring')} · WhatsApp +55 21 99986-4676 · Instagram @${CONFIG.instagram || 'suellenbalado.educacaobilingue'} · baladoneuroeducation.com.br</p></div>`;
+      <p style="font-size:13px;margin:0"><b>Dr Suellen Balado</b><br>${T('Pedagogical mentoring')}<br>WhatsApp +55 21 99986-4676<br>Instagram @${CONFIG.instagram || 'suellenbalado.educacaobilingue'}<br>baladoneuroeducation.com.br</p></div>`;
 }
 function viewTeachReport(){
   if (S.school) return location.hash = '#/classes';
@@ -1555,7 +1555,7 @@ function viewTeachReport(){
     const { v, strong, grow } = teachSummary(res), T = s => I18N.t(s);
     const body = [`${T('How is my teaching?')} — ${T('Self-assessment report')} · ${fmtDate(res.date)}`, '', ...TEACH.domains.map(d => `${T(d.name)}: ${r1(v[d.id])}`), '',
       `${T('Your strengths')}: ${strong.map(d => T(d.short)).join(', ') || '—'}`, `${T('Areas to grow')}: ${grow.map(d => T(d.short)).join(', ') || '—'}`, '',
-      ...grow.map(d => `• ${T(d.name)}: ${T(d.tip)}`), '', T(TEACH_ENC), '', 'Dr Suellen Balado · WhatsApp +55 21 99986-4676 · baladoneuroeducation.com.br'].join('\n');
+      ...grow.map(d => `• ${T(d.name)}: ${T(d.tip)}`), '', T(TEACH_ENC), '', 'Dr Suellen Balado', T('Pedagogical mentoring'), 'WhatsApp +55 21 99986-4676', 'Instagram @' + (CONFIG.instagram || 'suellenbalado.educacaobilingue'), 'baladoneuroeducation.com.br'].join('\n');
     location.href = `mailto:${encodeURIComponent(res.email || '')}?subject=${encodeURIComponent(T('How is my teaching?') + ' — ' + T('Self-assessment report'))}&body=${encodeURIComponent(body)}`; };
 }
 /* Admin · teachers' self-assessments */
@@ -3153,7 +3153,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.193228';
+const APP_VERSION = '20261202.193605';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

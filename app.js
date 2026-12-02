@@ -488,6 +488,8 @@ function servicesHTML(){
   ${svcCard(SERVICES.family, 'For families', ['Review of your child\'s screenings', 'Activities and next steps for home', 'Guidance as your child grows and changes set'])}
   ${svcCard(SERVICES.teacher, 'For teachers & therapists', ['Review of your group or the children you follow', 'Support turning results into lessons, groupings and sessions', 'Professional counselling for your planning'])}
   <div class="card sky">
+    <p style="margin:0 0 4px;font-size:17px;font-weight:700;color:var(--pink-ink)">Have your data and don't know what to do with it?</p>
+    <p class="small" style="margin:0 0 14px">You may share it with me and we can look at it together.</p>
     <h3>How to share your data with Dr Suellen Balado</h3>
     ${[['Record','Register the children (or your group) and complete the screening in the app.'],
        ['Share','Open <b>Children</b> or <b>Groups</b> (or Settings) and tap <b>Share my data with Dr Suellen Balado</b>. Choose what to share and confirm consent.'],
@@ -2999,7 +3001,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.153630';
+const APP_VERSION = '20261202.153930';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

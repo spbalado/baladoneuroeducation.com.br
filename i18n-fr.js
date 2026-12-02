@@ -1215,6 +1215,8 @@ window.DDP_I18N.fr = { exact: {
 "Follow up to 3 children at home, with the full report and simple activity ideas.": "Suivez jusqu’à 3 enfants à la maison, avec le rapport complet et des idées d’activités simples.",
 "Invite": "Inviter",
 "I am a therapist / psychopedagogue": "Je suis thérapeute / psychopédagogue",
+"Have your data and don't know what to do with it?": "Vous avez vos données et ne savez pas quoi en faire ?",
+"You may share it with me and we can look at it together.": "Vous pouvez les partager avec moi et nous les examinerons ensemble.",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",

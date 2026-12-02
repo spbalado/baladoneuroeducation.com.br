@@ -442,8 +442,30 @@ function viewHome(){
   ${servicesHTML()}
 
   ${plansHTML()}
+  <div id="pubfb">${publicFeedbackHTML(PUBFB || [])}</div>
   ${footerHTML()}
   `, { tab:'#/' });
+  loadPublicFeedback();
+}
+/* Feedback that Dr Suellen Balado chose to share with the public (bottom of the home page) */
+let PUBFB = null, PUBFB_AT = 0;
+const ROLE_NAMES = { family: 'Family', teacher: 'Teacher', therapist: 'Therapist', school: 'School / clinic' };
+function publicFeedbackHTML(rows){
+  if (!rows.length) return '';
+  return `<div class="section-head"><h2>What people say</h2></div>
+    ${rows.map(f => `<div class="card" style="padding:14px 16px">
+      ${f.rating ? `<div style="color:#E0A33A;font-size:16px;letter-spacing:2px">${'★'.repeat(f.rating)}<span style="color:#D8D0C3">${'★'.repeat(5 - f.rating)}</span></div>` : ''}
+      <p style="margin:6px 0 8px;font-family:'Playfair Display',serif;font-size:16px;line-height:1.45;white-space:pre-line" data-noi18n>“${esc(f.message)}”</p>
+      <div class="tiny muted">${f.name ? `<b data-noi18n>${esc(f.name)}</b>` : ''}${f.name && ROLE_NAMES[f.role] ? ' · ' : ''}${ROLE_NAMES[f.role] ? `<span>${ROLE_NAMES[f.role]}</span>` : ''}</div>
+    </div>`).join('')}`;
+}
+async function loadPublicFeedback(){
+  if (PUBFB && Date.now() - PUBFB_AT < 5 * 60 * 1000) return;
+  try {
+    const rows = await sbFetch('/rest/v1/rpc/ddp_public_feedback', { method:'POST', auth: false, body: {} });
+    PUBFB = Array.isArray(rows) ? rows : []; PUBFB_AT = Date.now();
+    const el = $('#pubfb'); if (el) el.innerHTML = publicFeedbackHTML(PUBFB);
+  } catch(e) {}
 }
 
 function servicesHTML(){
@@ -2090,7 +2112,7 @@ function viewAdmin(){
         </div></div>`; }).join('') : `<div class="card empty"><div class="big">📬</div><p class="muted">Nothing shared yet.</p></div>`;
     };
     render(`
-      <div class="seg" id="atabs" style="margin:6px 0 14px"><button data-t="shared" class="on">Shared with you</button><button data-t="feedback">Feedback</button><button data-t="sales">Sales</button><button data-t="teach">Teachers</button></div>
+      <div class="seg" id="atabs" style="margin:6px 0 14px;display:grid;grid-template-columns:1fr 1fr"><button data-t="shared" class="on">Shared with you</button><button data-t="feedback">Feedback</button><button data-t="sales">Sales</button><button data-t="teach">Teachers</button></div>
       <div id="tab-feedback" style="display:none"></div>
       <div id="tab-teach" style="display:none"></div>
       <div id="tab-sales" style="display:none"></div>
@@ -2499,7 +2521,11 @@ async function adminSalesHTML(box){
       : `<div class="card small">Could not load sales: ${esc(e.message)}</div>`;
     return;
   }
-  let fStatus = 'all';
+  let fStatus = 'all', famN = null;
+  sbFetch('/rest/v1/rpc/ddp_signup_counts', { method:'POST', body: {} })
+    .then(r => { famN = (r || []).filter(x => x.role === 'family').reduce((t, x) => t + (+x.n || 0), 0); })
+    .catch(() => { famN = false; })
+    .then(() => { const el = box.querySelector('#famN'); if (el && box.isConnected) draw(); });
   const month = todayISO().slice(0, 7), year = todayISO().slice(0, 4);
   const draw = () => {
     const act = rows.filter(r => r.status === 'active'), subs = act.filter(r => r.recurring);
@@ -2515,6 +2541,7 @@ async function adminSalesHTML(box){
         <div class="card" style="margin:0;padding:12px 14px"><div class="tiny muted">New sales this month</div><b style="font-size:20px">${brl(inMonth.reduce((t, r) => t + (+r.amount || 0), 0))}</b><div class="tiny muted">${inMonth.length} sale${inMonth.length === 1 ? '' : 's'}</div></div>
         <div class="card" style="margin:0;padding:12px 14px"><div class="tiny muted">Sales this year</div><b style="font-size:20px">${brl(inYear.reduce((t, r) => t + (+r.amount || 0), 0))}</b><div class="tiny muted">${inYear.length} sale${inYear.length === 1 ? '' : 's'}</div></div>
         <div class="card" style="margin:0;padding:12px 14px"><div class="tiny muted">Coupons used</div><b style="font-size:20px">${coupons}</b><div class="tiny muted">Free plan access</div></div>
+        <div class="card" style="margin:0;padding:12px 14px"><div class="tiny muted">Families signed up</div><b style="font-size:20px" id="famN">${famN == null ? '…' : famN === false ? '–' : famN}</b><div class="tiny muted">${famN === false ? 'Run the "sign-ups" SQL script in Supabase' : 'accounts with the Family profile'}</div></div>
       </div>
       ${byProd.length ? `<div class="card" style="margin-top:12px"><div class="eyebrow">Active by product</div>${byProd.map(([k, v]) => `<div class="row between small" style="margin:6px 0"><span>${PRODUCTS[k]}</span><b>${v.length} · ${brl(v.reduce((t, r) => t + (+r.amount || 0), 0))}</b></div>`).join('')}</div>` : ''}
       <div class="stack" style="margin-top:12px"><button class="btn primary block" id="slAdd">Add a sale</button>${rows.length ? '<button class="btn ghost block" id="slCsv">Export sales (CSV)</button>' : ''}</div>
@@ -2584,20 +2611,26 @@ async function adminFeedbackHTML(box){
     box.innerHTML = `<div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0;text-align:center"><b style="font-size:22px">${open}</b><div class="tiny muted">open</div></div><div class="card" style="margin:0;text-align:center"><b style="font-size:22px">${avgRating} ★</b><div class="tiny muted">average rating (${avgR.length})</div></div></div>
       <div class="seg" id="fbf" style="margin-bottom:12px">${[['open','Open'],['done','Done'],['all','All']].map(([k, l]) => `<button data-f="${k}" class="${filter===k?'on':''}">${l}</button>`).join('')}</div>
       ${list.length ? list.map(f => `<div class="card" style="padding:12px 14px" data-id="${f.id}">
-        <div class="row between"><div><b>${esc(f.name || 'Anonymous')}</b> <span class="chip ${f.category==='Problem'?'red':f.category==='Praise'?'green':'set'}">${esc(f.category || '')}</span>${f.role ? ` <span class="chip grey">${esc(f.role)}</span>` : ''}</div><span class="tiny muted">${fmtDate(f.created_at.slice(0,10))}</span></div>
+        <div class="row between"><div><b>${esc(f.name || 'Anonymous')}</b>${f.public ? ' <span class="chip green">🌍 Public</span>' : ''} <span class="chip ${f.category==='Problem'?'red':f.category==='Praise'?'green':'set'}">${esc(f.category || '')}</span>${f.role ? ` <span class="chip grey">${esc(f.role)}</span>` : ''}</div><span class="tiny muted">${fmtDate(f.created_at.slice(0,10))}</span></div>
         ${f.rating ? `<div style="color:#E0A33A;margin-top:4px">${'★'.repeat(f.rating)}<span style="color:#D8D0C3">${'★'.repeat(5 - f.rating)}</span></div>` : ''}
         <p class="small" style="margin:6px 0">${esc(f.message)}</p>
         <div class="tiny muted">Screen: ${esc(f.page || '')}${f.user_id ? ' · signed-in user' : ''}</div>
         ${f.reply ? `<div class="flagnote" style="margin-top:8px"><b>Your reply:</b> ${esc(f.reply)}</div>` : ''}
         ${f.user_id ? `<textarea class="input" data-reply rows="2" style="margin-top:8px;font-size:14px" placeholder="Reply (the user sees it in Settings → My feedback)">${esc(f.reply || '')}</textarea>` : ''}
         <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${f.user_id ? '<button class="btn sm primary" data-act="reply">Reply & mark done</button>' : ''}
-          <button class="btn sm soft" data-act="toggle">${f.status === 'open' ? 'Mark done' : 'Reopen'}</button><button class="btn sm ghost" data-act="del" style="border-color:var(--red);color:var(--red);padding:8px 12px">Delete</button></div>
+          <button class="btn sm soft" data-act="toggle">${f.status === 'open' ? 'Mark done' : 'Reopen'}</button><button class="btn sm ${f.public ? 'primary' : 'ghost'}" data-act="pub">${f.public ? '🌍 Shared with the public ✓' : '🌍 Share with the public'}</button><button class="btn sm ghost" data-act="del" style="border-color:var(--red);color:var(--red);padding:8px 12px">Delete</button></div>
       </div>`).join('') : '<div class="card empty"><p class="muted">Nothing here.</p></div>'}`;
     box.querySelector('#fbf').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; draw(); };
     box.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
       const card = b.closest('[data-id]'), id = +card.dataset.id, f = rows.find(x => x.id === id), act = b.dataset.act;
       try {
         if (act === 'del'){ if (!confirm(I18N.t('Delete this feedback?'))) return; await sbFetch(`/rest/v1/feedback?id=eq.${id}`, { method:'DELETE' }); rows = rows.filter(x => x.id !== id); }
+        else if (act === 'pub'){
+          if (!f.public && !confirm(I18N.t('Show this feedback at the bottom of the home page, for everyone to see? Only the first name, the profile, the stars and the message are shown.'))) return;
+          try { await sbFetch(`/rest/v1/feedback?id=eq.${id}`, { method:'PATCH', headers:{ Prefer:'return=minimal' }, body: { public: !f.public } }); }
+          catch(e2) { if (/public|column|schema/i.test(e2.message)) return toast('Run the "public feedback" SQL script in Supabase first'); throw e2; }
+          f.public = !f.public; PUBFB = null;
+        }
         else { const patch = act === 'reply' ? { reply: card.querySelector('[data-reply]').value.trim() || null, replied_at: new Date().toISOString(), status:'done' } : { status: f.status === 'open' ? 'done' : 'open' };
           await sbFetch(`/rest/v1/feedback?id=eq.${id}`, { method:'PATCH', headers:{ Prefer:'return=minimal' }, body: patch }); Object.assign(f, patch); }
         draw(); toast('Saved');
@@ -2791,7 +2824,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.020312';
+const APP_VERSION = '20261202.020823';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

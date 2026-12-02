@@ -807,6 +807,7 @@ function viewChildren(){
     ${list.length ? `<div class="list">${list.map(childItem).join('')}</div>` :
       `<div class="card empty"><div class="big">🌱</div><h2>No children yet</h2><p class="muted">${S.role==='teacher' ? 'Create a group to add your students, or add a single child here.' : 'Add the first child to start the screening.'}</p>
        <button class="btn primary" id="add1">Add a child</button> ${S.role==='teacher' ? '<a class="btn ghost" href="#/classes">Create a group</a>' : ''}</div>`}
+    ${S.role === 'therapist' ? teachCard() : ''}
   `, { tab:'#/children' });
   $('#add1')?.addEventListener('click', addChildSheet);
   bindFollowUp();
@@ -1374,6 +1375,7 @@ const TEACH = {
 const teachVals = sc => Object.fromEntries(TEACH.domains.map(d => { const a = (sc[d.id] || []).filter(Boolean); return [d.id, a.length ? a.reduce((x, y) => x + y, 0) / a.length : null]; }));
 const teachDone = sc => TEACH.domains.every(d => d.items.every((_, i) => (sc[d.id] || [])[i]));
 function teachCard(){
+  if (S.school || (S.role !== 'teacher' && S.role !== 'therapist')) return '';   // only for teachers and therapists, not for the school / clinic account
   const last = (S.teach && S.teach.results || []).slice(-1)[0];
   return `<div class="card sky"><div class="eyebrow">Self-assessment</div><h3 style="margin:4px 0 6px">How is my teaching?</h3>
     <p class="small" style="margin:0 0 10px">Reflect on your practice in six areas (24 short statements, about 5 minutes) and receive a report with your strengths, areas to grow and next steps.</p>
@@ -1382,6 +1384,7 @@ function teachCard(){
     <a class="btn ghost block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(I18N.t('Hello Dr Suellen Balado! I am a teacher and I would like to schedule a mentoring session with you.'))}">Request mentoring with Dr Suellen Balado</a></div></div>`;
 }
 function viewTeach(){
+  if (S.school) return location.hash = '#/classes';
   // always read the live state: a cloud sync can replace S while the form is open
   const draft = () => { S.teach = S.teach || {}; return S.teach.draft = S.teach.draft || {}; };
   const sc = draft();
@@ -1452,6 +1455,7 @@ function teachReportBody(res, T){
       <p style="font-size:13px;margin:0"><b>Dr Suellen Balado</b><br>${T('Pedagogical mentoring')} · WhatsApp +55 21 99986-4676 · Instagram @${CONFIG.instagram || 'suellenbalado.educacaobilingue'} · baladoneuroeducation.com.br</p></div>`;
 }
 function viewTeachReport(){
+  if (S.school) return location.hash = '#/classes';
   const res = (S.teach && S.teach.results || []).slice(-1)[0]; if (!res) return location.hash = '#/teach';
   topbar({ back:'#/classes', title:'How is my teaching?', sub:`Self-assessment · ${fmtDate(res.date)}` });
   render(`
@@ -1591,7 +1595,7 @@ function viewClasses(){
     ${S.classes.length ? `<div class="list">${S.classes.map(k => { const n = S.children.filter(c => c.classId === k.id).length;
       return `<a class="item" href="#/class/${k.id}"><div class="avatar">${svg('class', 22)}</div><div class="grow"><b>${esc(k.name)}</b><div class="tiny muted">${SET[k.set].name} · ${n} student${n===1?'':'s'}${sharedIn(k) ? ' · 🤝 ' + esc(k.sharedBy.name || k.sharedBy.email) : assignedOut(k) ? ' · 🤝 ' + esc(k.assign.email) : ''}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div>` :
       `<div class="card empty"><div class="big">🏫</div><h2>Create your first group</h2><p class="muted">Add all your students at once, choose the rubric set for the group and assess everyone in one table.</p><button class="btn primary" id="add1">New group</button></div>`}
-      ${teachCard()}
+      ${S.role === 'teacher' ? teachCard() : ''}
       ${followUpCard()}
   `, { tab:'#/classes' });
   bindFollowUp();
@@ -2995,7 +2999,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.152412';
+const APP_VERSION = '20261202.153227';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

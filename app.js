@@ -628,7 +628,7 @@ function worldSVG(paths, byNum){
 }
 function distKm(a, b){ const r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r, h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); }
 function viewWorld(){
-  topbar({ back:'#/', title:'DDP around the world', sub:'Find a therapist near you' });
+  topbar({ back:'#/', title:'DDP around the world', sub:'Find a DDP Therapist near you' });
   render(`
     <div class="card" style="padding:14px">
       <div class="eyebrow">DDP around the world</div>
@@ -637,7 +637,7 @@ function viewWorld(){
       <div class="row" style="flex-wrap:wrap;gap:10px 16px;margin-top:12px">${WROLES.map(([k, l, c]) => `<span class="small row" style="gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:${c};display:inline-block"></i>${l}</span>`).join('')}<span class="small row" style="gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#E4E4E4;display:inline-block"></i>Not yet</span></div>
       <div id="wsum" class="tiny muted" style="margin-top:8px"></div>
     </div>
-    <div class="section-head"><h2>Find a therapist</h2></div>
+    <div class="section-head"><h2>Find a DDP Therapist</h2></div>
     <div class="card" style="padding:12px 14px">
       <label class="f"><span>Country</span>${countrySelect('wc', S.country || '', 'All countries')}</label>
       <label class="f"><span>City, neighbourhood or name</span><input class="input" id="wq" placeholder="e.g. Rio de Janeiro"></label>
@@ -2722,7 +2722,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261201.235521';
+const APP_VERSION = '20261202.000119';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

@@ -819,12 +819,15 @@ function selItem(c){
     <div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)} months · ${SET[c.set].name}${k ? ' · ' + esc(k.name) : ''}</div></div>
     <span style="flex:none;width:24px;height:24px;border-radius:7px;border:2px solid ${on ? 'var(--blue)' : '#C9C1B4'};background:${on ? 'var(--blue)' : '#fff'};color:#fff;display:grid;place-items:center;font-size:15px;font-weight:700">${on ? '✓' : ''}</span></div>`;
 }
-function selAssignSheet(ids){
-  const school = S.school;
-  sheet(`<h2>${school ? 'Assign a professional' : 'Move to a group'}</h2>
+function selAssignSheet(ids, mode){
+  const pro = mode === 'pro', list = S.classes.filter(k => pro ? assignedOut(k) : !assignedOut(k));
+  if (!list.length) return sheet(`<h2>${pro ? 'Assign to a professional' : 'Assign to a group'}</h2>
+    <p class="small muted">${pro ? 'You have no professionals yet. Add one first: they receive an invitation and see the children you assign to them.' : 'You have no groups yet. Create one first.'}</p>
+    <button class="btn primary block" id="snew">${pro ? ORG().addT : 'New group'}</button>`, (el, close) => el.querySelector('#snew').onclick = () => { close(); setTimeout(() => pro ? proSheet() : classSheet(), 250); });
+  sheet(`<h2>${pro ? 'Assign to a professional' : 'Assign to a group'}</h2>
     <p class="small muted">${ids.length} ${I18N.t(ids.length === 1 ? 'child selected' : 'children selected')}</p>
-    <label class="f"><span>${school ? 'Professional or group' : 'Group'}</span><select class="input" id="sg">
-      ${S.classes.map(k => `<option value="${k.id}">${esc(k.name)}${assignedOut(k) ? ' · ' + esc(k.assign.email) : ''}</option>`).join('')}</select></label>
+    <label class="f"><span>${pro ? 'Professional' : 'Group'}</span><select class="input" id="sg">
+      ${list.map(k => `<option value="${k.id}">${esc(k.name)}${pro ? ' · ' + esc(k.assign.email) : ''}</option>`).join('')}</select></label>
     <button class="btn primary block" id="sok">Save</button>`, (el, close) => {
     el.querySelector('#sok').onclick = () => { const k = klass(el.querySelector('#sg').value); if (!k) return;
       ids.forEach(id => { const c = child(id); if (!c) return; c.classId = k.id; if (S.org !== 'clinic') c.set = k.set; });
@@ -851,23 +854,22 @@ function viewChildren(){
   proFab(S.role === 'teacher');
 }
 function viewChildrenSelect(list){
-  const n = SEL.size, all = n === list.length, canGroup = (S.role === 'teacher' || S.classes.length) && S.classes.length;
-  const inGroup = [...SEL].some(id => child(id)?.classId);
+  const n = SEL.size, all = n === list.length, canGroup = S.role !== 'family';
   render(`
     <div class="row between" style="margin:0 2px 8px;gap:8px"><b class="small">${n} ${I18N.t(n === 1 ? 'child selected' : 'children selected')}</b>
       <div class="row" style="gap:6px"><button class="btn sm ghost" id="selAll" style="padding:6px 12px">${all ? 'Clear' : 'Select all'}</button><button class="btn sm soft" id="selOff" style="padding:6px 12px">Done</button></div></div>
     <div class="list">${list.map(selItem).join('')}</div>
     <div style="height:150px"></div>
     <div id="selbar" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + var(--safe-b, 0px));width:calc(100% - 24px);max-width:496px;z-index:29;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(30,50,80,.18);padding:10px;display:grid;grid-template-columns:${canGroup ? '1fr 1fr' : '1fr'};gap:8px">
-      ${canGroup ? `<button class="btn primary sm" id="selGrp" ${n ? '' : 'disabled'}>${S.school ? 'Assign a professional' : 'Move to a group'}</button>` : ''}
-      ${canGroup && inGroup ? `<button class="btn soft sm" id="selUn" ${n ? '' : 'disabled'}>Remove from group</button>` : ''}
-      <button class="btn ghost sm" id="selDel" ${n ? '' : 'disabled'} style="border-color:var(--red);color:var(--red);${canGroup && !inGroup ? '' : canGroup ? 'grid-column:1 / -1' : ''}">Delete</button>
+      ${canGroup ? `<button class="btn primary sm" id="selGrp" ${n ? '' : 'disabled'}>Assign to a group</button>
+      <button class="btn soft sm" id="selPro" ${n ? '' : 'disabled'}>Assign to a professional</button>` : ''}
+      <button class="btn ghost sm" id="selDel" ${n ? '' : 'disabled'} style="border-color:var(--red);color:var(--red);${canGroup ? 'grid-column:1 / -1' : ''}">Delete</button>
     </div>`, { tab:'#/children' });
   document.querySelector('.list').onclick = e => { const it = e.target.closest('[data-sel]'); if (!it) return; const id = it.dataset.sel; SEL.has(id) ? SEL.delete(id) : SEL.add(id); const y = scrollY; route(); scrollTo(0, y); };
   $('#selAll').onclick = () => { SEL = all ? new Set() : new Set(list.map(c => c.id)); route(); };
   $('#selOff').onclick = () => { SEL = null; route(); };
-  $('#selGrp')?.addEventListener('click', () => selAssignSheet([...SEL]));
-  $('#selUn')?.addEventListener('click', () => { [...SEL].forEach(id => { const c = child(id); if (c) c.classId = ''; }); SEL = null; save(); route(); toast('Saved'); });
+  $('#selGrp')?.addEventListener('click', () => selAssignSheet([...SEL], 'group'));
+  $('#selPro')?.addEventListener('click', () => selAssignSheet([...SEL], 'pro'));
   $('#selDel').onclick = () => { const ids = [...SEL];
     confirmSheet(ids.length === 1 ? I18N.t('Delete 1 child?') : I18N.t('Delete') + ' ' + ids.length + ' ' + I18N.t('children') + '?', 'All assessments and sessions for these children will be deleted. This cannot be undone.', 'Delete', () => {
       S.children = S.children.filter(c => !ids.includes(c.id)); ids.forEach(id => markDeleted(id)); SEL = null; save(); route(); toast('Deleted'); }); };
@@ -3058,7 +3060,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.154520';
+const APP_VERSION = '20261202.155034';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

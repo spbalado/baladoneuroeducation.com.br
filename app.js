@@ -1627,6 +1627,9 @@ function viewDDP(){
       ${P('The framework is grounded in established research on child development, developmental psychology, neuroscience, neurodidactics, early childhood education and bilingual language acquisition. Its theoretical and developmental references include internationally recognised scientific literature, developmental theories and professional guidance from authoritative organisations such as the Centers for Disease Control and Prevention (CDC), the American Academy of Pediatrics (AAP) and the World Health Organization (WHO).')}
       <p class="small muted">These sources inform the developmental foundations, indicators and assessment references used within DDP. Their inclusion does not imply institutional endorsement, certification or validation of the framework.</p>
     </div>
+    <div class="card sky"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:28px;line-height:1">📘</span><div style="flex:1"><div class="eyebrow">For schools, clinics and therapists</div><h3 style="margin:0 0 4px">Presentation dossier</h3>
+      <p class="small" style="margin:0 0 12px">How the app works, report examples, the rubrics and the theoretical foundations of DDP, in a PDF you can share.</p>
+      <button class="btn primary" id="dossierBtn">${svg('print', 18)} Download the dossier</button></div></div></div>
     <div class="card">
       <h2>Classroom implementation and practitioner experience</h2>
       ${P('Since 2020, DDP has been implemented in Early Years classroom settings across school environments, informing curriculum planning, developmental observation, assessment and everyday instructional decisions.')}
@@ -1675,6 +1678,22 @@ function viewDDP(){
     <div class="stack"><a class="btn ghost block" href="${S.role && S.children.length ? '#/children' : '#/start'}">Start screening</a><a class="btn ghost block" href="#/about">Meet Dr Suellen Balado</a></div>
     ${footerHTML()}
   `, { tab:'#/' });
+  $('#dossierBtn').onclick = dossierSheet;
+}
+const DOSSIER = { en: ['English (UK)', 'DDP-Dossier-EN.pdf'], pt: ['Português (Brasil)', 'DDP-Dossie-PT.pdf'], es: ['Español (España)', 'DDP-Dosier-ES.pdf'], fr: ['Français (France)', 'DDP-Dossier-FR.pdf'] };
+function dossierSheet(){
+  let lang = DOSSIER[I18N.lang] ? I18N.lang : 'en';
+  sheet(`<h2>Download the dossier</h2>
+    <p class="small muted">Choose the language of the presentation dossier (PDF, 14 pages).</p>
+    <div class="stack" id="dlang" style="gap:8px;margin-bottom:16px" data-noi18n>${Object.entries(DOSSIER).map(([l, [n]]) => `<button type="button" class="btn ${l === lang ? 'soft' : 'ghost'} block" data-l="${l}" style="justify-content:flex-start;gap:10px"><span class="flag" style="width:24px;height:24px;display:inline-flex">${FLAGS[l]}</span>${n}${l === lang ? ' ✓' : ''}</button>`).join('')}</div>
+    <a class="btn primary block" id="dgo" download>${svg('print', 18)} Download PDF</a>`, (el, close) => {
+    const go = el.querySelector('#dgo');
+    const set = l => { lang = l; go.href = 'dossier/' + DOSSIER[l][1]; go.setAttribute('download', DOSSIER[l][1]);
+      el.querySelectorAll('#dlang [data-l]').forEach(b => { const on = b.dataset.l === l; b.className = 'btn ' + (on ? 'soft' : 'ghost') + ' block'; b.lastChild.nodeValue = DOSSIER[b.dataset.l][0] + (on ? ' ✓' : ''); }); };
+    set(lang);
+    el.querySelector('#dlang').onclick = e => { const b = e.target.closest('[data-l]'); if (b) set(b.dataset.l); };
+    go.addEventListener('click', () => setTimeout(close, 300));
+  });
 }
 /* --- About --- */
 function viewAbout(){
@@ -2772,7 +2791,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.015656';
+const APP_VERSION = '20261202.020312';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

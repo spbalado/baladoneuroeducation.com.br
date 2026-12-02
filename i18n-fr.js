@@ -1141,6 +1141,8 @@ window.DDP_I18N.fr = { exact: {
 "Registered accounts": "Comptes inscrits",
 "Support level": "Niveau de soutien",
 "Children who need the most support come first, by the mean of the areas assessed. Children not yet assessed are at the end.": "Les enfants qui ont le plus besoin de soutien apparaissent en premier, selon la moyenne des domaines évalués. Les enfants pas encore évalués sont à la fin.",
+"Reminder dismissed": "Rappel masqué",
+"Dismiss": "Masquer",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",

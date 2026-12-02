@@ -141,11 +141,17 @@ function progressOf(c, atTs){
 function addMonthsISO(iso, n){ const d = new Date(iso + 'T12:00:00'), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); return d.toISOString().slice(0, 10); }
 const yearsLabel = M => `${Math.floor(M / 12)}${M % 12 ? '½' : ''} years`;
 function screeningDue(c){
+  if (S.role === 'teacher') return null;   // schools and teachers: no re-screen reminders (therapists and families keep them)
   const m = ageMonths(c.dob), M = Math.floor(m / 6) * 6; if (M < 24) return null;
   const last = screenings(c).slice(-1)[0]; if (!last) return null;
   const date = addMonthsISO(c.dob, M);
+  if (c.dueOff && c.dueOff >= date) return null;   // reminder dismissed for this milestone
   return last.date < date ? { M, date, label: yearsLabel(M), lastDate: last.date } : null;
 }
+const dueX = ids => `<button type="button" class="iconbtn" data-duex="${ids.join(',')}" aria-label="Dismiss" title="Dismiss" style="flex:none;align-self:flex-start;width:30px;height:30px;margin:-4px -6px 0 4px;font-size:20px;line-height:1;background:transparent;border:0;color:inherit;opacity:.7">×</button>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-duex]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  b.dataset.duex.split(',').forEach(id => { const c = S.children.find(x => x.id === id), d = c && screeningDue(c); if (d) c.dueOff = d.date; });
+  save(); const y = window.scrollY; route(); window.scrollTo(0, y); toast('Reminder dismissed'); });
 const dueChip = c => screeningDue(c) ? `<span class="chip amber">🔔 Re-screen</span>` : '';
 
 /* Class assessments = moments when the class questionnaire was saved */
@@ -764,7 +770,7 @@ function viewChildren(){
   topbar({ title:'Children', sub: roleLabel() });
   const list = S.children.slice().sort((a, b) => a.name.localeCompare(b.name));
   render(`
-    ${(() => { const d = S.children.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length} child${d.length > 1 ? 'ren have' : ' has'} reached a new age milestone</b> (full or half year) since the last screening: ${d.map(c => esc(c.name.split(' ')[0])).join(', ')}. It's time to redo the screening.</div></div>` : ''; })()}
+    ${(() => { const d = S.children.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length} child${d.length > 1 ? 'ren have' : ' has'} reached a new age milestone</b> (full or half year) since the last screening: ${d.map(c => esc(c.name.split(' ')[0])).join(', ')}. It's time to redo the screening.</div>${dueX(d.map(c => c.id))}</div>` : ''; })()}
     ${signInNudge()}
     ${S.role !== 'teacher' ? followUpCard() : ''}
     ${list.length ? `<div class="list">${list.map(childItem).join('')}</div>` :
@@ -982,7 +988,7 @@ function viewChild(id){
       return `<div class="banner pink"><div>📝</div><div style="flex:1"><b>Unfinished ${ar ? W().session + ' (' + ar.short + ')' : 'screening'}</b> · ${rated} of ${tot} strands rated · ${fmtDate(new Date(d.updated).toISOString().slice(0,10))}
       <div class="row" style="margin-top:8px;gap:8px"><a class="btn sm primary" href="#/child/${c.id}/assess${ar ? '/' + ar.id : ''}">Continue</a><button class="btn sm ghost" data-discard="${d.key}" style="padding:8px 12px">Discard</button></div></div></div>`; }).join('')}
     ${(() => { const d = screeningDue(c); return d ? `<div class="banner warn"><div>🔔</div><div style="flex:1"><b>Time to redo the screening.</b> ${esc(c.name.split(' ')[0])} turned <b>${d.label}</b> on ${fmtDate(d.date)}; the last complete screening was on ${fmtDate(d.lastDate)}.
-      <div style="margin-top:8px"><a class="btn sm primary" href="#/child/${c.id}/assess">Start a new screening</a></div></div></div>` : ''; })()}
+      <div style="margin-top:8px"><a class="btn sm primary" href="#/child/${c.id}/assess">Start a new screening</a></div></div>${dueX([c.id])}</div>` : ''; })()}
     <div class="card">
       <div class="row between"><div><div class="eyebrow">Profile</div><b>${n === 6 ? 'Screening complete' : `${n} of 6 areas assessed`}</b></div>${setChip(c.set)}</div>
       ${p.live && p.live.length ? `<div class="tiny" style="margin-top:6px;color:var(--pink-ink)">✎ Includes ${p.live.length} area${p.live.length > 1 ? 's' : ''} from the questionnaire in progress (${p.live.map(a => AREAS.find(x => x.id === a).short).join(', ')}).</div>` : ''}
@@ -1560,7 +1566,7 @@ function viewClass(id){
         <div class="legend-row"><span><i></i>Group (mode per strand)</span><span><i class="d"></i>Goal: Proficient</span></div>
         ${scaleLegend()}</div>`
       : `<div class="card flat small muted" style="text-align:center">The group graph appears here after the first group assessment.</div>`; })()}
-    ${(() => { const d = kids.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length} student${d.length > 1 ? 's have' : ' has'} reached a new age milestone</b> (full or half year) since the last assessment: ${d.map(c => esc(c.name.split(' ')[0])).join(', ')}. Time to reassess the group.</div></div>` : ''; })()}
+    ${(() => { const d = kids.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length} student${d.length > 1 ? 's have' : ' has'} reached a new age milestone</b> (full or half year) since the last assessment: ${d.map(c => esc(c.name.split(' ')[0])).join(', ')}. Time to reassess the group.</div>${dueX(d.map(c => c.id))}</div>` : ''; })()}
     ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set (marked with a dot below). The group keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
     <div class="section-head"><h2>Students</h2><button class="btn sm soft" id="addmany">Add students</button></div>
     ${kids.length > 1 ? `<div class="seg" id="gsort" style="margin:0 0 10px">${[['name','A–Z'],['age','Age'],['support','Support level']].map(([v, l]) => `<button type="button" data-v="${v}" class="${gsort===v?'on':''}" style="font-size:13px;padding:8px 6px">${l}</button>`).join('')}</div>` : ''}
@@ -2288,6 +2294,7 @@ function mergeState(L, R){
     c.records = Object.values(recs).sort((x, y) => x.ts - y.ts);
     const k = x => x.n + '|' + x.date + '|' + x.area, ss = new Map((a.sessions || []).map(x => [k(x), x])); (b.sessions || []).forEach(x => { if (!ss.has(k(x))) ss.set(k(x), x); }); c.sessions = [...ss.values()];
     c.drafts = { ...(b.drafts || {}), ...(a.drafts || {}) };
+    const off = [a.dueOff, b.dueOff].filter(Boolean).sort().pop(); if (off) c.dueOff = off;
     return c;
   });
   const kn = byId(newer.classes), ko = byId(older.classes);
@@ -2848,7 +2855,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.110430';
+const APP_VERSION = '20261202.132519';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

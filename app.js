@@ -2531,7 +2531,7 @@ async function adminSalesHTML(box){
   }
   let fStatus = 'all', famN = null;
   sbFetch('/rest/v1/rpc/ddp_signup_counts', { method:'POST', body: {} })
-    .then(r => { famN = (r || []).filter(x => x.role === 'family').reduce((t, x) => t + (+x.n || 0), 0); })
+    .then(r => { famN = {}; (r || []).forEach(x => { famN[x.role] = (famN[x.role] || 0) + (+x.n || 0); }); })
     .catch(() => { famN = false; })
     .then(() => { const el = box.querySelector('#famN'); if (el && box.isConnected) draw(); });
   const month = todayISO().slice(0, 7), year = todayISO().slice(0, 4);
@@ -2549,8 +2549,9 @@ async function adminSalesHTML(box){
         <div class="card" style="margin:0;padding:12px 14px"><div class="tiny muted">New sales this month</div><b style="font-size:20px">${brl(inMonth.reduce((t, r) => t + (+r.amount || 0), 0))}</b><div class="tiny muted">${inMonth.length} sale${inMonth.length === 1 ? '' : 's'}</div></div>
         <div class="card" style="margin:0;padding:12px 14px"><div class="tiny muted">Sales this year</div><b style="font-size:20px">${brl(inYear.reduce((t, r) => t + (+r.amount || 0), 0))}</b><div class="tiny muted">${inYear.length} sale${inYear.length === 1 ? '' : 's'}</div></div>
         <div class="card" style="margin:0;padding:12px 14px"><div class="tiny muted">Coupons used</div><b style="font-size:20px">${coupons}</b><div class="tiny muted">Free plan access</div></div>
-        <div class="card" style="margin:0;padding:12px 14px"><div class="tiny muted">Families signed up</div><b style="font-size:20px" id="famN">${famN == null ? '…' : famN === false ? '–' : famN}</b><div class="tiny muted">${famN === false ? 'Run the "sign-ups" SQL script in Supabase' : 'accounts with the Family profile'}</div></div>
       </div>
+      <div class="card" style="margin:12px 0 0;padding:12px 14px" id="famN"><div class="eyebrow" style="margin-bottom:8px">Registered accounts</div>
+        ${famN === false ? '<div class="tiny muted">Run the "sign-ups" SQL script in Supabase</div>' : `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center">${[['family', 'Families'], ['teacher', 'Teachers'], ['therapist', 'Therapists'], ['school', 'Schools']].map(([k, l]) => `<div><b style="font-size:20px">${famN == null ? '…' : famN[k] || 0}</b><div class="tiny muted">${l}</div></div>`).join('')}</div>`}</div>
       ${byProd.length ? `<div class="card" style="margin-top:12px"><div class="eyebrow">Active by product</div>${byProd.map(([k, v]) => `<div class="row between small" style="margin:6px 0"><span>${PRODUCTS[k]}</span><b>${v.length} · ${brl(v.reduce((t, r) => t + (+r.amount || 0), 0))}</b></div>`).join('')}</div>` : ''}
       <div class="stack" style="margin-top:12px"><button class="btn primary block" id="slAdd">Add a sale</button>${rows.length ? '<button class="btn ghost block" id="slCsv">Export sales (CSV)</button>' : ''}</div>
       <div class="seg" id="slF" style="margin:16px 0 4px"><button data-s="all" class="${fStatus==='all'?'on':''}">All</button><button data-s="active" class="${fStatus==='active'?'on':''}">Active</button><button data-s="cancelled" class="${fStatus==='cancelled'?'on':''}">Cancelled</button></div>
@@ -2832,7 +2833,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.023950';
+const APP_VERSION = '20261202.024547';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

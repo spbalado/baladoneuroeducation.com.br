@@ -1138,6 +1138,7 @@ window.DDP_I18N.fr = { exact: {
 "Families signed up": "Familles inscrites",
 "accounts with the Family profile": "comptes avec le profil Famille",
 "Run the \"sign-ups\" SQL script in Supabase": "Exécutez le script SQL « sign-ups » dans Supabase",
+"Registered accounts": "Comptes inscrits",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",

@@ -358,7 +358,8 @@ function fab(onClick, label){
 /* ---------- Router ---------- */
 const routes = [
   [/^#?\/?$/, viewHome],
-  [/^#\/start$/, viewStart],
+  [/^#\/start$/, () => viewStart()],
+  [/^#\/start\/family$/, () => viewStart('family')],
   [/^#\/children$/, viewChildren],
   [/^#\/child\/(\w+)$/, viewChild],
   [/^#\/child\/(\w+)\/baby(?:\/(\d+))?$/, viewBaby],
@@ -571,7 +572,7 @@ function plansHTML(){
   <div class="hscroll">
     <div class="plan"><h3>Basic</h3><div class="price">R$ 97<span class="small muted">/mo</span></div><ul><li>Individual professional</li><li>Up to 100 children</li><li>Unlimited groups & PDF reports</li><li>10-day free trial (up to 5 children, full screening & PDF report)</li></ul>${payBtn('basic')}</div>
     <div class="plan hl"><h3>Pro</h3><div class="price">R$ 397<span class="small muted">/mo</span></div><ul><li>Schools & clinics</li><li>Up to 1,000 children</li><li>Multiple users, a tutor per child</li><li>Your partner logo on reports</li><li>10-day free trial (up to 5 children, full screening & PDF report)</li></ul>${payBtn('pro')}</div>
-    <div class="plan"><h3>Family</h3><div class="price">Free</div><ul><li>Up to 3 children</li><li>Full report &amp; PDF</li><li>Next steps for home</li><li>Notice when a new set is due</li></ul><a class="btn primary sm" href="#/start">Start free</a></div>
+    <div class="plan"><h3>Family</h3><div class="price">Free</div><ul><li>Up to 3 children</li><li>Full report &amp; PDF</li><li>Next steps for home</li><li>Notice when a new set is due</li></ul><a class="btn primary sm" href="#/start/family">Start free</a></div>
   </div>
   <p class="tiny muted">Need more room? Plus add-on: +100 children for R$ 67/month on Basic and Pro.</p>
   <p class="small" style="text-align:center;margin:6px 0 0">${planNow() ? `✓ Your plan: <b>${planNow()}</b>` : `<a href="javascript:void 0" data-coupon>Have a coupon?</a>`}</p>
@@ -593,13 +594,14 @@ function footerHTML(){
 }
 
 /* --- Start / role --- */
-function viewStart(){
+function viewStart(fixed){
   topbar({ back:'#/', title:'Get started' });
-  let role = S.school ? 'school' : (S.role || null);
+  let role = fixed || (S.school ? 'school' : (S.role || null));
   render(`
-    <h1 style="margin-top:8px">Who will use DDP Screening?</h1>
-    <p class="muted">This sets up the app for the way you work. You can change it later in Settings.</p>
-    <div id="roles">
+    ${fixed === 'family' ? `<h1 style="margin-top:8px">Family plan</h1>
+    <p class="muted">Follow up to 3 children at home, with the full report and simple activity ideas. Free.</p>` : `<h1 style="margin-top:8px">Who will use DDP Screening?</h1>
+    <p class="muted">This sets up the app for the way you work. You can change it later in Settings.</p>`}
+    <div id="roles" ${fixed ? 'hidden' : ''}>
       ${[['teacher','I am a teacher','Register a group, assess everyone in one table, get a group report.'],
          ['therapist','I am a therapist / neuropsychopedagogue','Follow individual children with a session-by-session plan.'],
          ['family','I am a parent or caregiver','Follow up to 3 children at home with simple activity ideas.'],
@@ -2855,7 +2857,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.132519';
+const APP_VERSION = '20261202.150617';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

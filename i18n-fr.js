@@ -1143,6 +1143,8 @@ window.DDP_I18N.fr = { exact: {
 "Children who need the most support come first, by the mean of the areas assessed. Children not yet assessed are at the end.": "Les enfants qui ont le plus besoin de soutien apparaissent en premier, selon la moyenne des domaines évalués. Les enfants pas encore évalués sont à la fin.",
 "Reminder dismissed": "Rappel masqué",
 "Dismiss": "Masquer",
+"Family plan": "Offre Famille",
+"Follow up to 3 children at home, with the full report and simple activity ideas. Free.": "Suivez jusqu’à 3 enfants à la maison, avec le rapport complet et des idées d’activités simples. Gratuit.",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",

@@ -414,7 +414,7 @@ function viewHome(){
     <img src="img/suellen-portrait.jpg" alt="Dr Suellen Balado" loading="eager">
     <div class="over">
       <h1>See where each child is. Plan what comes next.</h1>
-      <p class="muted">A developmental screening for children from about 2 to 7 years (Pre-Nursery to Grade 1), created by Dr Suellen Balado. Observe, get a clear profile across six areas, and plan each session from what the child truly needs.</p>
+      <p class="muted">An educational developmental screening and data-driven instructional planning instrument for children from about 2 to 7 years (Pre-Nursery to Grade 1), created by Dr Suellen Balado. Observe, get a clear profile across six areas, and plan each session or class with the children's development in mind.</p>
       <div class="stack">
         <a class="btn primary block" href="${started ? '#/children' : '#/start'}">${started ? 'Show my children' : 'Start screening'}</a>
         <a class="btn ghost block" href="#/about">Meet Dr Suellen Balado</a>
@@ -3153,7 +3153,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.160317';
+const APP_VERSION = '20261202.193228';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

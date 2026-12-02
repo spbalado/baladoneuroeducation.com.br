@@ -593,6 +593,8 @@ function viewStart(){
 /* ---------- DDP around the world: usage map + therapist directory ---------- */
 const WROLES = [['therapist', 'Therapists', '#1F8A8A'], ['teacher', 'Teachers', '#3B6EA8'], ['family', 'Families', '#D9668F'], ['school', 'Schools', '#E3A52B']];
 const WCOL = Object.fromEntries(WROLES.map(r => [r[0], r[2]]));
+// Users Dr Suellen Balado knows about who are not (yet) counted by the app: always shown on the map
+const WORLD_KNOWN = [['FR', 'family'], ['CA', 'family'], ['ES', 'teacher']];
 const countryName = code => { if (!code) return ''; try { return new Intl.DisplayNames([I18N.lang === 'pt' ? 'pt-BR' : I18N.lang === 'es' ? 'es-ES' : I18N.lang === 'fr' ? 'fr-FR' : 'en-GB'], { type: 'region' }).of(code); } catch(e) { return code; } };
 const countryList = () => (window.DDP_COUNTRIES || []).map(c => ({ ...c, name: countryName(c.code) })).sort((a, b) => a.name.localeCompare(b.name));
 const countrySelect = (id, val, all) => `<select class="input" id="${id}" data-noi18n><option value="">${esc(I18N.t(all || 'Choose your country'))}</option>${countryList().map(c => `<option value="${c.code}" ${c.code === val ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
@@ -676,6 +678,7 @@ function viewWorld(){
   Promise.all([loadWorld(), sbFetch('/rest/v1/rpc/ddp_world', { method:'POST', auth: !!AUTH, body: {} }).catch(() => [])]).then(([topo, rows]) => {
     const byCode = {};
     (rows || []).forEach(r => { if (!r.country) return; const c = byCode[r.country] = byCode[r.country] || { code: r.country, roles: {}, total: 0 }; c.roles[r.role] = (c.roles[r.role] || 0) + (+r.n || 0); c.total += +r.n || 0; });
+    WORLD_KNOWN.forEach(([code, role]) => { const c = byCode[code] = byCode[code] || { code, roles: {}, total: 0 }; if (!c.roles[role]) { c.roles[role] = 1; c.total += 1; } });
     const byNum = {}; (window.DDP_COUNTRIES || []).forEach(c => { if (byCode[c.code]) byNum[c.num] = byCode[c.code]; });
     const el = $('#wmap'); if (!el) return;
     el.innerHTML = worldSVG(worldPaths(topo), byNum); el.style.display = 'block';
@@ -2769,7 +2772,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.001237';
+const APP_VERSION = '20261202.015656';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

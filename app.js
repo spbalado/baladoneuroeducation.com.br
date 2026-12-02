@@ -415,6 +415,7 @@ function viewHome(){
     </div>
   </div>
   <div class="motto"><i>♥</i> Care · Connect · Develop <i>♥</i></div>
+  ${teachCard()}
 
   <div class="section-head"><h2>How it works</h2></div>
   <div class="hscroll">
@@ -809,7 +810,6 @@ function viewChildren(){
     ${list.length ? `<div class="list">${list.map(childItem).join('')}</div>` :
       `<div class="card empty"><div class="big">🌱</div><h2>No children yet</h2><p class="muted">${S.role==='teacher' ? 'Create a group to add your students, or add a single child here.' : 'Add the first child to start the screening.'}</p>
        <button class="btn primary" id="add1">Add a child</button> ${S.role==='teacher' ? '<a class="btn ghost" href="#/classes">Create a group</a>' : ''}</div>`}
-    ${S.role === 'therapist' ? teachCard() : ''}
   `, { tab:'#/children' });
   $('#add1')?.addEventListener('click', addChildSheet);
   bindFollowUp();
@@ -1390,7 +1390,7 @@ function viewTeach(){
   // always read the live state: a cloud sync can replace S while the form is open
   const draft = () => { S.teach = S.teach || {}; return S.teach.draft = S.teach.draft || {}; };
   const sc = draft();
-  topbar({ back:'#/classes', title:'How is my teaching?', sub:'Self-assessment' });
+  topbar({ back:'#/', title:'How is my teaching?', sub:'Self-assessment' });
   const total = TEACH.domains.length * 4, answered = () => { const d0 = draft(); return TEACH.domains.reduce((t, d) => t + (d0[d.id] || []).filter(Boolean).length, 0); };
   render(`
     <div class="card"><p class="small" style="margin:0">For each statement, choose how often it describes your practice today. There are no right or wrong answers: be honest, this is for you.</p>
@@ -1401,7 +1401,7 @@ function viewTeach(){
         <div class="seg" data-d="${d.id}" data-i="${i}" style="flex-wrap:wrap">${TEACH.scale.map((x, v) => `<button type="button" data-v="${v + 1}" class="${(sc[d.id] || [])[i] === v + 1 ? 'on' : ''}" style="font-size:12px;padding:8px 6px;flex:1 1 auto;min-width:auto">${x}</button>`).join('')}</div></div>`).join('')}</div>`).join('')}
     <div class="tiny" style="color:var(--green);margin:0 2px 8px">✓ Progress is saved automatically. You can leave and continue later.</div>
     <button class="btn primary block" id="tFin">Review and finish</button>
-  `, { tab:'#/classes', q:true });   // q: the page is never redrawn or reloaded while the form is open
+  `, { tab:'#/', q:true });   // q: the page is never redrawn or reloaded while the form is open
   const prog = () => { $('#tProg').textContent = `${answered()} / ${total}`; };
   prog();
   document.querySelectorAll('.seg[data-d]').forEach(g => g.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return;
@@ -1459,7 +1459,7 @@ function teachReportBody(res, T){
 function viewTeachReport(){
   if (S.school) return location.hash = '#/classes';
   const res = (S.teach && S.teach.results || []).slice(-1)[0]; if (!res) return location.hash = '#/teach';
-  topbar({ back:'#/classes', title:'How is my teaching?', sub:`Self-assessment · ${fmtDate(res.date)}` });
+  topbar({ back:'#/', title:'How is my teaching?', sub:`Self-assessment · ${fmtDate(res.date)}` });
   render(`
     ${res.sent ? `<div class="banner info"><div>✓</div><div>A copy was sent to Dr Suellen Balado.</div></div>` : ''}
     <div class="card"><div class="eyebrow">Self-assessment report</div><h2 style="margin:4px 0 2px" data-noi18n>${esc(res.name)}</h2><div class="tiny muted">${fmtDate(res.date)}${res.school ? ' · <span data-noi18n>' + esc(res.school) + '</span>' : ''}</div>
@@ -1469,7 +1469,7 @@ function viewTeachReport(){
       <a class="btn soft block" id="tMail" href="#">Send a copy to my e-mail</a>
       <a class="btn ghost block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(I18N.t('Hello Dr Suellen Balado! I have just done the self-assessment “How is my teaching?” and I would like to schedule a mentoring session with you.'))}">Request mentoring with Dr Suellen Balado</a>
       <a class="btn ghost block" href="#/teach">Do a new self-assessment</a></div>
-  `, { tab:'#/classes' });
+  `, { tab:'#/' });
   $('#tPdf').onclick = () => realPrint(`<section class="pr-page">${prHead(I18N.t('How is my teaching?') + ' — ' + I18N.t('Self-assessment report'), fmtDate(res.date))}
     <div style="font-family:'Playfair Display',serif;font-size:22pt;color:var(--blue);margin:6px 0">${esc(res.name)}</div>${res.school ? `<div style="font-size:9pt;color:var(--mute);margin-bottom:10px">${esc(res.school)}</div>` : ''}
     ${teachReportBody(res, s => I18N.t(s))}
@@ -1597,7 +1597,6 @@ function viewClasses(){
     ${S.classes.length ? `<div class="list">${S.classes.map(k => { const n = S.children.filter(c => c.classId === k.id).length;
       return `<a class="item" href="#/class/${k.id}"><div class="avatar">${svg('class', 22)}</div><div class="grow"><b>${esc(k.name)}</b><div class="tiny muted">${SET[k.set].name} · ${n} student${n===1?'':'s'}${sharedIn(k) ? ' · 🤝 ' + esc(k.sharedBy.name || k.sharedBy.email) : assignedOut(k) ? ' · 🤝 ' + esc(k.assign.email) : ''}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div>` :
       `<div class="card empty"><div class="big">🏫</div><h2>Create your first group</h2><p class="muted">Add all your students at once, choose the rubric set for the group and assess everyone in one table.</p><button class="btn primary" id="add1">New group</button></div>`}
-      ${S.role === 'teacher' ? teachCard() : ''}
       ${followUpCard()}
   `, { tab:'#/classes' });
   bindFollowUp();
@@ -3001,7 +3000,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.153930';
+const APP_VERSION = '20261202.154127';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

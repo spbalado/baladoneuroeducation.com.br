@@ -799,10 +799,22 @@ function fitKey(k, kids){
     ${o ? `<div class="row" style="margin-top:6px"><span class="fitdot static" style="background:${FIT_COL[1]}"></span><span><b>Older</b> than the set's range (${o}) — the age fits a later set</span></div>` : ''}
     <div class="row" style="margin-top:6px"><span class="fitdot static" style="background:#fff;border-color:#C9C1B4"></span><span>No dot: the age fits the ${SET[k.set].name} set</span></div></div>`;
 }
-function classChildItem(c, k){
+/* Overall level of a child = mean of the assessed areas (null if nothing assessed) */
+function kidLevel(c){ const p = profile(c); return avg(AREAS.map(a => areaAvg(p, a.id))); }
+function sortKids(list, by){
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  if (by === 'age') return list.slice().sort((a, b) => (ageMonths(a.dob) - ageMonths(b.dob)) || byName(a, b));
+  if (by === 'support') { const lv = new Map(list.map(c => [c.id, kidLevel(c)]));
+    return list.slice().sort((a, b) => { const x = lv.get(a.id), y = lv.get(b.id);
+      if (x == null || y == null) return (x == null) - (y == null) || byName(a, b);
+      return (x - y) || byName(a, b); }); }
+  return list.slice().sort(byName);
+}
+function classChildItem(c, k, showLevel){
   const m = ageMonths(c.dob), n = assessedCount(profile(c));
+  const lv = showLevel ? kidLevel(c) : null, st = showLevel ? status(lv) : null;
   return `<a class="item" href="#/child/${c.id}"><div class="avatar ${n===6?'':'p'}" style="position:relative">${initials(c.name)}${fitDot(c, k)}</div>
-   <div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${m} months${fitText(c, k)}</div></div>
+   <div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${m} months${fitText(c, k)}</div>${showLevel ? `<div class="tiny" style="margin-top:2px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${COL[st.k]};margin-right:5px"></span>${st.t}${lv != null ? ' · ' + r1(lv) : ''}</div>` : ''}</div>
    ${Object.keys(c.drafts||{}).length ? '<span class="chip pink">In progress</span>' : screeningDue(c) ? dueChip(c) : n===6 ? '' : `<span class="chip grey">${n}/6</span>`}<span class="chev">${svg('chevron', 18)}</span></a>`;
 }
 function addChildSheet(prefClass){
@@ -1527,7 +1539,8 @@ function importResult(r, then){
 }
 function viewClass(id){
   const k = klass(id); if (!k) return location.hash = '#/classes';
-  const kids = S.children.filter(c => c.classId === k.id).sort((a, b) => a.name.localeCompare(b.name));
+  let gsort = 'name'; try { gsort = localStorage.getItem('ddp.gsort') || 'name'; } catch(e){}
+  const kids = sortKids(S.children.filter(c => c.classId === k.id), gsort);
   const cp = classProfile(k), assessed = kids.filter(c => assessedCount(profile(c)) === 6).length;
   topbar({ back:'#/classes', title: k.name, sub: `${SET[k.set].name} · ${kids.length} students`, actions:`<button class="iconbtn" id="edit" aria-label="Edit">${svg('edit')}</button>` });
   const outOfRange = kids.filter(c => suggestSet(ageMonths(c.dob)) !== k.set).length;
@@ -1550,11 +1563,13 @@ function viewClass(id){
     ${(() => { const d = kids.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length} student${d.length > 1 ? 's have' : ' has'} reached a new age milestone</b> (full or half year) since the last assessment: ${d.map(c => esc(c.name.split(' ')[0])).join(', ')}. Time to reassess the group.</div></div>` : ''; })()}
     ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set (marked with a dot below). The group keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
     <div class="section-head"><h2>Students</h2><button class="btn sm soft" id="addmany">Add students</button></div>
-    ${kids.length ? `<div class="list">${kids.map(c => classChildItem(c, k)).join('')}</div>${fitKey(k, kids)}` : `<div class="card empty"><p class="muted">No students in this group yet.</p></div>`}
+    ${kids.length > 1 ? `<div class="seg" id="gsort" style="margin:0 0 10px">${[['name','A–Z'],['age','Age'],['support','Support level']].map(([v, l]) => `<button type="button" data-v="${v}" class="${gsort===v?'on':''}" style="font-size:13px;padding:8px 6px">${l}</button>`).join('')}</div>` : ''}
+    ${kids.length ? `<div class="list">${kids.map(c => classChildItem(c, k, gsort === 'support')).join('')}</div>${gsort === 'support' ? `<div class="tiny muted" style="margin:6px 2px 10px">Children who need the most support come first, by the mean of the areas assessed. Children not yet assessed are at the end.</div>` : ''}${fitKey(k, kids)}` : `<div class="card empty"><p class="muted">No students in this group yet.</p></div>`}
     <button class="btn primary block" id="shareK" style="margin-top:16px" ${Object.keys(cp.scores).length ? '' : 'disabled'}>Share data with Dr Suellen Balado</button>
     ${kids.length ? `<button class="btn ghost block" id="csvK" style="margin-top:8px">Export group data (CSV)</button>` : ''}
     <div class="tiny muted" style="text-align:center;margin-top:6px">${k.sharedAt ? 'Last sent: ' + fmtDate(k.sharedAt) : Object.keys(cp.scores).length ? 'The group and its students' : 'Available after the first assessment'}</div>
   `, { tab:'#/classes' });
+  $('#gsort')?.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; try { localStorage.setItem('ddp.gsort', b.dataset.v); } catch(er){} const y = window.scrollY; route(); window.scrollTo(0, y); });
   $('#shareK').onclick = () => shareClassSheet(k);
   $('#csvK') && ($('#csvK').onclick = () => csvExport(kids, k.name));
   $('#edit').onclick = () => classSheet(k);
@@ -2833,7 +2848,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.024547';
+const APP_VERSION = '20261202.110430';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

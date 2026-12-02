@@ -549,7 +549,8 @@ function subscribed(key, id){
   });
 }
 /* Coupons: unlimited-use codes handed out by Dr Suellen Balado. Only the SHA-256 of each code is kept here. */
-const COUPONS = { '442d17c47f9cfa4b5b0a79d8f1d8848a095ee7624c83f0c2657bf3b723fc7932': 'basic' };  // teacher plan (Basic)
+const COUPONS = { '442d17c47f9cfa4b5b0a79d8f1d8848a095ee7624c83f0c2657bf3b723fc7932': 'basic',   // teacher plan (Basic)
+  'a4089c849b2169ab3c8da81f62f4f99a73caf6f5bb03d0ab1cab5ad76448358e': 'pro' };  // schools & clinics (Pro)
 const planNow = () => S.subscription && PLAN_NAMES[S.subscription.plan] ? PLAN_NAMES[S.subscription.plan] + (S.subscription.coupon ? ' · coupon' : '') : '';
 async function sha256(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function couponSheet(){
@@ -2857,7 +2858,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.150617';
+const APP_VERSION = '20261202.150736';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

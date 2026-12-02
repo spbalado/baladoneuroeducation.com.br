@@ -179,7 +179,7 @@ window.DDP_I18N.pt = { exact: {
 "I already have an account": "Já tenho uma conta",
 "I am a parent or caregiver": "Sou mãe, pai ou responsável",
 "I am a teacher": "Sou professor(a)",
-"I am a therapist / neuropsychopedagogue": "Sou terapeuta / neuropsicopedagogo(a)",
+"I am a therapist / psychopedagogue": "Sou terapeuta / psicopedagogo(a)",
 "I am the parent or legal guardian and I authorise sharing these children's names, dates of birth and screening results with Dr Suellen Balado for pedagogical follow-up. I can ask for this data to be deleted at any time.": "Sou mãe, pai ou responsável legal e autorizo o compartilhamento do nome, da data de nascimento e dos resultados de triagem destas crianças com a Dr Suellen Balado para acompanhamento pedagógico. Posso pedir a exclusão destes dados a qualquer momento.",
 "I confirm that I am authorised by the families and/or my school or clinic to share these children's names, dates of birth and screening results with Dr Suellen Balado for pedagogical mentoring, and that the data can be deleted on request.": "Confirmo que tenho autorização das famílias e/ou da minha escola ou clínica para compartilhar o nome, a data de nascimento e os resultados de triagem destas crianças com a Dr Suellen Balado para mentoria pedagógica, e que os dados podem ser excluídos mediante solicitação.",
 "I have read and agree to the data handling terms, in accordance with the LGPD (Law No. 13,709/2018).": "Li e concordo com os termos de tratamento de dados, de acordo com a LGPD (Lei nº 13.709/2018).",

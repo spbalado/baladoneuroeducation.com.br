@@ -620,7 +620,7 @@ function viewPlanChoice(){
 }
 const START_ROLES = {
   pro: [['teacher', 'I am a teacher', 'Register a group, assess everyone in one table, get a group report.'],
-        ['therapist', 'I am a therapist / neuropsychopedagogue', 'Follow individual children with a session-by-session plan.']],
+        ['therapist', 'I am a therapist / psychopedagogue', 'Follow individual children with a session-by-session plan.']],
   org: [['school', 'We are a school', 'Add children, invite your teachers and assign children to each teacher.'],
         ['clinic', 'We are a clinic', 'Add children, invite your therapists and assign children to each therapist.']]
 };
@@ -2999,7 +2999,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.153227';
+const APP_VERSION = '20261202.153630';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

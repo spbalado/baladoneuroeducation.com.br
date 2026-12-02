@@ -1332,9 +1332,11 @@ function teachCard(){
     <a class="btn ghost block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(I18N.t('Hello Dr Suellen Balado! I am a teacher and I would like to schedule a mentoring session with you.'))}">Request mentoring with Dr Suellen Balado</a></div></div>`;
 }
 function viewTeach(){
-  S.teach = S.teach || {}; const sc = S.teach.draft = S.teach.draft || {};
+  // always read the live state: a cloud sync can replace S while the form is open
+  const draft = () => { S.teach = S.teach || {}; return S.teach.draft = S.teach.draft || {}; };
+  const sc = draft();
   topbar({ back:'#/classes', title:'How is my teaching?', sub:'Self-assessment' });
-  const total = TEACH.domains.length * 4, answered = () => TEACH.domains.reduce((t, d) => t + (sc[d.id] || []).filter(Boolean).length, 0);
+  const total = TEACH.domains.length * 4, answered = () => { const d0 = draft(); return TEACH.domains.reduce((t, d) => t + (d0[d.id] || []).filter(Boolean).length, 0); };
   render(`
     <div class="card"><p class="small" style="margin:0">For each statement, choose how often it describes your practice today. There are no right or wrong answers: be honest, this is for you.</p>
       <div class="tiny muted" style="margin-top:8px">${TEACH.scale.map((x, i) => `<span style="margin-right:10px">${i + 1} = <span>${x}</span></span>`).join('')}</div>
@@ -1344,12 +1346,12 @@ function viewTeach(){
         <div class="seg" data-d="${d.id}" data-i="${i}" style="flex-wrap:wrap">${TEACH.scale.map((x, v) => `<button type="button" data-v="${v + 1}" class="${(sc[d.id] || [])[i] === v + 1 ? 'on' : ''}" style="font-size:12px;padding:8px 6px;flex:1 1 auto;min-width:auto">${x}</button>`).join('')}</div></div>`).join('')}</div>`).join('')}
     <div class="tiny" style="color:var(--green);margin:0 2px 8px">✓ Progress is saved automatically. You can leave and continue later.</div>
     <button class="btn primary block" id="tFin">Review and finish</button>
-  `, { tab:'#/classes' });
+  `, { tab:'#/classes', q:true });   // q: the page is never redrawn or reloaded while the form is open
   const prog = () => { $('#tProg').textContent = `${answered()} / ${total}`; };
   prog();
   document.querySelectorAll('.seg[data-d]').forEach(g => g.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return;
-    const arr = sc[g.dataset.d] = sc[g.dataset.d] || []; arr[+g.dataset.i] = +b.dataset.v; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); S.teach.draftUpdated = Date.now(); save(); prog(); });
-  $('#tFin').onclick = () => { if (!teachDone(sc)) return toast('Please answer every statement'); teachFinish(sc); };
+    const d0 = draft(), arr = d0[g.dataset.d] = d0[g.dataset.d] || []; arr[+g.dataset.i] = +b.dataset.v; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); S.teach.draftUpdated = Date.now(); save(); prog(); });
+  $('#tFin').onclick = () => { const d0 = draft(); if (!teachDone(d0)) { toast('Please answer every statement'); const miss = [...document.querySelectorAll('.seg[data-d]')].find(g => !(d0[g.dataset.d] || [])[+g.dataset.i]); miss?.scrollIntoView({ block:'center', behavior:'smooth' }); return; } teachFinish(d0); };
 }
 function teachFinish(sc){
   const fam = S.family || {};
@@ -1367,7 +1369,7 @@ function teachFinish(sc){
       if (!name) return toast('Please write your name');
       if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Please enter a valid e-mail.');
       const res = { id: uid(), date: todayISO(), name, email, school: g('#tS').value.trim(), whatsapp: g('#tW').value.trim(), scores: JSON.parse(JSON.stringify(sc)) };
-      S.teach.results = S.teach.results || []; S.teach.results.push(res); delete S.teach.draft; S.name = S.name || name; save();
+      S.teach.results = S.teach.results || []; S.teach.results.push(res); delete S.teach.draft; S.teach.draftUpdated = Date.now(); S.name = S.name || name; save();
       g('#tGo').disabled = true;
       if (g('#tOk').checked){
         try { await sbFetch('/rest/v1/teacher_assessments', { method:'POST', auth: !!AUTH, headers:{ Prefer:'return=minimal' },
@@ -2257,6 +2259,12 @@ function mergeState(L, R){
   const und = new Set([...(L.undeleted || []), ...(R.undeleted || [])]);
   const out = cl(newer), del = new Set([...(L.deleted || []), ...(R.deleted || [])].filter(id => !und.has(id))); out.deleted = [...del]; out.undeleted = [...und];
   ['role', 'name', 'family', 'dataVersion', 'subscription', 'country', 'school', 'teach'].forEach(k => { if (out[k] == null || out[k] === '') out[k] = older[k]; });
+  if (L.teach && R.teach){   // self-assessment: keep the most recently edited draft and every finished result
+    const tl = L.teach, tr = R.teach, res = new Map([...(tr.results || []), ...(tl.results || [])].map(x => [x.id, x]));
+    const dr = (tl.draftUpdated || 0) >= (tr.draftUpdated || 0) ? tl : tr;
+    out.teach = { ...cl(newer.teach), results: [...res.values()] };
+    if (dr.draft) { out.teach.draft = cl(dr.draft); out.teach.draftUpdated = dr.draftUpdated; } else delete out.teach.draft;
+  }
   const byId = a => Object.fromEntries((a || []).map(x => [x.id, x]));
   const on = byId(newer.children), oo = byId(older.children);
   out.children = [...new Set([...Object.keys(on), ...Object.keys(oo)])].filter(id => !del.has(id)).map(id => {
@@ -2824,7 +2832,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.020823';
+const APP_VERSION = '20261202.023950';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

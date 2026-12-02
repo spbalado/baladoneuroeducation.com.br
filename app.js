@@ -359,7 +359,7 @@ function fab(onClick, label){
 const routes = [
   [/^#?\/?$/, viewHome],
   [/^#\/start$/, () => viewStart()],
-  [/^#\/start\/family$/, () => viewStart('family')],
+  [/^#\/start\/(family|pro|org)$/, f => viewStart(f)],
   [/^#\/children$/, viewChildren],
   [/^#\/child\/(\w+)$/, viewChild],
   [/^#\/child\/(\w+)\/baby(?:\/(\d+))?$/, viewBaby],
@@ -379,7 +379,8 @@ const routes = [
   [/^#\/admin\/child\/(\w+)$/, viewAdminChild],
   [/^#\/admin\/class\/(\w+)$/, viewAdminClass],
   [/^#\/import\/(.+)$/, viewImport],
-  [/^#\/view\/(.+)$/, viewSharedReport]
+  [/^#\/view\/(.+)$/, viewSharedReport],
+  [/^#\/join\/(.+)$/, viewJoin]
 ];
 function route(){
   const h = location.hash || '#/';
@@ -498,9 +499,10 @@ function servicesHTML(){
 }
 /* PayPal subscription buttons (loaded only when the plans are on screen) */
 const PLAN_NAMES = { basic: 'Basic', pro: 'Pro', plus: 'Plus add-on' };
+const startHref = key => key === 'pro' ? '#/start/org' : key === 'basic' ? '#/start/pro' : '#/start';
 const payBtn = key => CONFIG.paypal.clientId && CONFIG.paypal.plans[key]
-  ? `<div class="paypal-slot" data-plan="${key}" data-noi18n style="margin-top:auto;min-height:45px"></div><a class="tiny" href="#/start" style="display:block;text-align:center;margin-top:6px">Start free trial</a>`
-  : `<a class="btn primary sm" href="#/start">Start free trial</a>`;
+  ? `<div class="paypal-slot" data-plan="${key}" data-noi18n style="margin-top:auto;min-height:45px"></div><a class="tiny" href="${startHref(key)}" style="display:block;text-align:center;margin-top:6px">Start free trial</a>`
+  : `<a class="btn primary sm" href="${startHref(key)}">Start free trial</a>`;
 let paypalSdk = null;
 function loadPayPal(){
   return paypalSdk = paypalSdk || new Promise((res, rej) => {
@@ -524,7 +526,7 @@ function mountPayPal(){
       onApprove: data => subscribed(key, data.subscriptionID),
       onError: () => toast('PayPal could not complete the payment. Please try again.')
     }).render(el);
-  })).catch(() => slots.forEach(el => { const n = el.nextElementSibling; if (n && n.matches('a.tiny')) n.remove(); el.innerHTML = `<a class="btn primary sm block" href="#/start">Start free trial</a>`; }));
+  })).catch(() => slots.forEach(el => { const n = el.nextElementSibling; if (n && n.matches('a.tiny')) n.remove(); el.innerHTML = `<a class="btn primary sm block" href="${startHref(el.dataset.plan)}">Start free trial</a>`; }));
 }
 const PLAN_PRICES = { basic: 97, pro: 397, plus: 67 };
 const PRODUCTS = { basic: 'Basic plan', pro: 'Pro plan', plus: 'Plus add-on', followup: 'Pedagogical follow-up', mentoring: 'Pedagogical mentoring', course: 'Online course', other: 'Other' };
@@ -535,6 +537,7 @@ async function recordSale(sale){
 }
 function subscribed(key, id){
   S.subscription = { plan: key, id, at: new Date().toISOString(), email: AUTH ? AUTH.user.email : '' };
+  if (key === 'pro') proProfile();
   save();
   recordSale({ product: key, amount: PLAN_PRICES[key] || 0, recurring: true, method: 'PayPal', source: 'paypal', subscription_id: id });
   const who = AUTH ? AUTH.user.email : (S.name || '');
@@ -544,8 +547,10 @@ function subscribed(key, id){
     <p class="tiny muted">Subscription ID: <span data-noi18n>${esc(id)}</span></p>
     ${AUTH ? '' : '<p class="small">Create your account (or sign in) with the same e-mail so we can link the plan to it.</p>'}
     ${CONFIG.whatsapp ? `<a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}">Let Dr Suellen Balado know on WhatsApp</a>` : ''}
+    ${key === 'pro' ? '<a class="btn soft block" href="#/classes" id="subOrg">Set up my school or clinic</a>' : ''}
     ${AUTH ? '' : '<button class="btn ghost block" id="subAcc">Create your account</button>'}`, (el, close) => {
     const b = el.querySelector('#subAcc'); if (b) b.onclick = () => { close(); authSheet(true); };
+    el.querySelector('#subOrg')?.addEventListener('click', () => close());
   });
 }
 /* Coupons: unlimited-use codes handed out by Dr Suellen Balado. Only the SHA-256 of each code is kept here. */
@@ -562,7 +567,9 @@ function couponSheet(){
       if (!plan) return toast('This coupon is not valid');
       S.subscription = { plan, coupon: code, at: new Date().toISOString(), email: AUTH ? AUTH.user.email : '' }; save();
       recordSale({ product: plan, amount: 0, recurring: false, method: 'Coupon', source: 'coupon', coupon: code });
-      close(); toast('Coupon applied'); route();
+      close(); toast('Coupon applied');
+      if (plan === 'pro'){ if (S.org) { proProfile(); location.hash = '#/classes'; } else location.hash = '#/start/org'; }
+      else if (plan === 'basic' && (!S.role || S.school)) location.hash = '#/start/pro'; else route();
     };
   });
 }
@@ -595,29 +602,50 @@ function footerHTML(){
 }
 
 /* --- Start / role --- */
-function viewStart(fixed){
+/* Start: choose a plan first (Family · Individual professional · School or clinic), then the profile inside it */
+function viewPlanChoice(){
   topbar({ back:'#/', title:'Get started' });
-  let role = fixed || (S.school ? 'school' : (S.role || null));
+  render(`
+    <h1 style="margin-top:8px">Choose your plan</h1>
+    <p class="muted">Every plan is free to try while the app is in its testing phase.</p>
+    <div class="stack">
+      ${[['family', '#/start/family', 'Family', 'Free', 'Follow up to 3 children at home, with the full report and simple activity ideas.', 'family'],
+         ['pro1', '#/start/pro', 'Individual professional', 'R$ 97/mo', 'For a teacher or a therapist. Up to 100 children, groups and PDF reports. 10-day free trial.', 'therapist'],
+         ['org', '#/start/org', 'School or clinic', 'R$ 397/mo', 'Up to 1,000 children. Invite your teachers or therapists and assign children to each one. 10-day free trial.', 'class']]
+        .map(([id, href, t, price, d, ic]) => `<a class="role" href="${href}" data-plan-pick="${id}" style="text-decoration:none;color:inherit"><div class="area-ico">${svg(ic)}</div><div style="flex:1"><div class="row between" style="gap:8px"><b>${t}</b><span class="chip set" style="white-space:nowrap">${price}</span></div><div class="small muted">${d}</div></div></a>`).join('')}
+    </div>
+    <p class="small" style="text-align:center;margin:16px 0 4px"><a href="javascript:void 0" data-coupon>Have a coupon?</a></p>
+    ${AUTH ? '' : `<p class="small muted" style="text-align:center">Already have an account? <a href="javascript:void 0" data-auth="in">Log in</a></p>`}
+  `, { tab:'' });
+}
+const START_ROLES = {
+  pro: [['teacher', 'I am a teacher', 'Register a group, assess everyone in one table, get a group report.'],
+        ['therapist', 'I am a therapist / neuropsychopedagogue', 'Follow individual children with a session-by-session plan.']],
+  org: [['school', 'We are a school', 'Add children, invite your teachers and assign children to each teacher.'],
+        ['clinic', 'We are a clinic', 'Add children, invite your therapists and assign children to each therapist.']]
+};
+function viewStart(fixed){
+  if (!fixed) return viewPlanChoice();
+  topbar({ back:'#/start', title:'Get started' });
+  const roles = START_ROLES[fixed] || [];
+  let role = fixed === 'family' ? 'family' : fixed === 'org' ? (S.school && S.org) || null : (!S.school && (S.role === 'teacher' || S.role === 'therapist') ? S.role : null);
   render(`
     ${fixed === 'family' ? `<h1 style="margin-top:8px">Family plan</h1>
-    <p class="muted">Follow up to 3 children at home, with the full report and simple activity ideas. Free.</p>` : `<h1 style="margin-top:8px">Who will use DDP Screening?</h1>
-    <p class="muted">This sets up the app for the way you work. You can change it later in Settings.</p>`}
-    <div id="roles" ${fixed ? 'hidden' : ''}>
-      ${[['teacher','I am a teacher','Register a group, assess everyone in one table, get a group report.'],
-         ['therapist','I am a therapist / neuropsychopedagogue','Follow individual children with a session-by-session plan.'],
-         ['family','I am a parent or caregiver','Follow up to 3 children at home with simple activity ideas.'],
-         ['school','We are a school or clinic','Coordinators: register groups of children, assign each group to a teacher or therapist and follow every group.']]
-        .map(([id, t, d]) => `<button class="role ${role===id?'on':''}" data-r="${id}"><div class="area-ico">${svg(id === 'school' ? 'class' : id)}</div><div><b>${t}</b><div class="small muted">${d}</div></div></button>`).join('')}
-    </div>
+    <p class="muted">Follow up to 3 children at home, with the full report and simple activity ideas. Free.</p>`
+    : fixed === 'org' ? `<h1 style="margin-top:8px">School or clinic plan</h1><p class="muted">Are you a school or a clinic?</p>`
+    : `<h1 style="margin-top:8px">Individual professional plan</h1><p class="muted">Are you a teacher or a therapist?</p>`}
+    ${roles.length ? `<div id="roles">${roles.map(([id, t, d]) => `<button class="role ${role===id?'on':''}" data-r="${id}"><div class="area-ico">${svg(id === 'school' ? 'class' : id === 'clinic' ? 'therapist' : id)}</div><div><b>${t}</b><div class="small muted">${d}</div></div></button>`).join('')}</div>` : ''}
     <label class="f" style="margin-top:14px"><span>Where in the world are you?</span>${countrySelect('ucountry', S.country)}</label>
-    <label class="f" style="margin-top:14px"><span>Your name (appears on reports)</span><input class="input" id="uname" value="${esc(S.name)}" placeholder="e.g. Ana Souza" autocomplete="name"></label>
+    <label class="f" style="margin-top:14px"><span>${fixed === 'org' ? 'Name of the school or clinic (appears on reports)' : 'Your name (appears on reports)'}</span><input class="input" id="uname" value="${esc(S.name)}" placeholder="${fixed === 'org' ? 'e.g. Crescer Clinic' : 'e.g. Ana Souza'}" autocomplete="name"></label>
     <div class="banner info"><div>🔒</div><div>Records are saved only on this device. Use <b>Settings → Back up</b> to keep a copy.</div></div>
     <button class="btn primary block" id="go" ${role?'':'disabled'}>Continue</button>
   `, { tab:'' });
   const ok = () => { $('#go').disabled = !(role && $('#ucountry').value); };
-  $('#roles').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; role = b.dataset.r; document.querySelectorAll('.role').forEach(x => x.classList.toggle('on', x === b)); ok(); };
+  $('#roles')?.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; role = b.dataset.r; document.querySelectorAll('.role').forEach(x => x.classList.toggle('on', x === b)); ok(); });
   $('#ucountry').onchange = ok; ok();
-  $('#go').onclick = () => { S.school = role === 'school'; S.role = S.school ? 'teacher' : role; S.country = $('#ucountry').value; S.name = $('#uname').value.trim(); save(); sendPresence();
+  $('#go').onclick = () => {
+    if (fixed === 'org'){ S.school = true; S.org = role; S.role = 'teacher'; } else { S.school = false; S.role = role; }
+    S.country = $('#ucountry').value; S.name = $('#uname').value.trim(); save(); sendPresence();
     location.hash = S.role === 'teacher' ? '#/classes' : '#/children'; };
 }
 
@@ -784,7 +812,7 @@ function viewChildren(){
   bindFollowUp();
   fab(addChildSheet, 'Add child');
 }
-function roleLabel(){ if (S.school) return 'School / clinic'; return { teacher:'Teacher', therapist:'Therapist', family:'Family' }[S.role] || ''; }
+function roleLabel(){ if (S.school) return S.org === 'clinic' ? 'Clinic' : S.org === 'school' ? 'School' : 'School / clinic'; return { teacher:'Teacher', therapist:'Therapist', family:'Family' }[S.role] || ''; }
 function childItem(c){
   if (isBaby(c)) { const s = babyStage(ageMonths(c.dob)), [bn, bt] = babyCount(c, s);
     return `<a class="item" href="#/child/${c.id}"><div class="avatar p">${initials(c.name)}</div><div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${ageMonths(c.dob)} months · 🎁 My baby's development diary</div></div><span class="chip pink">${bn}/${bt}</span><span class="chev">${svg('chevron', 18)}</span></a>`; }
@@ -833,7 +861,8 @@ function addChildSheet(prefClass){
     <label class="f"><span>Full name</span><input class="input" id="cn" autocomplete="off"></label>
     <label class="f"><span>Date of birth</span><input class="input" id="cd" type="date" max="${todayISO()}"></label>
     <div id="agehint" class="small muted" style="margin:-6px 0 14px"></div>
-    ${S.role === 'teacher' && classes.length ? `<label class="f"><span>Group</span><select class="input" id="cc"><option value="">No group</option>${classes.map(k => `<option value="${k.id}" ${prefClass===k.id?'selected':''}>${esc(k.name)} (${SET[k.set].name})</option>`).join('')}</select></label>` : ''}
+    ${S.school && classes.length ? `<label class="f"><span>Assign a professional</span><select class="input" id="cc"><option value="">Not assigned yet</option>${classes.map(k => `<option value="${k.id}" ${prefClass===k.id?'selected':''}>${esc(k.name)}${assignedOut(k) ? ' · ' + esc(k.assign.email) : ''}</option>`).join('')}</select></label><div class="tiny muted" style="margin:-8px 0 14px">The professional sees the children assigned to them, and you both follow their progress.</div>`
+      : S.role === 'teacher' && classes.length ? `<label class="f"><span>Group</span><select class="input" id="cc"><option value="">No group</option>${classes.map(k => `<option value="${k.id}" ${prefClass===k.id?'selected':''}>${esc(k.name)} (${SET[k.set].name})</option>`).join('')}</select></label>` : ''}
     <button class="btn primary block" id="ok">Save</button>`, (el, close) => {
     const hint = () => { const d = el.querySelector('#cd').value; if (!d) return el.querySelector('#agehint').textContent = '';
       const m = ageMonths(d); el.querySelector('#agehint').innerHTML = S.role === 'family' && m < 24 ? `Age: <b>${ageLabel(m)}</b> · <span>🎁 Bonus for families</span>: <b>My baby's development diary</b>`
@@ -843,7 +872,7 @@ function addChildSheet(prefClass){
       const name = el.querySelector('#cn').value.trim(), dob = el.querySelector('#cd').value;
       if (!name || !dob) return toast('Please fill in name and date of birth');
       const classId = el.querySelector('#cc')?.value || '';
-      const set = classId ? klass(classId).set : suggestSet(ageMonths(dob));
+      const set = classId && S.org !== 'clinic' ? klass(classId).set : suggestSet(ageMonths(dob));
       const c = { id: uid(), name, dob, set, classId, records: [], sessions: [], created: todayISO() };
       S.children.push(c); save(); close(); toast('Child added');
       location.hash = '#/child/' + c.id;
@@ -1473,8 +1502,89 @@ async function adminTeachHTML(box){
   draw();
 }
 
+function proProfile(){ if (!S.school){ S.school = true; S.role = 'teacher'; } save(); }
+const ORG = () => S.org === 'clinic'
+  ? { Org:'Clinic', Pros:'Therapists', add:'+ Add a therapist', addT:'Add a therapist', empty:'Add a therapist: they receive an invitation by e-mail and see the children you assign to them.' }
+  : { Org:'School', Pros:'Teachers', add:'+ Add a teacher', addT:'Add a teacher', empty:'Add a teacher: they receive an invitation by e-mail and see the children you assign to them.' };
+function viewOrgChoice(){
+  topbar({ title:'Welcome', sub:'Pro plan' });
+  render(`<h1 style="margin-top:8px">How will you use DDP?</h1>
+    <p class="muted">This sets up your account. You can change it later in Settings.</p>
+    <div id="orgt">
+      ${[['school','We are a school','Add children, invite your teachers and assign children to each teacher.'],
+         ['clinic','We are a clinic','Add children, invite your therapists and assign children to each therapist.']]
+        .map(([id, t, d]) => `<button class="role" data-o="${id}"><div class="area-ico">${svg(id === 'school' ? 'class' : 'therapist')}</div><div><b>${t}</b><div class="small muted">${d}</div></div></button>`).join('')}
+    </div>`, { tab:'#/classes' });
+  $('#orgt').onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; S.org = b.dataset.o; S.school = true; S.role = 'teacher'; save(); sendPresence(); route(); };
+}
+function proItem(k){
+  const n = S.children.filter(c => c.classId === k.id).length;
+  return `<a class="item" href="#/class/${k.id}"><div class="avatar">${initials(k.name)}</div><div class="grow"><b>${esc(k.name)}</b><div class="tiny muted" style="word-break:break-all">${esc(k.assign.email)}</div>
+    <div class="tiny">${n} ${I18N.t(n === 1 ? 'child' : 'children')} · ${k.proJoined ? '<span style="color:var(--green)">✓ Joined</span>' : '<span style="color:var(--amber, #B7791F)">⏳ Invitation sent</span>'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`;
+}
+function proSheet(){
+  const O = ORG();
+  if (!AUTH) return sheet(`<h2>Add a professional</h2><p class="small muted">To invite a professional and share children with them, you need an account. Sign in first.</p><button class="btn primary block" data-auth="in">Sign in</button><button class="btn ghost block" data-auth="up" style="margin-top:8px">Create account</button>`, (el, close) => el.querySelectorAll('[data-auth]').forEach(b => b.onclick = () => { close(); authSheet(b.dataset.auth === 'up'); }));
+  sheet(`<h2>${O.addT}</h2>
+    <p class="small muted">We create an invitation for this professional. When they sign up with this e-mail, they see the children you assign to them, and you both follow their progress.</p>
+    <label class="f"><span>Name</span><input class="input" id="pn" autocomplete="off" placeholder="e.g. Ana Souza"></label>
+    <label class="f"><span>E-mail</span><input class="input" id="pe" type="email" inputmode="email" autocomplete="off" placeholder="name@email.com"></label>
+    <div id="perr" class="small" style="color:var(--red);margin-bottom:10px"></div>
+    <button class="btn primary block" id="pok">Add and invite</button>`, (el, close) => {
+    el.querySelector('#pok').onclick = async () => {
+      const name = el.querySelector('#pn').value.trim(), e = el.querySelector('#pe').value.trim().toLowerCase(), err = el.querySelector('#perr');
+      if (!name) return err.textContent = I18N.t('Please enter the name.');
+      if (!/^\S+@\S+\.\S+$/.test(e)) return err.textContent = I18N.t('Please enter a valid e-mail.');
+      if (e === myEmail()) return err.textContent = I18N.t('This is your own e-mail. Enter the professional\'s e-mail.');
+      if (S.classes.some(k => assignedOut(k) && k.assign.email === e)) return err.textContent = I18N.t('This professional is already on your list.');
+      const b = el.querySelector('#pok'); b.disabled = true; b.textContent = I18N.t('Please wait…');
+      const k = { id: uid(), name, set: 'prek', created: todayISO(), pro: true }; S.classes.push(k);
+      await setAssignment(k, e); close(); route(); inviteSheet(k);
+    };
+  });
+}
+async function inviteLink(k){
+  const d = await packData({ t:'ddp-invite', v:1, org: S.name || '', type: S.org || 'school', email: k.assign.email, name: k.name });
+  return location.origin + location.pathname + '#/join/' + d;
+}
+async function inviteSheet(k){
+  const link = await inviteLink(k), O = ORG();
+  const subj = I18N.t('Invitation to DDP Screening');
+  const body = `${I18N.t('Hello')} ${k.name.split(' ')[0]}!\n\n${S.name || I18N.t(O.Org)} ${I18N.t('invited you to follow children on DDP Screening, the developmental screening app by Dr Suellen Balado.')}\n\n${I18N.t('Open this link and create your account with this e-mail')} (${k.assign.email}):\n${link}\n\n${I18N.t('You will see the children assigned to you.')}`;
+  sheet(`<h2><span>Invite</span> <span data-noi18n>${esc(k.name)}</span></h2>
+    <p class="small muted">Send the invitation link to <b data-noi18n>${esc(k.assign.email)}</b>. They must create their account with this e-mail to see the children assigned to them.</p>
+    <a class="btn primary block" href="mailto:${encodeURIComponent(k.assign.email)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}">✉️ Send by e-mail</a>
+    <a class="btn soft block" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(body)}">Send on WhatsApp</a>
+    <button class="btn ghost block" style="margin-top:8px" id="icopy">Copy the link</button>
+    <p class="tiny muted" style="margin-top:10px">"Send by e-mail" opens your e-mail app with the message ready.</p>`, el => {
+    el.querySelector('#icopy').onclick = () => { navigator.clipboard?.writeText(link).then(() => toast('Link copied'), () => toast(link)); };
+  });
+}
+async function viewJoin(data){
+  let inv; try { inv = await unpackData(data); } catch(e) { inv = null; }
+  if (!inv || inv.t !== 'ddp-invite') { toast('This invitation link is not valid'); return location.hash = '#/'; }
+  const role = inv.type === 'clinic' ? 'therapist' : 'teacher';
+  topbar({ back:'#/', title:'Invitation' });
+  render(`<div class="card sky" style="margin-top:8px"><div style="font-size:40px">🤝</div>
+      <h2 style="margin:6px 0" data-noi18n>${esc(inv.org || I18N.t(inv.type === 'clinic' ? 'Clinic' : 'School'))}</h2>
+      <p class="small" style="margin:0">${inv.type === 'clinic' ? 'invited you to follow children on DDP Screening as a therapist.' : 'invited you to follow children on DDP Screening as a teacher.'}</p>
+      <p class="small" style="margin:6px 0 0">You will see the children assigned to you, and you can give your group the name you like.</p></div>
+    <label class="f"><span>Your name (appears on reports)</span><input class="input" id="uname" value="${esc(S.name || inv.name || '')}" autocomplete="name"></label>
+    <label class="f"><span>Where in the world are you?</span>${countrySelect('ucountry', S.country || 'BR')}</label>
+    <div class="banner info"><div>✉️</div><div>Use this e-mail: <b data-noi18n>${esc(inv.email)}</b></div></div>
+    <button class="btn primary block" id="jup">Create my account</button>
+    <button class="btn ghost block" id="jin" style="margin-top:8px">I already have an account</button>`, { tab:'' });
+  const go = create => { S.name = $('#uname').value.trim() || S.name; S.country = $('#ucountry').value || S.country;
+    if (S.role !== 'teacher' && S.role !== 'therapist' || S.school){ S.role = role; S.school = false; }
+    save(); sendPresence();
+    if (AUTH && myEmail() === (inv.email || '').toLowerCase()) { location.hash = '#/classes'; return cloudSync(true); }
+    location.hash = '#/classes'; setTimeout(() => authSheet(create, inv.email), 50); };
+  $('#jup').onclick = () => go(true); $('#jin').onclick = () => go(false);
+}
 function viewClasses(){
   if (needRole()) return;
+  if (S.school && !S.org) return viewOrgChoice();
+  if (S.school) return viewOrg();
   topbar({ title:'Groups', sub: roleLabel() });
   render(`
     ${signInNudge()}
@@ -1488,6 +1598,27 @@ function viewClasses(){
   $('#add1')?.addEventListener('click', () => classSheet());
   fab(() => classSheet(), 'New group');
 }
+function viewOrg(){
+  const O = ORG(), pros = S.classes.filter(k => assignedOut(k)), groups = S.classes.filter(k => !assignedOut(k));
+  const none = S.children.filter(c => !c.classId || !klass(c.classId)).length;
+  topbar({ title: S.name || O.Org, sub: roleLabel() });
+  render(`
+    ${signInNudge()}
+    <div class="grid2" style="margin:4px 0 14px"><button class="btn primary" id="oKid">+ Add a child</button><button class="btn soft" id="oPro">${O.add}</button></div>
+    <div class="section-head"><h2>${O.Pros}</h2></div>
+    ${pros.length ? `<div class="list">${pros.map(proItem).join('')}</div>` : `<div class="card empty"><p class="muted">${O.empty}</p></div>`}
+    ${none ? `<a class="card flat small" href="#/children" style="display:block;text-decoration:none;color:inherit">👶 ${none === 1 ? I18N.t('1 child not assigned to a professional yet') : none + ' ' + I18N.t('children not assigned to a professional yet')} ›</a>` : ''}
+    <div class="section-head"><h2>Other groups</h2><button class="btn sm soft" id="oGrp">New group</button></div>
+    ${groups.length ? `<div class="list">${groups.map(k => { const n = S.children.filter(c => c.classId === k.id).length;
+      return `<a class="item" href="#/class/${k.id}"><div class="avatar">${svg('class', 22)}</div><div class="grow"><b>${esc(k.name)}</b><div class="tiny muted">${SET[k.set].name} · ${n} student${n===1?'':'s'}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div>`
+      : `<div class="card flat small muted">Optional: create groups (for example a class) and assess everyone in one table.</div>`}
+    ${followUpCard()}
+  `, { tab:'#/classes' });
+  bindFollowUp();
+  $('#oKid').onclick = () => addChildSheet();
+  $('#oPro').onclick = () => proSheet();
+  $('#oGrp').onclick = () => classSheet();
+}
 function classSheet(k){
   const editing = !!k;
   sheet(`<h2>${editing ? 'Edit group' : 'New group'}</h2>
@@ -1495,12 +1626,13 @@ function classSheet(k){
     <label class="f"><span>Rubric set for this group</span><div class="seg" id="sets">${D.sets.map(s => `<button data-s="${s.id}" class="${(k?.set||'prek')===s.id?'on':''}">${s.name}<div class="tiny" style="font-weight:500">${s.range}</div></button>`).join('')}</div></label>
     ${editing ? '' : `<label class="f"><span>Students — one per line: <b>name and date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="7" placeholder="Ana Silva 14/03/2022&#10;Pedro Costa 02/11/2021"></textarea></label><div class="tiny muted" style="margin:-8px 0 14px">You can paste the list straight from a spreadsheet.</div>`}
     <button class="btn primary block" id="ok">${editing ? 'Save' : 'Create group'}</button>
-    ${editing && sharedIn(k) ? '<div class="tiny muted" style="text-align:center;margin-top:10px">This group belongs to the school or clinic that shared it, so only they can delete it.</div>' : ''}
+    ${editing && sharedIn(k) ? `<div class="tiny muted" style="margin:-8px 0 14px">Only you see this name. ${esc(k.sharedBy.name || k.sharedBy.email)} calls it: <b>${esc(k.orgName || '')}</b></div><div class="tiny muted" style="text-align:center;margin-top:10px">This group belongs to the school or clinic that shared it, so only they can delete it.</div>` : ''}
     ${editing && !sharedIn(k) ? `<button class="btn ghost block" id="del" style="margin-top:10px;border-color:var(--red);color:var(--red)">Delete group</button>` : ''}`, (el, close) => {
     let set = k?.set || 'prek';
     el.querySelector('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; set = b.dataset.s; el.querySelectorAll('#sets button').forEach(x => x.classList.toggle('on', x === b)); };
     el.querySelector('#ok').onclick = () => {
       const name = el.querySelector('#kn').value.trim(); if (!name) return toast('Give the group a name');
+      if (editing && sharedIn(k)){ k.myName = name === k.orgName ? '' : name; k.name = name; k.set = set; save(); close(); return route(); }
       if (editing){ k.name = name; k.set = set; S.children.filter(c => c.classId === k.id).forEach(c => c.set = set); save(); close(); return route(); }
       const nk = { id: uid(), name, set, created: todayISO() }; S.classes.push(nk);
       const r = parseStudents(el.querySelector('#ks').value, nk);
@@ -1583,6 +1715,7 @@ function viewClass(id){
   $('#csvK') && ($('#csvK').onclick = () => csvExport(kids, k.name));
   $('#edit').onclick = () => classSheet(k);
   $('#assignK')?.addEventListener('click', () => assignSheet(k));
+  $('#inviteK')?.addEventListener('click', () => inviteSheet(k));
   $('#discardK')?.addEventListener('click', () => confirmSheet('Discard the unfinished assessment?', 'Answers that were not saved as a finished assessment will be lost.', 'Discard', () => { delete k.draft; save(); route(); }));
   $('#addmany').onclick = () => sheet(`<h2>Add students</h2><label class="f"><span>One per line: <b>name and date of birth</b> (DD/MM/YYYY)</span><textarea class="input" id="ks" rows="8" placeholder="Ana Silva, 14/03/2022"></textarea></label><button class="btn primary block" id="ok">Add</button>`,
     (el, close) => el.querySelector('#ok').onclick = () => { const r = parseStudents(el.querySelector('#ks').value, k); save(); close(); route(); importResult(r); });
@@ -1789,6 +1922,7 @@ function viewSettings(){
       <h3>Profile</h3>
       <label class="f"><span>Your name (appears on reports)</span><input class="input" id="uname" value="${esc(S.name)}"></label>
       <label class="f"><span>I use the app as</span><div class="seg" id="roles">${[['teacher','Teacher'],['school','School / clinic'],['therapist','Therapist'],['family','Family']].map(([id, l]) => `<button data-r="${id}" class="${(S.school ? 'school' : S.role)===id?'on':''}">${l}</button>`).join('')}</div></label>
+      ${S.school ? `<label class="f"><span>We are a</span><div class="seg" id="orgS">${[['school','School'],['clinic','Clinic']].map(([id, l]) => `<button data-o="${id}" class="${S.org===id?'on':''}">${l}</button>`).join('')}</div></label>` : ''}
       <label class="f"><span>Country</span>${countrySelect('ucountry', S.country)}</label>
       <button class="btn primary block" id="saveP">Save</button>
     </div>
@@ -1818,6 +1952,7 @@ function viewSettings(){
   bindFollowUp(); bindAccount(); loadMyFeedback(); bindBrand();
   let role = S.school ? 'school' : S.role;
   $('#roles').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; role = b.dataset.r; document.querySelectorAll('#roles button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#orgS')?.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; S.org = b.dataset.o; save(); route(); });
   $('#saveP').onclick = () => { S.name = $('#uname').value.trim(); S.school = role === 'school'; S.role = S.school ? 'teacher' : role; S.country = $('#ucountry').value || S.country; save(); sendPresence(); toast('Saved'); route(); };
   $('#dirMe') && ($('#dirMe').onclick = dirSheet);
   $('#csvAll') && ($('#csvAll').onclick = () => csvExport(S.children.slice().sort((a, b) => a.name.localeCompare(b.name)), 'all-children'));
@@ -2282,7 +2417,7 @@ function mergeState(L, R){
   const cl = x => JSON.parse(JSON.stringify(x));
   const und = new Set([...(L.undeleted || []), ...(R.undeleted || [])]);
   const out = cl(newer), del = new Set([...(L.deleted || []), ...(R.deleted || [])].filter(id => !und.has(id))); out.deleted = [...del]; out.undeleted = [...und];
-  ['role', 'name', 'family', 'dataVersion', 'subscription', 'country', 'school', 'teach'].forEach(k => { if (out[k] == null || out[k] === '') out[k] = older[k]; });
+  ['role', 'name', 'family', 'dataVersion', 'subscription', 'country', 'school', 'org', 'teach'].forEach(k => { if (out[k] == null || out[k] === '') out[k] = older[k]; });
   if (L.teach && R.teach){   // self-assessment: keep the most recently edited draft and every finished result
     const tl = L.teach, tr = R.teach, res = new Map([...(tr.results || []), ...(tl.results || [])].map(x => [x.id, x]));
     const dr = (tl.draftUpdated || 0) >= (tr.draftUpdated || 0) ? tl : tr;
@@ -2368,7 +2503,8 @@ async function syncSharedGroups(){
     if (owner && !assignedOut(k)){ try { await sbFetch('/rest/v1/shared_groups?id=eq.' + encodeURIComponent(row.id), { method:'DELETE' }); } catch(e) {} continue; }
     if (assignee && !k){ if (del.has(row.id)) continue; k = { id: row.id, name: g.name || 'Group', set: g.set || 'prek', created: g.created || todayISO() }; S.classes.push(k); }
     const remoteNewer = new Date(row.updated_at || 0).getTime() > (k.sharedSync || 0);
-    if (assignee){ k.sharedBy = { email: row.owner_email || '', name: d.ownerName || '' }; if (remoteNewer){ k.name = g.name || k.name; k.set = g.set || k.set; } }
+    if (assignee){ k.sharedBy = { email: row.owner_email || '', name: d.ownerName || '' }; k.orgName = g.name || k.orgName || k.name; if (remoteNewer){ k.set = g.set || k.set; } k.name = k.myName || k.orgName; }
+    if (owner) k.proJoined = d.teacherName || '';
     const known = new Set(k.sharedKids || []), rk = Object.fromEntries((d.children || []).map(c => [c.id, c]));
     // remote deletions
     rdel.forEach(id => { const c = child(id); if (c && c.classId === k.id){ S.children = S.children.filter(x => x !== c); markDeleted(id); } });
@@ -2383,7 +2519,7 @@ async function syncSharedGroups(){
       S.children.push({ ...JSON.parse(JSON.stringify(r)), classId: k.id }); });
     const kids = S.children.filter(c => c.classId === k.id);
     const goneHere = [...known].filter(id => del.has(id));
-    const data = { group: { id: k.id, name: k.name, set: k.set, created: k.created }, ownerName: owner ? (S.name || '') : (d.ownerName || ''), teacherName: assignee ? (S.name || '') : (d.teacherName || ''),
+    const data = { group: { id: k.id, name: assignee ? (k.orgName || g.name || k.name) : k.name, set: k.set, created: k.created }, ownerName: owner ? (S.name || '') : (d.ownerName || ''), teacherName: assignee ? (S.name || '') : (d.teacherName || ''),
       children: kids.map(kidOut), deleted: [...new Set([...rdel, ...goneHere])].slice(-500) };
     k.sharedKids = kids.map(c => c.id);
     if (JSON.stringify(data) !== JSON.stringify({ group: d.group, ownerName: d.ownerName, teacherName: d.teacherName, children: d.children, deleted: d.deleted })){
@@ -2433,7 +2569,8 @@ function assignSheet(k){
 function groupShareCard(k){
   if (sharedIn(k)) return `<div class="banner info"><div>🤝</div><div><div><b>Shared with you by ${esc(k.sharedBy.name || k.sharedBy.email)}</b></div>${k.sharedBy.name && k.sharedBy.email ? `<div class="tiny muted" data-noi18n>${esc(k.sharedBy.email)}</div>` : ''}<div>You both see this group and every assessment, and you can both assess and follow progress.</div></div></div>`;
   if (!S.school) return '';
-  if (assignedOut(k)) return `<div class="card sky"><div class="row between" style="gap:10px"><div><div class="eyebrow" style="margin:0">Assigned professional</div><b style="word-break:break-all">${esc(k.assign.email)}</b><div class="tiny muted">You and this professional both follow this group.</div></div><button class="btn sm ghost" id="assignK">Change e-mail</button></div></div>`;
+  if (assignedOut(k)) return `<div class="card sky"><div class="row between" style="gap:10px"><div><div class="eyebrow" style="margin:0">Assigned professional</div><b style="word-break:break-all">${esc(k.assign.email)}</b><div class="tiny">${k.proJoined ? '<span style="color:var(--green)">✓ Joined</span>' : '⏳ Invitation sent'}</div><div class="tiny muted">You and this professional both follow these children.</div></div><button class="btn sm ghost" id="assignK">Change e-mail</button></div>
+    ${k.proJoined ? '' : '<button class="btn sm primary" id="inviteK" style="margin-top:10px">Send the invitation again</button>'}</div>`;
   return `<div class="card sky"><div class="eyebrow">Assigned professional</div><p class="small" style="margin:0 0 10px">Assign this group to a teacher or therapist. You will both see the children and follow their progress.</p><button class="btn primary sm" id="assignK">Assign to a professional</button></div>`;
 }
 /* Update the data in place, keeping the same objects for each child and class, so a questionnaire or
@@ -2467,17 +2604,17 @@ function bindAccount(){
   $('#syncnow')?.addEventListener('click', () => cloudSync(true));
   $('#signout')?.addEventListener('click', () => confirmSheet('Sign out?', 'Your data stays in your account. This device will be cleared until you sign in again.', 'Sign out', () => cloudSignOut()));
 }
-function authSheet(create){
+function authSheet(create, presetEmail){
   sheet(`<h2>${create ? 'Create your account' : 'Sign in'}</h2>
     <p class="small muted">${create ? 'Your children, groups and screenings on this device will be saved to your new account.' : 'Your data will appear on this device and stay in sync.'}</p>
-    <label class="f"><span>E-mail</span><input class="input" id="ae" type="email" autocomplete="email" inputmode="email"></label>
+    <label class="f"><span>E-mail</span><input class="input" id="ae" type="email" autocomplete="email" inputmode="email" value="${esc(presetEmail || '')}"></label>
     <label class="f"><span>Password ${create ? '(at least 8 characters)' : ''}</span><input class="input" id="ap" type="password" autocomplete="${create ? 'new-password' : 'current-password'}"></label>
     ${create ? `<label class="row small" style="align-items:flex-start;gap:10px;margin:4px 0 14px"><input type="checkbox" id="aok" style="width:20px;height:20px;flex:0 0 20px"> <span>I agree that my data (and the children's data I record, with the authorisation of their families or school) is stored securely in my account to provide this service.</span></label>` : ''}
     <div id="aerr" class="small" style="color:var(--red);margin-bottom:10px"></div>
     <button class="btn primary block" id="ago">${create ? 'Create account' : 'Sign in'}</button>
     <button class="btn ghost block" id="aswap" style="margin-top:10px">${create ? 'I already have an account' : 'Create a new account'}</button>
     ${create ? '' : '<button class="btn block" id="aforgot" style="margin-top:6px;background:none;color:var(--blue);font-size:13px">Forgot your password?</button>'}`, (el, close) => {
-    el.querySelector('#aswap').onclick = () => { close(); authSheet(!create); };
+    el.querySelector('#aswap').onclick = () => { close(); authSheet(!create, presetEmail); };
     el.querySelector('#aforgot')?.addEventListener('click', () => { close(); forgotSheet(); });
     el.querySelector('#ago').onclick = async () => {
       const email = el.querySelector('#ae').value.trim(), pw = el.querySelector('#ap').value, err = el.querySelector('#aerr');
@@ -2858,7 +2995,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.150736';
+const APP_VERSION = '20261202.152412';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

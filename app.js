@@ -48,7 +48,8 @@ function load(){
 function save(opts){ if (PREVIEW){ try { sessionStorage.setItem('ddp.preview.state', JSON.stringify(S)); } catch(e) {} return; }
   if (!(opts && opts.fromSync)) S.updatedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast('Could not save on this device'); } if (!(opts && opts.fromSync)) cloudDirty(); }
 const markDeleted = id => { S.deleted = S.deleted || []; if (!S.deleted.includes(id)) S.deleted.push(id); };
-const child = id => S.children.find(c => c.id === id);
+let VIEWED = null;   // a child report opened from a read-only link (#/view/…), never saved
+const child = id => S.children.find(c => c.id === id) || (VIEWED && VIEWED.id === id ? VIEWED : undefined);
 const klass = id => S.classes.find(c => c.id === id);
 
 /* ---------- Age & set logic ---------- */
@@ -370,7 +371,8 @@ const routes = [
   [/^#\/admin$/, viewAdmin],
   [/^#\/admin\/child\/(\w+)$/, viewAdminChild],
   [/^#\/admin\/class\/(\w+)$/, viewAdminClass],
-  [/^#\/import\/(.+)$/, viewImport]
+  [/^#\/import\/(.+)$/, viewImport],
+  [/^#\/view\/(.+)$/, viewSharedReport]
 ];
 function route(){
   const h = location.hash || '#/';
@@ -957,6 +959,7 @@ function viewChild(id){
     </div>
 
     ${n ? childSummary(c) : ''}
+    ${n && S.role === 'family' ? `<button class="card row" id="shareParentC" style="width:100%;border:0;text-align:left;cursor:pointer;gap:12px;font:inherit;color:inherit"><span style="font-size:24px">👨‍👩‍👧</span><span style="flex:1"><b>Share with the other parent</b><span class="tiny muted" style="display:block">A read-only link to the report, no account needed</span></span><span class="chev">${svg('chevron', 18)}</span></button>` : ''}
     ${c.baby && c.baby.consent ? `<a class="card row between" href="#/child/${c.id}/baby" style="text-decoration:none;color:inherit"><div><b>Baby diary (0–2 years)</b><div class="tiny muted">My baby's development diary</div></div><span class="chev">${svg('chevron',18)}</span></a>` : ''}
 
     ${S.role !== 'teacher' || !c.classId ? sessionCard(c, plan) : ''}
@@ -968,6 +971,7 @@ function viewChild(id){
   `, { tab:'#/children' });
   $('#applyset')?.addEventListener('click', () => { c.set = sug; save(); toast('Set updated to ' + SET[sug].name); route(); });
   $('#edit').onclick = () => editChildSheet(c);
+  $('#shareParentC')?.addEventListener('click', () => parentShareSheet(c));
   document.querySelectorAll('[data-discard]').forEach(btn => btn.addEventListener('click', () => confirmSheet('Discard the unfinished questionnaire?', 'Answers that were not saved will be lost.', 'Discard', () => { delete c.drafts[btn.dataset.discard]; save(); route(); })));
   $('#startsession')?.addEventListener('click', () => location.hash = `#/child/${c.id}/assess/${plan.area.id}`);
   let goNext = false; try { goNext = sessionStorage.getItem('ddp.gonext') === c.id; sessionStorage.removeItem('ddp.gonext'); } catch(e) {}
@@ -1031,7 +1035,7 @@ function sessionCard(c, plan){
   const sc = profile(c).scores[plan.area.id];
   return `<div class="section-head" id="nextstep"><h2>${W().next}</h2><span class="chip pink">${W().Session} ${plan.n}</span></div>
     <div class="card session-card">
-      <div class="row">${areaIcon(plan.area)}<div style="flex:1"><div class="eyebrow">Focus area</div><b>${plan.area.name}</b></div>${stChip(avg(sc))}</div>
+      <div class="row" style="flex-wrap:wrap">${areaIcon(plan.area)}<div style="flex:1 1 140px;min-width:0"><div class="eyebrow">Focus area</div><b>${plan.area.name}</b></div>${stChip(avg(sc))}</div>
       <hr>
       ${plan.focus.map(f => { const next = Math.min(4, f.v + 1); const txt = D.rubrics[c.set][plan.area.id][f.i][next - 1];
         return `<div style="margin-bottom:12px"><div class="row between"><b class="small">${esc(f.s)}</b><span class="chip ${status(f.v).k}">${LV[f.v-1]}</span></div>
@@ -1172,8 +1176,10 @@ function viewChildReport(id, tsStr){
   const need = AREAS.filter(a => vals[a.id] != null && vals[a.id] < GOAL).sort((x, y) => vals[x.id] - vals[y.id]);
   const diff = AREAS.filter(a => isAdv(vals[a.id]));
   const mk = markers(c);
-  topbar({ back:'#/child/' + c.id, title: rec ? 'Report · ' + fmtDate(rec.date) : 'Report', sub: c.name, actions: `<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` });
+  const ro = c === VIEWED;
+  topbar({ back: ro ? '#/' : '#/child/' + c.id, title: ro ? 'Shared report' : rec ? 'Report · ' + fmtDate(rec.date) : 'Report', sub: c.name, actions: `<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` });
   render(`
+    ${ro ? `<div class="banner info"><div>👁</div><div><div><b>Read-only copy.</b></div><div class="small"><span>Shared by</span> <b data-noi18n>${esc(c.viewFrom || '')}</b> · <span data-noi18n>${fmtDate(c.viewAt || todayISO())}</span></div><div class="tiny muted" style="margin-top:4px">The report shows the results on the day the link was created. You can download the PDF in your language.</div></div></div>` : ''}
     ${rec ? `<div class="banner info"><div>🗂️</div><div>Saved report from the screening of <b>${fmtDate(rec.date)}</b>. <a href="#/child/${c.id}/report">See the latest report</a></div></div>` : ''}
     <div class="card">
       <div class="row between"><div><div class="eyebrow">Development profile${rec ? ' · ' + fmtDate(rec.date) : ''}</div><h2 style="margin:0">${esc(c.name)}</h2></div>${setChip(rec ? rec.set : c.set)}</div>
@@ -1199,11 +1205,52 @@ function viewChildReport(id, tsStr){
 </div></details>`; }).join('')}
 
     <button class="btn primary block" id="pdf2">${svg('print', 18)} Full PDF report</button>
+    ${S.role === 'family' && !ro ? `<button class="btn ghost block" id="shareParent" style="margin-top:10px">👨‍👩‍👧 Share with the other parent</button>` : ''}
+    ${ro ? `<a class="btn ghost block" href="#/ddp" style="margin-top:10px">What is DDP</a>` : ''}
     <p class="tiny muted" style="margin-top:14px">This is a developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.</p>
   `, { tab:'#/children' });
   const go = () => printChild(c, ts ?? undefined);
-  if (!ts) doneSheet('c:' + c.id, go);
+  if (!ts && !ro) doneSheet('c:' + c.id, go);
   $('#pdf')?.addEventListener('click', go); $('#pdf2')?.addEventListener('click', go);
+  $('#shareParent')?.addEventListener('click', () => parentShareSheet(c));
+}
+/* --- Families: share a read-only view of the child's report with the other parent / guardian ---
+   The report travels inside the link (#fragment, never sent to a server). Opening it needs no account. */
+function parentShareSheet(c){
+  const first = c.name.split(' ')[0], fam = S.family || {};
+  sheet(`<h2>Share with the other parent</h2>
+    <p class="small muted">Create a private link to this child's report. The other parent or guardian can open it on any phone or computer, without an account, see the report and download the PDF in their language. It cannot be edited.</p>
+    <label class="f"><span>Your name</span><input class="input" id="spn" value="${esc(fam.parent || S.name || '')}" autocomplete="name"></label>
+    <label class="row small" style="align-items:flex-start;gap:10px;margin:4px 0 14px"><input type="checkbox" id="spok" style="width:20px;height:20px;flex:0 0 20px"> <span>I confirm that I am sending this to the child's other parent or legal guardian. Anyone with the link can see the report, so send it only to them.</span></label>
+    <div id="sperr" class="small" style="color:var(--red);margin-bottom:10px"></div>
+    <button class="btn primary block" id="spgo">Create the link</button>
+    <div class="tiny muted" style="margin-top:10px;text-align:center">The link shows the results as they are today. After a new screening, send a new link.</div>`, (el, close) => {
+    el.querySelector('#spgo').onclick = async () => {
+      const from = el.querySelector('#spn').value.trim(), err = el.querySelector('#sperr');
+      if (!from) return err.textContent = I18N.t('Please write your name');
+      if (!el.querySelector('#spok').checked) return err.textContent = I18N.t('Please confirm the consent above.');
+      S.family = { ...(S.family || {}), parent: from }; save();
+      const payload = { t:'ddp-view', v:1, at: todayISO(), from, child: { id: c.id, name: c.name, dob: c.dob, set: c.set, records: c.records || [] } };
+      const link = location.origin + location.pathname + '#/view/' + await packData(payload);
+      const msg = `${I18N.t('Hello! Here is the development report of')} ${first} (DDP Screening). ${I18N.t('It is a read-only link:')} ${link}`;
+      close();
+      sheet(`<h2>Link ready</h2>
+        <p class="small muted">Send it only to the other parent or guardian.</p>
+        <a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Send on WhatsApp</a>
+        <a class="btn soft block" style="margin-top:10px" href="mailto:?subject=${encodeURIComponent(I18N.t('Development report') + ' · ' + first)}&body=${encodeURIComponent(msg)}">Send by e-mail</a>
+        <button class="btn ghost block" style="margin-top:10px" id="spcopy">Copy link</button>`, (el2) => {
+        el2.querySelector('#spcopy').onclick = () => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => { prompt(I18N.t('Copy this link:'), link); });
+      });
+    };
+  });
+}
+function viewSharedReport(data){
+  unpackData(data).then(x => {
+    if (!x || x.t !== 'ddp-view' || !x.child || !Array.isArray(x.child.records)) throw new Error('bad');
+    const c = x.child;
+    VIEWED = { id: 'view' + String(c.id || '').replace(/\W/g, ''), name: String(c.name || ''), dob: c.dob, set: SET[c.set] ? c.set : suggestSet(ageMonths(c.dob)), classId: '', records: c.records, sessions: [], viewFrom: String(x.from || ''), viewAt: x.at };
+    viewChildReport(VIEWED.id);
+  }).catch(() => { topbar({ back:'#/', title:'Shared report' }); render(`<div class="card empty"><div class="big">⚠️</div><h2>This link could not be read</h2><p class="muted">It may be incomplete. Ask the sender to send it again.</p></div>`, { tab:'' }); });
 }
 
 /* --- Classes --- */
@@ -1269,7 +1316,7 @@ function viewTeach(){
       <div class="tiny" style="margin-top:6px" id="tProg"></div></div>
     ${TEACH.domains.map((d, di) => `<div class="card"><div class="eyebrow">${di + 1} · ${d.short}</div><h3 style="margin:4px 0 8px">${d.name}</h3>
       ${d.items.map((it, i) => `<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="small" style="margin-bottom:8px">${it}</div>
-        <div class="seg" data-d="${d.id}" data-i="${i}">${TEACH.scale.map((x, v) => `<button type="button" data-v="${v + 1}" class="${(sc[d.id] || [])[i] === v + 1 ? 'on' : ''}" style="font-size:12px;padding:8px 4px">${x}</button>`).join('')}</div></div>`).join('')}</div>`).join('')}
+        <div class="seg" data-d="${d.id}" data-i="${i}" style="flex-wrap:wrap">${TEACH.scale.map((x, v) => `<button type="button" data-v="${v + 1}" class="${(sc[d.id] || [])[i] === v + 1 ? 'on' : ''}" style="font-size:12px;padding:8px 6px;flex:1 1 auto;min-width:auto">${x}</button>`).join('')}</div></div>`).join('')}</div>`).join('')}
     <div class="tiny" style="color:var(--green);margin:0 2px 8px">✓ Progress is saved automatically. You can leave and continue later.</div>
     <button class="btn primary block" id="tFin">Review and finish</button>
   `, { tab:'#/classes' });
@@ -2722,7 +2769,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.000119';
+const APP_VERSION = '20261202.001237';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

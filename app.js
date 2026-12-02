@@ -2051,7 +2051,8 @@ function viewSettings(){
       ${S.children.length ? '<button class="btn ghost block" id="csvAll">Export data (CSV)</button>' : ''}
       <label class="btn ghost block" style="cursor:pointer">Restore from backup<input type="file" id="imp" accept="application/json" hidden></label>
       <button class="btn ghost block" id="demo">Load sample data</button>
-      <button class="btn ghost block" id="wipe" style="border-color:var(--red);color:var(--red)">Erase all data on this device</button></div>
+      <button class="btn ghost block" id="wipe" style="border-color:var(--red);color:var(--red)">Erase all data on this device</button>
+      ${AUTH && !AUTH.isAdmin ? '<button class="btn block" id="delAcc" style="margin-top:10px;background:var(--red);color:#fff">Delete my account and all data</button>' : ''}</div>
     </div>
     <div class="card flat small muted">
       <b>${FULL_NAME}</b><br>Rubric sets (Emerging · Developing · Proficient · Advanced): ${D.sets.map(s => s.name + ' ' + s.markers.join('/') + 'm').join(' · ')}.<br>Levels: Emerging (1) · Developing (2) · Proficient (3) · Advanced (4). Goal: Proficient.<br><br>
@@ -2070,6 +2071,7 @@ function viewSettings(){
   $('#csvAll') && ($('#csvAll').onclick = () => csvExport(S.children.slice().sort((a, b) => a.name.localeCompare(b.name)), 'all-children'));
   $('#exp').onclick = () => { const b = new Blob([JSON.stringify(S, null, 1)], { type:'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `ddp-backup-${todayISO()}.json`; a.click(); };
   $('#imp').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const x = JSON.parse(t); if (!x.children) throw 0; S = x; save(); toast('Backup restored'); route(); } catch(_) { toast('This file is not a DDP backup'); } }); };
+  $('#delAcc')?.addEventListener('click', deleteAccountSheet);
   $('#wipe').onclick = () => confirmSheet('Erase everything?', AUTH ? 'You will be signed out and this device will be cleared. Your data stays safe in your account.' : 'All children, groups and assessments on this device will be deleted. Make a backup first if you need it.', 'Erase', async () => { if (AUTH){ await cloudSignOut(true); return; } S = { role: null, name:'', children:[], classes:[], created: todayISO() }; save(); location.hash = '#/'; });
   $('#demo').onclick = () => { loadDemo(); toast('Sample data added'); };
 }
@@ -2511,6 +2513,50 @@ async function cloudSignIn(email, password, create){
   S.owner = AUTH.user.id; save({ fromSync:true });
   await cloudSync(true);
 }
+/* Delete the account (cancellation): only without open payments; erases the account and all its data in Supabase
+   and on this device, marks the subscription as cancelled, and frees the e-mail to sign up again. */
+async function deleteAccountSheet(){
+  if (!AUTH) return;
+  let debts = 0, ready = true;
+  try { debts = +(await sbFetch('/rest/v1/rpc/ddp_my_debts', { method:'POST', body:{} })) || 0; } catch(e) { if (e.status === 404) ready = false; }
+  const wa = CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Hello Dr Suellen Balado! I would like to settle my open payment so I can close my DDP Screening account (' + AUTH.user.email + ').')}` : '';
+  if (!ready) return sheet(`<h2>Delete my account</h2><p class="small muted">Account deletion is not available yet. Please contact Dr Suellen Balado.</p>${wa ? `<a class="btn primary block" target="_blank" rel="noopener" href="${wa}">Message on WhatsApp</a>` : ''}`);
+  if (debts > 0) return sheet(`<h2>Delete my account</h2>
+    <div class="banner warn"><div>⚠️</div><div><b>You have an open payment.</b> To delete your account, please settle it first with Dr Suellen Balado.</div></div>
+    ${wa ? `<a class="btn primary block" target="_blank" rel="noopener" href="${wa}">Message on WhatsApp</a>` : ''}`);
+  const pp = S.subscription && S.subscription.id && !S.subscription.coupon;
+  sheet(`<h2>Delete my account</h2>
+    <p class="small">This permanently deletes your account and <b>all its data</b>: children, groups, assessments, sessions, reports and settings, online and on this device. It cannot be undone.</p>
+    <ul class="small" style="padding-left:18px;margin:0 0 12px">
+      <li>Your plan is cancelled and billing stops.</li>
+      <li>Groups shared with you by a school or clinic stay with them.</li>
+      <li>You can sign up again with the same e-mail at any time, starting from zero.</li>
+    </ul>
+    <p class="small muted" style="margin:0 0 12px">Tip: download a backup first (Settings → Back up) if you may need the data.</p>
+    ${pp ? `<div class="banner info"><div>💳</div><div>Your plan is paid by PayPal. To stop the payments, also cancel the automatic payment in PayPal.<div style="margin-top:8px"><a class="btn sm soft" target="_blank" rel="noopener" href="https://www.paypal.com/myaccount/autopay/">Open PayPal automatic payments</a></div></div></div>
+      <label class="row small" style="align-items:flex-start;gap:10px;margin:0 0 12px"><input type="checkbox" id="dpp" style="width:20px;height:20px;flex:0 0 20px"> <span>I have cancelled the automatic payment in PayPal.</span></label>` : ''}
+    <label class="f"><span>To confirm, type your e-mail</span><input class="input" id="dem" type="email" autocomplete="off" placeholder="${esc(AUTH.user.email)}" data-noi18n></label>
+    <div id="derr" class="small" style="color:var(--red);margin-bottom:10px"></div>
+    <button class="btn block" id="dgo" style="background:var(--red);color:#fff">Delete my account forever</button>
+    <button class="btn ghost block" id="dno" style="margin-top:8px">Cancel</button>`, (el, close) => {
+    el.querySelector('#dno').onclick = close;
+    el.querySelector('#dgo').onclick = async () => {
+      const err = el.querySelector('#derr');
+      if (el.querySelector('#dem').value.trim().toLowerCase() !== AUTH.user.email.toLowerCase()) return err.textContent = I18N.t('The e-mail does not match your account.');
+      if (pp && !el.querySelector('#dpp').checked) return err.textContent = I18N.t('Please cancel the automatic payment in PayPal first.');
+      const b = el.querySelector('#dgo'); b.disabled = true; b.textContent = I18N.t('Please wait…');
+      try { await sbFetch('/rest/v1/rpc/ddp_delete_my_account', { method:'POST', body:{} }); }
+      catch(e) { b.disabled = false; b.textContent = I18N.t('Delete my account forever');
+        return err.textContent = /unpaid/i.test(e.message) ? I18N.t('You have an open payment. Please settle it first with Dr Suellen Balado.') : I18N.t('Could not delete the account. Check your connection and try again.'); }
+      close(); clearTimeout(pushTimer);
+      setAuth(null); syncState = { status:'off' };
+      S = { role: null, name:'', children:[], classes:[], created: todayISO() }; save({ fromSync:true });
+      try { ['ddp.gsort', 'ddp.nudgeOff'].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('ddp.admin'); } catch(e) {}
+      location.hash = '#/'; route();
+      sheet(`<div style="text-align:center"><div style="font-size:48px">👋</div><h2>Your account was deleted</h2><p class="small muted">All your data was erased and your plan was cancelled. You are welcome back at any time: you can sign up again with the same e-mail.</p></div><button class="btn primary block" data-ok>OK</button>`, (el2, close2) => el2.querySelector('[data-ok]').onclick = close2);
+    };
+  });
+}
 async function cloudSignOut(clear){
   if (AUTH){ try { await cloudPush(); } catch(e) { if (!clear) { toast('Could not save to your account — check your connection'); return; } } }
   try { if (AUTH) await sbFetch('/auth/v1/logout', { method:'POST' }); } catch(e) {}
@@ -2828,10 +2874,10 @@ async function adminSalesHTML(box){
         ${famN === false ? '<div class="tiny muted">Run the "sign-ups" SQL script in Supabase</div>' : `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center">${[['family', 'Families'], ['teacher', 'Teachers'], ['therapist', 'Therapists'], ['school', 'Schools']].map(([k, l]) => `<div><b style="font-size:20px">${famN == null ? '…' : famN[k] || 0}</b><div class="tiny muted">${l}</div></div>`).join('')}</div>`}</div>
       ${byProd.length ? `<div class="card" style="margin-top:12px"><div class="eyebrow">Active by product</div>${byProd.map(([k, v]) => `<div class="row between small" style="margin:6px 0"><span>${PRODUCTS[k]}</span><b>${v.length} · ${brl(v.reduce((t, r) => t + (+r.amount || 0), 0))}</b></div>`).join('')}</div>` : ''}
       <div class="stack" style="margin-top:12px"><button class="btn primary block" id="slAdd">Add a sale</button>${rows.length ? '<button class="btn ghost block" id="slCsv">Export sales (CSV)</button>' : ''}</div>
-      <div class="seg" id="slF" style="margin:16px 0 4px"><button data-s="all" class="${fStatus==='all'?'on':''}">All</button><button data-s="active" class="${fStatus==='active'?'on':''}">Active</button><button data-s="cancelled" class="${fStatus==='cancelled'?'on':''}">Cancelled</button></div>
+      <div class="seg" id="slF" style="margin:16px 0 4px"><button data-s="all" class="${fStatus==='all'?'on':''}">All</button><button data-s="active" class="${fStatus==='active'?'on':''}">Active</button><button data-s="unpaid" class="${fStatus==='unpaid'?'on':''}">Unpaid</button><button data-s="cancelled" class="${fStatus==='cancelled'?'on':''}">Cancelled</button></div>
       <div class="section-head"><h2>Sales</h2><span class="tiny muted">${list.length}</span></div>
       ${list.length ? `<div class="list">${list.map(r => `<div class="item" style="align-items:flex-start"><div class="grow" style="min-width:0">
-          <div class="row" style="gap:6px;flex-wrap:wrap"><b data-noi18n>${esc(r.client || r.contact || '—')}</b><span class="chip ${r.status==='active'?'green':r.status==='cancelled'?'grey':'red'}">${r.status === 'active' ? 'Active' : r.status === 'cancelled' ? 'Cancelled' : 'Refunded'}</span></div>
+          <div class="row" style="gap:6px;flex-wrap:wrap"><b data-noi18n>${esc(r.client || r.contact || '—')}</b><span class="chip ${r.status==='active'?'green':r.status==='cancelled'?'grey':'red'}">${r.status === 'active' ? 'Active' : r.status === 'cancelled' ? 'Cancelled' : r.status === 'unpaid' ? 'Unpaid' : 'Refunded'}</span></div>
           <div class="tiny muted">${PRODUCTS[r.product] || esc(r.product)} · ${brl(r.amount)}${r.recurring ? '/month' : ''} · ${esc(r.method || '')} · ${fmtDate(r.sale_date)}</div>
           ${r.contact && r.client ? `<div class="tiny muted" data-noi18n>${esc(r.contact)}</div>` : ''}
           ${r.subscription_id ? `<div class="tiny muted">PayPal: <span data-noi18n>${esc(r.subscription_id)}</span></div>` : ''}${r.coupon ? `<div class="tiny muted">Coupon: <span data-noi18n>${esc(r.coupon)}</span></div>` : ''}
@@ -2859,7 +2905,7 @@ async function adminSalesHTML(box){
       <label class="f grow"><span>Date</span><input class="input" id="sd" type="date" value="${v.sale_date || todayISO()}"></label></div>
       <label class="f"><span>Payment method</span><select class="input" id="sm">${['PayPal', 'Pix', 'Bank transfer', 'Card', 'Cash', 'Coupon', 'Other'].map(m => `<option ${v.method===m?'selected':''}>${m}</option>`).join('')}</select></label>
       <label class="row small" style="gap:10px;margin:4px 0 10px"><input type="checkbox" id="sr" ${v.recurring?'checked':''} style="width:20px;height:20px"> Monthly (recurring)</label>
-      <label class="f"><span>Status</span><select class="input" id="ss">${[['active','Active'],['cancelled','Cancelled'],['refunded','Refunded']].map(([k, n]) => `<option value="${k}" ${v.status===k?'selected':''}>${n}</option>`).join('')}</select></label>
+      <label class="f"><span>Status</span><select class="input" id="ss">${[['active','Active'],['unpaid','Unpaid (open payment)'],['cancelled','Cancelled'],['refunded','Refunded']].map(([k, n]) => `<option value="${k}" ${v.status===k?'selected':''}>${n}</option>`).join('')}</select></label>
       <label class="f"><span>Notes (optional)</span><textarea class="input" id="sn" rows="2">${esc(v.notes || '')}</textarea></label>
       <button class="btn primary block" id="sOk">Save</button>
       ${r ? '<button class="btn ghost block" id="sDel" style="border-color:var(--red);color:var(--red)">Delete</button>' : ''}`, (el, close) => {
@@ -3107,7 +3153,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.160050';
+const APP_VERSION = '20261202.160317';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

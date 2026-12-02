@@ -350,6 +350,16 @@ function render(html, { tab, q = false } = {}){
   tabs(tab); window.scrollTo(0, 0);
   $('#fab')?.remove();
 }
+/* "+" button for professionals, schools and clinics: add a child, add a professional (invitation) or create a group */
+function addMenu(withGroup){
+  sheet(`<h2>Add</h2><div class="stack">
+    <button class="role" data-add="kid"><div class="area-ico">${svg('family')}</div><div><b>Add a child</b><div class="small muted">Name and date of birth.</div></div></button>
+    <button class="role" data-add="pro"><div class="area-ico">${svg('therapist')}</div><div><b>${ORG().addT}</b><div class="small muted">They receive an invitation and see the children you assign to them.</div></div></button>
+    ${withGroup ? `<button class="role" data-add="grp"><div class="area-ico">${svg('class')}</div><div><b>New group</b><div class="small muted">Add several children at once and assess them in one table.</div></div></button>` : ''}
+  </div>`, (el, close) => el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { close(); const a = b.dataset.add;
+    setTimeout(() => a === 'kid' ? addChildSheet() : a === 'pro' ? proSheet() : classSheet(), 250); }));
+}
+const proFab = withGroup => S.role === 'family' ? fab(addChildSheet, 'Add child') : fab(() => addMenu(withGroup), 'Add');
 function fab(onClick, label){
   const b = document.createElement('button'); b.id = 'fab'; b.className = 'fab'; b.setAttribute('aria-label', label); b.innerHTML = svg('plus', 26);
   b.onclick = onClick; document.body.appendChild(b);
@@ -838,7 +848,7 @@ function viewChildren(){
   $('#add1')?.addEventListener('click', addChildSheet);
   $('#selOn')?.addEventListener('click', () => { SEL = new Set(); route(); });
   bindFollowUp();
-  fab(addChildSheet, 'Add child');
+  proFab(S.role === 'teacher');
 }
 function viewChildrenSelect(list){
   const n = SEL.size, all = n === list.length, canGroup = (S.role === 'teacher' || S.classes.length) && S.classes.length;
@@ -1556,8 +1566,8 @@ async function adminTeachHTML(box){
 }
 
 function proProfile(){ if (!S.school){ S.school = true; S.role = 'teacher'; } save(); }
-const ORG = () => S.org === 'clinic'
-  ? { Org:'Clinic', Pros:'Therapists', add:'+ Add a therapist', addT:'Add a therapist', empty:'Add a therapist: they receive an invitation by e-mail and see the children you assign to them.' }
+const ORG = () => !S.school ? { Org:'School', Pros:'Professionals', add:'+ Add a professional', addT:'Add a professional', empty:'Add a professional: they receive an invitation by e-mail and see the children you assign to them.' }
+  : S.org === 'clinic' ? { Org:'Clinic', Pros:'Therapists', add:'+ Add a therapist', addT:'Add a therapist', empty:'Add a therapist: they receive an invitation by e-mail and see the children you assign to them.' }
   : { Org:'School', Pros:'Teachers', add:'+ Add a teacher', addT:'Add a teacher', empty:'Add a teacher: they receive an invitation by e-mail and see the children you assign to them.' };
 function viewOrgChoice(){
   topbar({ title:'Welcome', sub:'Pro plan' });
@@ -1648,7 +1658,7 @@ function viewClasses(){
   `, { tab:'#/classes' });
   bindFollowUp();
   $('#add1')?.addEventListener('click', () => classSheet());
-  fab(() => classSheet(), 'New group');
+  proFab(true);
 }
 function viewOrg(){
   const O = ORG(), pros = S.classes.filter(k => assignedOut(k)), groups = S.classes.filter(k => !assignedOut(k));
@@ -1670,6 +1680,7 @@ function viewOrg(){
   $('#oKid').onclick = () => addChildSheet();
   $('#oPro').onclick = () => proSheet();
   $('#oGrp').onclick = () => classSheet();
+  proFab(true);
 }
 function classSheet(k){
   const editing = !!k;
@@ -3047,7 +3058,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.154302';
+const APP_VERSION = '20261202.154520';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

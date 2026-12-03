@@ -14,6 +14,9 @@ const CONFIG = {
       text: 'How adults talk, play and respond shapes how children develop language. Clear, practical interaction strategies for the classroom.' },
     { title: 'Development Driven Planning', sub: 'Structures, Practices, and Planning for Language and Communication Development in Multilingual Early Childhood Education', url: 'https://a.co/d/0bI3dJw9', cover: 'books/pocket-guide-didactics.jpg', tone: 'navy',
       text: 'How you set up your environments, routines, timing and didactic decisions will promote an amazing learning environment or a terrible one. DDP is more than a set of rubrics, it\'s best practices.' },
+    { title: 'Bloom, My Brain Buddy', sub: 'Color, Breathe & Care', url: '', cover: 'resources/Bloom-My-Brain-Buddy.jpg', tone: 'pink', pdf: 'Bloom-My-Brain-Buddy',
+      tags: ['Bilingual book', 'Family support'],
+      text: 'A social-emotional coloring book for little brains that feel, calm and care. Every page has tips on how the family can help with the activity.' },
   ],
   linkedin: 'https://www.linkedin.com/in/suellen-balado',
   waChannel: 'https://whatsapp.com/channel/0029VbAhZ2I2P59d1jZzqt2E',
@@ -485,7 +488,7 @@ function viewHome(){
   <div id="pubfb">${publicFeedbackHTML(PUBFB || [])}</div>
   ${footerHTML()}
   `, { tab:'#/' });
-  loadPublicFeedback(); bindBooks();
+  loadPublicFeedback(); bindBooks(); document.querySelectorAll('#books [data-res]').forEach(b => b.onclick = () => resourceLangSheet(b.dataset.res));
 }
 /* Feedback that Dr Suellen Balado chose to share with the public (bottom of the home page) */
 let PUBFB = null, PUBFB_AT = 0;
@@ -532,6 +535,7 @@ function bookCover(b){
       <div style="font-size:11px;font-weight:600;margin-top:4px;opacity:.9" data-noi18n>${esc(b.sub)}</div></div>
     <div style="font-size:16px">${navy ? '🧠' : '💬'}</div></div>`;
 }
+const bookTags = b => (b.tags || []).length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px">${b.tags.map((t, i) => `<span class="chip" style="font-size:10.5px;padding:2px 8px;${i ? 'background:#FBE7EC;color:#B8506A' : 'background:#E3F1EA;color:#2F7D5B'}">${i ? '💛' : '🌍'} <span>${t}</span></span>`).join('')}</div>` : '';
 function booksHTML(){
   const B = CONFIG.books || []; if (!B.length) return '';
   return `<div class="section-head" style="margin-top:22px"><h2>My books</h2>${B.length > 1 ? `<span class="tiny muted">Swipe ›</span>` : ''}</div>
@@ -540,8 +544,9 @@ function booksHTML(){
       <div style="display:flex;gap:14px;align-items:stretch">
         <div style="flex:0 0 100px;height:142px;box-shadow:4px 6px 16px rgba(36,56,75,.25);border-radius:4px 10px 10px 4px">${bookCover(b)}</div>
         <div style="display:flex;flex-direction:column;min-width:0;flex:1"><div class="eyebrow" style="margin:0 0 4px">Book</div>
-          <h3 style="margin:0 0 2px;font-size:${b.title.length > 30 ? 15 : 17}px;line-height:1.25" data-noi18n>${esc(b.title)}</h3><div class="tiny muted" data-noi18n style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:8px">${esc(b.sub)}</div>
-          <a class="btn primary sm" style="margin-top:auto" target="_blank" rel="noopener" href="${b.url}">Buy on Amazon</a></div></div>
+          <h3 style="margin:0 0 2px;font-size:${b.title.length > 30 ? 15 : 17}px;line-height:1.25" data-noi18n>${esc(b.title)}</h3>${bookTags(b)}<div class="tiny muted" data-noi18n style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:8px">${esc(b.sub)}</div>
+          ${b.url ? `<a class="btn primary sm" style="margin-top:auto" target="_blank" rel="noopener" href="${b.url}">Buy on Amazon</a>` : `<span class="btn ghost sm" style="margin-top:auto;opacity:.7">Coming soon on Amazon</span>`}
+          ${b.pdf ? `<button type="button" class="btn soft sm" style="margin-top:6px" data-res="${b.pdf}">⬇ Free PDF</button>` : ''}</div></div>
       <p class="small" style="margin:12px 0 0">${b.text}</p></div>`).join('')}
   </div>
   ${B.length > 1 ? `<div id="bookdots" style="display:flex;justify-content:center;gap:6px;margin:2px 0 4px">${B.map((_, i) => `<span style="width:7px;height:7px;border-radius:50%;background:${i ? 'var(--sky)' : 'var(--blue)'}"></span>`).join('')}</div>` : ''}`;
@@ -780,7 +785,7 @@ const RESOURCES = [
     text:'A self-reflection checklist in eight areas of preschool teaching, plus a Systematic Synthetic Phonics session checklist. You can also take it online, for free, as the self-assessment “How is my teaching?”, which generates a report.' },
   { file:'DDP-Now-Next-Then', langs:ALL4, title:'Now · Next · Then', who:'Teachers · Families · Therapists', pages:2,
     text:'A visual schedule board to help children anticipate what comes next and move between activities calmly.' },
-  { file:'Bloom-My-Brain-Buddy', langs:['en+pt'], title:'Bloom, My Brain Buddy', who:'Families · Teachers', pages:35,
+  { file:'Bloom-My-Brain-Buddy', langs:['en+pt'], tags:['Bilingual book', 'Family support'], buy:() => (CONFIG.books.find(b => b.pdf === 'Bloom-My-Brain-Buddy') || {}).url, title:'Bloom, My Brain Buddy', who:'Families · Teachers', pages:35,
     text:'Color, Breathe & Care: a social-emotional coloring book for little brains that feel, calm and care, with a letter to grown-ups.' },
 ];
 const PLAY_OBSERVE = [['1', 'Pre-Nursery', '24–42'], ['2', 'Nursery', '36–54'], ['3', 'PreK', '48–66'], ['4', 'Kinder', '60–78'], ['5', 'Grade 1', '72–90']];
@@ -800,7 +805,7 @@ function viewResources(){
       ${RESOURCES.map(r => `<div class="card" style="margin:0;display:flex;gap:14px;align-items:flex-start">
         <a href="resources/${r.file}.pdf" target="_blank" rel="noopener" style="flex:0 0 92px"><img src="resources/${r.file}.jpg" alt="" loading="lazy" style="width:92px;border-radius:6px;box-shadow:0 3px 10px rgba(36,56,75,.18);display:block"></a>
         <div style="flex:1;min-width:0"><div class="tiny" style="color:var(--pink-ink,#B8506A);font-weight:700;letter-spacing:.08em;text-transform:uppercase">${r.who}</div>
-          <h3 style="margin:2px 0 4px" data-noi18n>${esc(r.title)}</h3><p class="small" style="margin:0 0 8px">${r.text}</p>
+          <h3 style="margin:2px 0 4px" data-noi18n>${esc(r.title)}</h3>${bookTags(r)}<p class="small" style="margin:0 0 8px">${r.text}</p>
           <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn primary sm" data-res="${r.file}">⬇ Download PDF</button><span class="tiny muted">PDF · ${r.pages} ${I18N.t(r.pages === 1 ? 'page' : 'pages')} · Free</span></div></div></div>`).join('')}
     </div>
     <div class="section-head" style="margin-top:22px"><h2>Play &amp; Observe</h2><span class="tiny muted">5 books</span></div>
@@ -818,7 +823,16 @@ function viewResources(){
 }
 /* Download a resource: choose the language of the material */
 const RES_LANG = { en:'English', pt:'Português', es:'Español', fr:'Français', 'en+pt':'English + Português (bilingual)' };
-function resourceLangSheet(file){
+function resourceLangSheet(file, skipBuy){
+  const r0 = RESOURCES.find(x => x.file === file);
+  if (r0 && r0.buy && !skipBuy) { const url = r0.buy();
+    return sheet(`<h2 data-noi18n>${esc(r0.title)}</h2>${bookTags(r0)}<p class="small" style="margin:6px 0 12px">How would you like it?</p>
+      <div class="stack"><button class="role" data-b="pdf"><div class="area-ico">⬇</div><div><b>Download the PDF</b><div class="small muted">Free · print at home or at school</div></div></button>
+      <button class="role" data-b="buy" ${url ? '' : 'disabled style="opacity:.6"'}><div class="area-ico">📖</div><div><b>Buy the printed book (hard copy)</b><div class="small muted">${url ? 'On Amazon' : 'Coming soon on Amazon'}</div></div></button></div>`, (el, close) => {
+      el.querySelector('[data-b="pdf"]').onclick = () => { close(); setTimeout(() => resourceLangSheet(file, true), 250); };
+      el.querySelector('[data-b="buy"]').onclick = () => { if (!url) return; close(); window.open(url, '_blank', 'noopener'); };
+    });
+  }
   const r = RESOURCES.find(x => x.file === file), po = PLAY_OBSERVE.find(([n, set]) => file === `Play-Observe-${n}-${set.replace(' ', '-')}`);
   const title = r ? r.title : `Play & Observe · ${po[1]}`, langs = r ? r.langs : ['en'];
   const path = l => `resources/${file}${l === 'en' || l === 'en+pt' ? '' : '-' + l.toUpperCase()}.pdf`;
@@ -3383,7 +3397,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.193737';
+const APP_VERSION = '20261203.194350';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

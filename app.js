@@ -8,6 +8,13 @@ const CONFIG = {
   whatsapp: '5521999864676', // e.g. '5521999999999' (country + area code + number, digits only)
   email: '',               // e.g. 'contact@baladoneuroeducation.com.br'
   instagram: 'suellenbalado.educacaobilingue',
+  // Books by Dr Suellen Balado (home page carousel). cover: optional image path, e.g. 'books/interaction-protocol.jpg'
+  books: [
+    { title: 'Interaction Protocol', sub: '4 teachers', url: 'https://a.co/d/0clwl5Z4', cover: '', tone: 'pink',
+      text: 'How adults talk, play and respond shapes how children develop language. Clear, practical interaction strategies for the classroom.' },
+    { title: 'DDP', sub: 'Development-Driven Planning', url: 'https://a.co/d/0bI3dJw9', cover: '', tone: 'navy',
+      text: 'The method behind this app: observe each child, read the development data, and plan every class with development in mind.' },
+  ],
   courseUrl: 'https://eduspark.world/courses/neurodidactics-for-early-childhood-education-development-driven-planning-data-informed-instruction', // DDP online course on Eduspark
   // PayPal subscriptions: client ID (public) and the plan ID of each paid plan ('' = not set up yet)
   paypal: { clientId: 'BAAycFMnPuIP5Q2NrB676okg88UjPH3fGSlyK6XkNzkb-wm1tFlidIB2u1D6zoe34OdLEk9H6MO9C1eHY0',
@@ -458,13 +465,15 @@ function viewHome(){
     <p class="small" style="opacity:.9">Take my online course and learn how to better support your children.</p>
     <a class="btn pink block" target="_blank" rel="noopener" href="${CONFIG.courseUrl}">Take the course</a></div>` : ''}
 
+  ${booksHTML()}
+
   ${servicesHTML()}
 
   ${plansHTML()}
   <div id="pubfb">${publicFeedbackHTML(PUBFB || [])}</div>
   ${footerHTML()}
   `, { tab:'#/' });
-  loadPublicFeedback();
+  loadPublicFeedback(); bindBooks();
 }
 /* Feedback that Dr Suellen Balado chose to share with the public (bottom of the home page) */
 let PUBFB = null, PUBFB_AT = 0;
@@ -487,6 +496,38 @@ async function loadPublicFeedback(){
   } catch(e) {}
 }
 
+/* Books carousel (home page) */
+function bookCover(b){
+  if (b.cover) return `<img src="${b.cover}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:4px 10px 10px 4px">`;
+  const navy = b.tone === 'navy';
+  return `<div style="height:100%;border-radius:4px 10px 10px 4px;padding:14px 12px 12px 18px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;
+      background:${navy ? 'linear-gradient(160deg,#355A7C,#24384B)' : 'linear-gradient(160deg,#F6C7CF,#E9A3B2)'};color:${navy ? '#F7F3EC' : '#24384B'}">
+    <span style="position:absolute;left:0;top:0;bottom:0;width:7px;background:rgba(0,0,0,.14)"></span>
+    <span style="position:absolute;right:-22px;bottom:-22px;width:90px;height:90px;border-radius:50%;background:${navy ? 'rgba(246,199,207,.22)' : 'rgba(255,255,255,.35)'}"></span>
+    <div style="font-size:9px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;opacity:.85" data-noi18n>Dr Suellen Balado</div>
+    <div><div style="font-family:'Playfair Display',serif;font-weight:700;font-size:${b.title.length > 10 ? 19 : 30}px;line-height:1.05" data-noi18n>${esc(b.title)}</div>
+      <div style="font-size:11px;font-weight:600;margin-top:4px;opacity:.9" data-noi18n>${esc(b.sub)}</div></div>
+    <div style="font-size:16px">${navy ? '🧠' : '💬'}</div></div>`;
+}
+function booksHTML(){
+  const B = CONFIG.books || []; if (!B.length) return '';
+  return `<div class="section-head" style="margin-top:22px"><h2>My books</h2>${B.length > 1 ? `<span class="tiny muted">Swipe ›</span>` : ''}</div>
+  <div id="books" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none">
+    ${B.map(b => `<div class="card" style="flex:0 0 86%;scroll-snap-align:center;margin:0;display:flex;flex-direction:column">
+      <div style="display:flex;gap:14px;align-items:stretch">
+        <div style="flex:0 0 100px;height:142px;box-shadow:4px 6px 16px rgba(36,56,75,.25);border-radius:4px 10px 10px 4px">${bookCover(b)}</div>
+        <div style="display:flex;flex-direction:column;min-width:0;flex:1"><div class="eyebrow" style="margin:0 0 4px">Book</div>
+          <h3 style="margin:0 0 2px" data-noi18n>${esc(b.title)}</h3><div class="tiny muted" data-noi18n>${esc(b.sub)}</div>
+          <a class="btn primary sm" style="margin-top:auto" target="_blank" rel="noopener" href="${b.url}">Buy on Amazon</a></div></div>
+      <p class="small" style="margin:12px 0 0">${b.text}</p></div>`).join('')}
+  </div>
+  ${B.length > 1 ? `<div id="bookdots" style="display:flex;justify-content:center;gap:6px;margin:2px 0 4px">${B.map((_, i) => `<span style="width:7px;height:7px;border-radius:50%;background:${i ? 'var(--sky)' : 'var(--blue)'}"></span>`).join('')}</div>` : ''}`;
+}
+function bindBooks(){
+  const box = $('#books'), dots = $('#bookdots'); if (!box || !dots) return;
+  box.addEventListener('scroll', () => { const w = box.firstElementChild.offsetWidth + 12, i = Math.round(box.scrollLeft / w);
+    [...dots.children].forEach((d, n) => d.style.background = n === i ? 'var(--blue)' : 'var(--sky)'); }, { passive: true });
+}
 function servicesHTML(){
   const wa = msg => CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}` : '#/about';
   const svcCard = (sv, who, bullets) => `<div class="card" style="border-top:4px solid var(--pink)">
@@ -3153,7 +3194,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261202.193605';
+const APP_VERSION = '20261203.093926';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

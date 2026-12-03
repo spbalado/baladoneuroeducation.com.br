@@ -762,7 +762,7 @@ const RESOURCES = [
   { file:'Bloom-My-Brain-Buddy', title:'Bloom, My Brain Buddy', who:'Families · Teachers', pages:35,
     text:'Color, Breathe & Care: a social-emotional coloring book for little brains that feel, calm and care, with a letter to grown-ups.' },
 ];
-const RES_SOON = [{ title:'Play & Observe', text:'A series of play-based activity books linked to the DDP Screening: play with the child and observe each strand.' }];
+const PLAY_OBSERVE = [['1', 'Pre-Nursery', '24–42'], ['2', 'Nursery', '36–54'], ['3', 'PreK', '48–66'], ['4', 'Kinder', '60–78'], ['5', 'Grade 1', '72–90']];
 function resourcesCard(){
   return `<a class="card" href="#/resources" style="display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;margin-top:14px;background:var(--sky)">
     <div style="flex:0 0 54px;height:54px;border-radius:14px;background:var(--blue);display:grid;place-items:center;color:#fff">${svg('book', 28)}</div>
@@ -781,9 +781,15 @@ function viewResources(){
         <div style="flex:1;min-width:0"><div class="tiny" style="color:var(--pink-ink,#B8506A);font-weight:700;letter-spacing:.08em;text-transform:uppercase">${r.who}</div>
           <h3 style="margin:2px 0 4px" data-noi18n>${esc(r.title)}</h3><p class="small" style="margin:0 0 8px">${r.text}</p>
           <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><a class="btn primary sm" href="resources/${r.file}.pdf" download="${r.file}.pdf">⬇ Download PDF</a><span class="tiny muted">PDF · ${r.pages} ${I18N.t(r.pages === 1 ? 'page' : 'pages')} · Free</span></div></div></div>`).join('')}
-      ${RES_SOON.map(r => `<div class="card flat" style="margin:0;display:flex;gap:14px;align-items:center;opacity:.9">
-        <div style="flex:0 0 92px;height:92px;border-radius:10px;background:var(--cream);display:grid;place-items:center;color:var(--blue)">${svg('kids', 34)}</div>
-        <div style="flex:1"><span class="chip">Coming soon</span><h3 style="margin:6px 0 4px" data-noi18n>${esc(r.title)}</h3><p class="small muted" style="margin:0">${r.text}</p></div></div>`).join('')}
+    </div>
+    <div class="section-head" style="margin-top:22px"><h2>Play &amp; Observe</h2><span class="tiny muted">5 books</span></div>
+    <p class="small muted" style="margin:-4px 0 12px">The DDP Screening series: 33 games per book to play with the child, observe each strand and record the development in the DDP Screening app. One book for each rubric set.</p>
+    <div id="pobooks" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:none">
+      ${PLAY_OBSERVE.map(([n, set, age]) => { const f = `Play-Observe-${n}-${set.replace(' ', '-')}`; return `<div class="card" style="flex:0 0 46%;scroll-snap-align:start;margin:0;padding:10px;display:flex;flex-direction:column">
+        <a href="resources/${f}.pdf" target="_blank" rel="noopener"><img src="resources/${f}.jpg" alt="" loading="lazy" style="width:100%;border-radius:6px;box-shadow:0 3px 10px rgba(36,56,75,.18);display:block"></a>
+        <div class="tiny" style="margin-top:8px;color:var(--pink-ink,#B8506A);font-weight:700;letter-spacing:.06em;text-transform:uppercase"><span>Book</span> ${n}</div>
+        <b data-noi18n>${set}</b><div class="tiny muted" style="margin-bottom:8px">${age} <span>months</span> · 42 <span>pages</span></div>
+        <a class="btn primary sm" style="margin-top:auto" href="resources/${f}.pdf" download="${f}.pdf">⬇ PDF</a></div>`; }).join('')}
     </div>
     <p class="tiny muted" style="margin:16px 2px 0">© Dr Suellen Balado · Free to download, print and use.</p>
   `, { tab:'#/' });
@@ -3238,7 +3244,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.164206';
+const APP_VERSION = '20261203.165511';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

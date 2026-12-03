@@ -464,7 +464,7 @@ function viewHome(){
     </div>
   </div>
   <div class="motto"><i>♥</i> Care · Connect · Develop <i>♥</i></div>
-  ${teachCard()}
+  ${S.role === 'family' ? '' : teachCard()}
 
   <div class="section-head"><h2>How it works</h2></div>
   <div class="hscroll">
@@ -3532,7 +3532,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.200948';
+const APP_VERSION = '20261203.201239';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

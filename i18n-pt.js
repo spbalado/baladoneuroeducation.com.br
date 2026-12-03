@@ -1056,6 +1056,13 @@ window.DDP_I18N.pt = { exact: {
 "How adults talk, play and respond shapes how children develop language. Clear, practical interaction strategies for the classroom.": "A forma como os adultos falam, brincam e respondem molda o desenvolvimento da linguagem das crianças. Estratégias de interação claras e práticas para a sala de aula.",
 "The method behind this app: observe each child, read the development data, and plan every class with development in mind.": "O método por trás deste app: observe cada criança, leia os dados do desenvolvimento e planeje cada aula com o desenvolvimento em mente.",
 "How you set up your environments, routines, timing and didactic decisions will promote an amazing learning environment or a terrible one. DDP is more than a set of rubrics, it's best practices.": "A forma como você organiza os ambientes, as rotinas, o tempo e as decisões didáticas vai promover um ambiente de aprendizagem incrível ou um ambiente terrível. O DDP é mais do que um conjunto de rubricas, são boas práticas.",
+"1 child has reached a new age milestone": "1 criança chegou a um novo marco de idade",
+"children have reached a new age milestone": "crianças chegaram a um novo marco de idade",
+"1 student has reached a new age milestone": "1 aluno chegou a um novo marco de idade",
+"students have reached a new age milestone": "alunos chegaram a um novo marco de idade",
+"(full or half year) since the last screening:": "(ano ou meio ano completo) desde a última triagem:",
+"(full or half year) since the last assessment:": "(ano ou meio ano completo) desde a última avaliação:",
+"It's time to redo the screening.": "É hora de refazer a triagem.",
 "The group appears in their <b>Groups</b> tab after they sign in with this e-mail.": "O grupo aparece na aba <b>Grupos</b> da pessoa depois que ela entrar com este e-mail.",
 "Dr. Suellen Balado Pereira is an educational researcher, consultant, and teacher educator with a PhD in Educational Innovation from the University of A Coruña, Spain, and a Master's degree in Second Language Learning Didactics. Specialising in bilingual child development, neurodidactics, and early childhood education, she is the creator of <b>Development-Driven Planning (DDP)</b>, an innovative framework that connects child development, neuroscience, and pedagogical practice.": "A Dr. Suellen Balado Pereira é pesquisadora em educação, consultora e formadora de professores, com doutorado em Inovação Educacional pela Universidade da Corunha, Espanha, e mestrado em Didática da Aprendizagem de Segunda Língua. Especialista em desenvolvimento infantil bilíngue, neurodidática e educação infantil, é a criadora do <b>Development-Driven Planning (DDP)</b>, um referencial inovador que conecta desenvolvimento infantil, neurociência e prática pedagógica.",
 "This doctoral research received the <b>Cum Laude</b> distinction, recognised by European universities as groundbreaking research.": "Essa pesquisa de doutorado recebeu a distinção <b>Cum Laude</b>, reconhecida por universidades europeias como uma pesquisa inovadora.",
@@ -2078,6 +2085,7 @@ window.DDP_I18N.pt = { exact: {
 "Intentionally draws on both languages to clarify meaning, notices similarities or differences between words and transfers familiar concepts across languages.": "Recorre intencionalmente às duas línguas para esclarecer significados, percebe semelhanças ou diferenças entre palavras e transfere conceitos conhecidos entre as línguas."
 },
  re: (() => { const T = s => window.I18N.t(s), n = (x, a, b) => +x === 1 ? a : b; return [
+ [/^(.+) turned (\d+)(½?) years on (.+); the last complete screening was on (.+)\.$/, '$1 completou $2$3 anos em $4; a última triagem completa foi em $5.'],
  [/^Could not send directly \((.*)\)\. Creating a link instead\.$/, 'Não foi possível enviar diretamente ($1). Criando um link em vez disso.'],
  [/^Your data was sent to Dr Suellen Balado\. She'll contact you at (.+)\.$/, 'Seus dados foram enviados para a Dr Suellen Balado. Ela vai entrar em contato com você em $1.'],
  [/^Your data was sent to Dr Suellen Balado\. She'll contact you\.$/, 'Seus dados foram enviados para a Dr Suellen Balado. Ela vai entrar em contato com você.'],

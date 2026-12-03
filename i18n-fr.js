@@ -1286,6 +1286,13 @@ window.DDP_I18N.fr = { exact: {
 "How adults talk, play and respond shapes how children develop language. Clear, practical interaction strategies for the classroom.": "La façon dont les adultes parlent, jouent et répondent façonne le développement du langage des enfants. Des stratégies d’interaction claires et pratiques pour la classe.",
 "The method behind this app: observe each child, read the development data, and plan every class with development in mind.": "La méthode derrière cette application : observez chaque enfant, lisez les données du développement et planifiez chaque cours en tenant compte du développement.",
 "How you set up your environments, routines, timing and didactic decisions will promote an amazing learning environment or a terrible one. DDP is more than a set of rubrics, it's best practices.": "La façon dont vous organisez les espaces, les routines, le temps et les choix didactiques favorisera un environnement d’apprentissage formidable ou un environnement désastreux. Le DDP est plus qu’un ensemble de grilles, ce sont de bonnes pratiques.",
+"1 child has reached a new age milestone": "1 enfant a atteint un nouveau palier d’âge",
+"children have reached a new age milestone": "enfants ont atteint un nouveau palier d’âge",
+"1 student has reached a new age milestone": "1 élève a atteint un nouveau palier d’âge",
+"students have reached a new age milestone": "élèves ont atteint un nouveau palier d’âge",
+"(full or half year) since the last screening:": "(année ou demi-année révolue) depuis le dernier dépistage :",
+"(full or half year) since the last assessment:": "(année ou demi-année révolue) depuis la dernière évaluation :",
+"It's time to redo the screening.": "Il est temps de refaire le dépistage.",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",
@@ -2078,6 +2085,7 @@ window.DDP_I18N.fr = { exact: {
 "Intentionally draws on both languages to clarify meaning, notices similarities or differences between words and transfers familiar concepts across languages.": "Mobilise intentionnellement ses deux langues pour clarifier le sens, remarque des ressemblances ou des différences entre les mots et transfère des concepts familiers d’une langue à l’autre."
 },
  re: (() => { const T = s => window.I18N.t(s), n = (x, a, b) => +x <= 1 ? a : b; return [
+ [/^(.+) turned (\d+)(½?) years on (.+); the last complete screening was on (.+)\.$/, '$1 a eu $2$3 ans le $4 ; le dernier dépistage complet date du $5.'],
  [/^Could not send directly \((.*)\)\. Creating a link instead\.$/, 'Envoi direct impossible ($1). Un lien va être créé à la place.'],
  [/^Your data was sent to Dr Suellen Balado\. She'll contact you at (.+)\.$/, 'Vos données ont été envoyées à la Dr Suellen Balado. Elle vous contactera à $1.'],
  [/^Your data was sent to Dr Suellen Balado\. She'll contact you\.$/, 'Vos données ont été envoyées à la Dr Suellen Balado. Elle vous contactera.'],

@@ -887,7 +887,7 @@ function viewChildren(){
   const list = S.children.slice().sort((a, b) => a.name.localeCompare(b.name));
   if (SEL) { [...SEL].forEach(id => { if (!child(id)) SEL.delete(id); }); return viewChildrenSelect(list); }
   render(`
-    ${(() => { const d = S.children.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length} child${d.length > 1 ? 'ren have' : ' has'} reached a new age milestone</b> (full or half year) since the last screening: ${d.map(c => esc(c.name.split(' ')[0])).join(', ')}. It's time to redo the screening.</div>${dueX(d.map(c => c.id))}</div>` : ''; })()}
+    ${(() => { const d = S.children.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length === 1 ? I18N.t('1 child has reached a new age milestone') : d.length + ' ' + I18N.t('children have reached a new age milestone')}</b> <span>(full or half year) since the last screening:</span> <span data-noi18n>${d.map(c => esc(c.name.split(' ')[0])).join(', ')}.</span> <span>It's time to redo the screening.</span></div>${dueX(d.map(c => c.id))}</div>` : ''; })()}
     ${signInNudge()}
     ${S.role !== 'teacher' ? followUpCard() : ''}
     ${list.length > 1 ? `<div class="row between" style="margin:0 2px 8px"><span class="tiny muted">${list.length} ${I18N.t('children')}</span><button class="btn sm ghost" id="selOn" style="padding:6px 14px">☑️ Select</button></div>` : ''}
@@ -1139,7 +1139,7 @@ function viewChild(id){
     ${Object.values(c.drafts || {}).map(d => { const ar = d.key.startsWith('session:') ? AREAS.find(x => x.id === d.key.slice(8)) : null, rated = Object.values(d.scores).reduce((t, v) => t + v.filter(Boolean).length, 0), tot = ar ? ar.strands.length : 33;
       return `<div class="banner pink"><div>📝</div><div style="flex:1"><b>Unfinished ${ar ? W().session + ' (' + ar.short + ')' : 'screening'}</b> · ${rated} of ${tot} strands rated · ${fmtDate(new Date(d.updated).toISOString().slice(0,10))}
       <div class="row" style="margin-top:8px;gap:8px"><a class="btn sm primary" href="#/child/${c.id}/assess${ar ? '/' + ar.id : ''}">Continue</a><button class="btn sm ghost" data-discard="${d.key}" style="padding:8px 12px">Discard</button></div></div></div>`; }).join('')}
-    ${(() => { const d = screeningDue(c); return d ? `<div class="banner warn"><div>🔔</div><div style="flex:1"><b>Time to redo the screening.</b> ${esc(c.name.split(' ')[0])} turned <b>${d.label}</b> on ${fmtDate(d.date)}; the last complete screening was on ${fmtDate(d.lastDate)}.
+    ${(() => { const d = screeningDue(c); return d ? `<div class="banner warn"><div>🔔</div><div style="flex:1"><b>Time to redo the screening.</b> <span>${esc(c.name.split(' ')[0])} turned ${d.label} on ${fmtDate(d.date)}; the last complete screening was on ${fmtDate(d.lastDate)}.</span>
       <div style="margin-top:8px"><a class="btn sm primary" href="#/child/${c.id}/assess">Start a new screening</a></div></div>${dueX([c.id])}</div>` : ''; })()}
     <div class="card">
       <div class="row between"><div><div class="eyebrow">Profile</div><b>${n === 6 ? 'Screening complete' : `${n} of 6 areas assessed`}</b></div>${setChip(c.set)}</div>
@@ -1854,7 +1854,7 @@ function viewClass(id){
         <div class="legend-row"><span><i></i>Group (mode per strand)</span><span><i class="d"></i>Goal: Proficient</span></div>
         ${scaleLegend()}</div>`
       : `<div class="card flat small muted" style="text-align:center">The group graph appears here after the first group assessment.</div>`; })()}
-    ${(() => { const d = kids.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length} student${d.length > 1 ? 's have' : ' has'} reached a new age milestone</b> (full or half year) since the last assessment: ${d.map(c => esc(c.name.split(' ')[0])).join(', ')}. Time to reassess the group.</div>${dueX(d.map(c => c.id))}</div>` : ''; })()}
+    ${(() => { const d = kids.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length === 1 ? I18N.t('1 student has reached a new age milestone') : d.length + ' ' + I18N.t('students have reached a new age milestone')}</b> <span>(full or half year) since the last assessment:</span> <span data-noi18n>${d.map(c => esc(c.name.split(' ')[0])).join(', ')}.</span> <span>Time to reassess the group.</span></div>${dueX(d.map(c => c.id))}</div>` : ''; })()}
     ${outOfRange ? `<div class="banner info"><div>ℹ️</div><div>${outOfRange} student${outOfRange>1?'s are':' is'} outside the age range of the ${SET[k.set].name} set (marked with a dot below). The group keeps the set you chose; flags in reports take each child's age into account.</div></div>` : ''}
     <div class="section-head"><h2>Students</h2>${sharedIn(k) ? '' : '<button class="btn sm soft" id="addmany">Add students</button>'}</div>
     ${kids.length > 1 ? `<div class="seg" id="gsort" style="margin:0 0 10px">${[['name','A–Z'],['age','Age'],['support','Support level']].map(([v, l]) => `<button type="button" data-v="${v}" class="${gsort===v?'on':''}" style="font-size:13px;padding:8px 6px">${l}</button>`).join('')}</div>` : ''}
@@ -3194,7 +3194,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.094954';
+const APP_VERSION = '20261203.142955';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

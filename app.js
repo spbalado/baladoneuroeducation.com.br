@@ -2983,7 +2983,7 @@ let syncState = { status: AUTH ? 'idle' : 'off', at: null, err: '' }, pushTimer 
 const isAdminEmail = () => !!(AUTH && AUTH.isAdmin);
 function setAuth(a){ AUTH = a; if (PREVIEW) return; try { a ? localStorage.setItem(AKEY, JSON.stringify(a)) : localStorage.removeItem(AKEY); } catch(e) {} }
 async function sbFetch(path, { method = 'GET', body, auth = true, headers = {} } = {}){
-  if (PREVIEW && (path.startsWith('/auth/') || (method !== 'GET' && !/rpc\/ddp_world/.test(path)))) throw new Error(I18N.t('Preview only: nothing is sent'));
+  if (PREVIEW && (path.startsWith('/auth/') || (method !== 'GET' && !/rpc\/(ddp_world|ddp_share_report|ddp_get_shared_report|ddp_update_shared_report|ddp_unshare_report)/.test(path)))) throw new Error(I18N.t('Preview only: nothing is sent'));
   const h = { apikey: CONFIG.supabaseKey, 'Content-Type': 'application/json', ...headers };
   if (auth && AUTH){ await ensureFresh(); if (AUTH) h.Authorization = 'Bearer ' + AUTH.access_token; }
   const r = await fetch(CONFIG.supabaseUrl + path, { method, headers: h, body: body != null ? JSON.stringify(body) : undefined });
@@ -3728,7 +3728,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.204910';
+const APP_VERSION = '20261203.205130';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

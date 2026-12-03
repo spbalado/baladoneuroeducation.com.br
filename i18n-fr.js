@@ -1460,6 +1460,7 @@ window.DDP_I18N.fr = { exact: {
 "Send your self-assessment report (PDF) to Dr Suellen Balado on WhatsApp.": "Envoyez le rapport de votre auto-évaluation (PDF) à Dr Suellen Balado sur WhatsApp.",
 "5 minutes reading, a whole new perspective": "5 minutes de lecture, une toute nouvelle perspective",
 "Literacy analysis and comparison with an early-years group.": "Analyse et comparaison de la littératie avec un groupe de maternelle.",
+"If you have learning centers, stations or corners in your class, learn how to build them based on the areas of development with DDP.": "Si vous avez des coins, des ateliers ou des centres d’apprentissage dans votre classe, apprenez à les organiser selon les domaines du développement avec le DDP.",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",

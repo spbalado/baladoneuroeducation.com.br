@@ -798,7 +798,7 @@ const RESOURCES = [
   { file:'DDP-Teacher-Planner', langs:['en'], title:'DDP Planning · Teacher\'s Planner', who:'Teachers', pages:223,
     text:'Plan every session with each child\'s development in mind: the DDP cycle, the six areas and 33 strands, rubric sets and planning pages.' },
   { file:'DDP-Core-Learning-Centers-Checklist', langs:ALL4, title:'DDP Core Learning Centers', who:'Teachers · Schools', pages:5,
-    text:'The six core learning centers, the materials and activities that should always be available in each one, and an inventory checklist with a quarterly reflection.' },
+    text:'If you have learning centers, stations or corners in your class, learn how to build them based on the areas of development with DDP.' },
   { file:'DDP-Learning-Centers-Banners', langs:ALL4, title:'Learning Centers Banners', who:'Teachers · Schools', pages:7,
     text:'Printable banners for the six DDP learning centers and the Skill Building Wall (Approaches to Learning).' },
   { file:'DDP-Skilled-Preschool-Teacher-Checklist', langs:ALL4, title:'The Skilled Preschool Teacher Checklist', who:'Teachers', pages:4,
@@ -3531,7 +3531,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.200014';
+const APP_VERSION = '20261203.200443';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

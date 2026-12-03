@@ -1660,7 +1660,7 @@ function teachCard(){
   return `<div class="card sky"><div class="eyebrow">Free self-assessment</div><h3 style="margin:4px 0 6px">How is my teaching?</h3>
     <p class="small" style="margin:0 0 10px">The Skilled Preschool Teacher Checklist: reflect on your practice in eight areas (41 short statements, about 8 minutes) and receive a report with your strengths, areas to grow and next steps.</p>
     <div class="stack"><a class="btn primary block" href="#/teach">${S.teach && S.teach.draft ? 'Continue my self-assessment' : last ? 'Do a new self-assessment' : 'Start my self-assessment'}</a>
-    <a class="btn soft block" href="#/teach/phonics" style="flex-direction:column;gap:0;line-height:1.25"><span class="tiny" style="font-weight:700;opacity:.8">${ph ? 'Continue' : 'Optional'}</span><span data-noi18n>Systematic Synthetic Phonics</span><span class="tiny">session checklist</span></a>
+    <a class="btn soft block" href="#/teach/phonics" style="flex-direction:column;gap:0;line-height:1.25"><span class="tiny" style="font-weight:700;opacity:.8">${ph ? 'Continue' : 'Extra'}</span><span data-noi18n>Systematic Synthetic Phonics</span><span class="tiny">session checklist</span></a>
     ${last ? `<a class="btn ghost block" href="#/teach/report">See my last report (${fmtDate(last.date)})</a>` : ''}
     <button class="btn ghost block" data-mentor>Request mentoring with Dr Suellen Balado</button></div></div>`;
 }
@@ -1694,7 +1694,7 @@ function viewTeach(){
       teachSendSheet(res, () => { delete S.teach.draft; }); } });
 }
 function viewTeachPhonics(){
-  teachForm({ title:'Systematic Synthetic Phonics', phon: true, key:'phonDraft', intro:'Optional part 2 of the self-assessment, for teachers who run daily synthetic phonics sessions (for example, with Jolly Phonics). Do my sessions have all the parts? The answers are added to your “How is my teaching?” report.',
+  teachForm({ title:'Systematic Synthetic Phonics', phon: true, key:'phonDraft', intro:'Extra part 2 of the self-assessment, for teachers who run daily synthetic phonics sessions (for example, with Jolly Phonics). Do my sessions have all the parts? The answers are added to your “How is my teaching?” report.',
     finish: d0 => { const ph = JSON.parse(JSON.stringify(d0)); S.teach.phonics = ph; delete S.teach.phonDraft; S.teach.draftUpdated = Date.now();
       const last = lastTeach();
       if (!last) { save(); toast('Saved'); sheet(`<h2>Phonics checklist saved</h2><p class="small">Now complete the main self-assessment “How is my teaching?”: your phonics answers will appear in the same report.</p><a class="btn primary block" href="#/teach" data-close>Start my self-assessment</a>`, (el, close) => el.querySelector('[data-close]').addEventListener('click', () => close())); return; }
@@ -1773,7 +1773,7 @@ function viewTeachReport(){
       <a class="btn primary block" target="_blank" rel="noopener" href="${waLink(teachWA(res))}">Send my answers to Dr Suellen Balado on WhatsApp</a>
       <button class="btn soft block" id="tPdf">Download the report (PDF)</button>
       <a class="btn soft block" id="tMail" href="#">Send a copy to my e-mail</a>
-      ${res.phonics ? '' : `<a class="btn ghost block" href="#/teach/phonics" style="flex-direction:column;gap:0;line-height:1.25"><span class="tiny" style="font-weight:700;opacity:.8">Add the optional</span><span data-noi18n>Systematic Synthetic Phonics</span><span class="tiny">session checklist</span></a>`}
+      ${res.phonics ? '' : `<a class="btn ghost block" href="#/teach/phonics" style="flex-direction:column;gap:0;line-height:1.25"><span class="tiny" style="font-weight:700;opacity:.8">Add the extra</span><span data-noi18n>Systematic Synthetic Phonics</span><span class="tiny">session checklist</span></a>`}
       <a class="btn ghost block" href="#/teach">Do a new self-assessment</a></div>
   `, { tab:'#/' });
   $('#tPdf').onclick = () => realPrint(`<section class="pr-page">${prHead(I18N.t('How is my teaching?') + ' — ' + I18N.t('Self-assessment report'), fmtDate(res.date))}
@@ -3383,7 +3383,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.193703';
+const APP_VERSION = '20261203.193737';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

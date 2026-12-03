@@ -1088,7 +1088,7 @@ window.DDP_I18N.pt = { exact: {
 "Download": "Baixar",
 "Choose the language of the material:": "Escolha o idioma do material:",
 "Versions in other languages are coming soon:": "Versões em outros idiomas em breve:",
-"Choose the language of the presentation dossier (PDF, 16 pages).": "Escolha o idioma do dossiê de apresentação (PDF, 16 páginas).",
+"Choose the language of the presentation dossier (PDF, 18 pages).": "Escolha o idioma do dossiê de apresentação (PDF, 18 páginas).",
 "Child development knowledge": "Conhecimento sobre desenvolvimento infantil",
 "I understand developmental milestones for ages 3–6": "Conheço os marcos do desenvolvimento dos 3 aos 6 anos",
 "I can distinguish typical behavior from red flags": "Sei diferenciar comportamentos típicos de sinais de alerta",

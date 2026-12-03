@@ -2354,7 +2354,7 @@ const DOSSIER = { en: ['English (UK)', 'DDP-Dossier-EN.pdf'], pt: ['Português (
 function dossierSheet(){
   let lang = DOSSIER[I18N.lang] ? I18N.lang : 'en';
   sheet(`<h2>Download the dossier</h2>
-    <p class="small muted">Choose the language of the presentation dossier (PDF, 16 pages).</p>
+    <p class="small muted">Choose the language of the presentation dossier (PDF, 18 pages).</p>
     <div class="stack" id="dlang" style="gap:8px;margin-bottom:16px" data-noi18n>${Object.entries(DOSSIER).map(([l, [n]]) => `<button type="button" class="btn ${l === lang ? 'soft' : 'ghost'} block" data-l="${l}" style="justify-content:flex-start;gap:10px"><span class="flag" style="width:24px;height:24px;display:inline-flex">${FLAGS[l]}</span>${n}${l === lang ? ' ✓' : ''}</button>`).join('')}</div>
     <a class="btn primary block" id="dgo" download>${svg('print', 18)} Download PDF</a>`, (el, close) => {
     const go = el.querySelector('#dgo');
@@ -3607,7 +3607,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.202723';
+const APP_VERSION = '20261203.202739';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

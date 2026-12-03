@@ -1285,7 +1285,7 @@ window.DDP_I18N.fr = { exact: {
 "Buy on Amazon": "Acheter sur Amazon",
 "How adults talk, play and respond shapes how children develop language. Clear, practical interaction strategies for the classroom.": "La façon dont les adultes parlent, jouent et répondent façonne le développement du langage des enfants. Des stratégies d’interaction claires et pratiques pour la classe.",
 "The method behind this app: observe each child, read the development data, and plan every class with development in mind.": "La méthode derrière cette application : observez chaque enfant, lisez les données du développement et planifiez chaque cours en tenant compte du développement.",
-"How you set up your environments, routines, timing and didactic decisions will promote an amazing learning environment or a terrible one. DDP is more than a set of rubrics, it's a philosophy.": "La façon dont vous organisez les espaces, les routines, le temps et les choix didactiques favorisera un environnement d’apprentissage formidable ou un environnement désastreux. Le DDP est plus qu’un ensemble de grilles, c’est une philosophie.",
+"How you set up your environments, routines, timing and didactic decisions will promote an amazing learning environment or a terrible one. DDP is more than a set of rubrics, it's best practices.": "La façon dont vous organisez les espaces, les routines, le temps et les choix didactiques favorisera un environnement d’apprentissage formidable ou un environnement désastreux. Le DDP est plus qu’un ensemble de grilles, ce sont de bonnes pratiques.",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",

@@ -185,6 +185,7 @@ function screeningDue(c){
   return last.date < date ? { M, date, label: yearsLabel(M), lastDate: last.date } : null;
 }
 const dueX = ids => `<button type="button" class="iconbtn" data-duex="${ids.join(',')}" aria-label="Dismiss" title="Dismiss" style="flex:none;align-self:flex-start;width:30px;height:30px;margin:-4px -6px 0 4px;font-size:20px;line-height:1;background:transparent;border:0;color:inherit;opacity:.7">×</button>`;
+document.addEventListener('i18n-ready', () => { if (document.querySelector('#view [data-wrapl]')) { const y = scrollY; route(); scrollTo(0, y); } });
 document.addEventListener('click', e => { const m = e.target.closest('[data-mentor]'); if (m) { e.preventDefault(); mentorSheet(); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-duex]'); if (!b) return; e.preventDefault(); e.stopPropagation();
   b.dataset.duex.split(',').forEach(id => { const c = S.children.find(x => x.id === id), d = c && screeningDue(c); if (d) c.dueOff = d.date; });
@@ -325,7 +326,9 @@ function radar(series, opts = {}){
   AX.forEach((a, i) => {
     const [x, y] = pt(i, R); g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#E3DBCF"/>`;
     const [lx, ly] = pt(i, R + 22); const anc = Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end';
-    g += `<text x="${lx}" y="${ly + 4}" text-anchor="${anc}" font-size="11" font-weight="600" fill="#24384B" font-family="Montserrat,sans-serif">${esc(lab(a))}</text>`;
+    const t = !PRINTING && window.I18N ? I18N.t(lab(a)) : lab(a), w = t.split(' '); let lines = [t];
+    if (t.length > 16 && w.length > 1) { let best = 1, bd = 1e9; for (let k = 1; k < w.length; k++) { const d = Math.abs(w.slice(0, k).join(' ').length - w.slice(k).join(' ').length); if (d < bd) { bd = d; best = k; } } lines = [w.slice(0, best).join(' '), w.slice(best).join(' ')]; }
+    g += `<text ${lines.length > 1 ? 'data-noi18n data-wrapl' : ''} x="${lx}" y="${ly + 4 - (lines.length - 1) * 6}" text-anchor="${anc}" font-size="11" font-weight="600" fill="#24384B" font-family="Montserrat,sans-serif">${lines.map((l, k) => `<tspan x="${lx}" dy="${k ? 12 : 0}">${esc(l)}</tspan>`).join('')}</text>`;
   });
   [1,2,3,4].forEach(l => g += `<text x="${cx + 3}" y="${cy - R*l/4 + 3}" font-size="8" fill="#9AA6B2" font-family="Montserrat">${l}</text>`);
   series.forEach(s => {
@@ -1728,7 +1731,7 @@ const TEACH = {   // v2: the Skilled Preschool Teacher Checklist (Resource Bank)
 };
 /* Optional part 2: Systematic Synthetic Phonics session checklist ("phonics" is never translated: the method is for English) */
 const PHON = { scale: ['Yes', 'Not yet'], parts: [
-  { id: 'p1', name: 'Multisensory input', items: ['Do I have a multisensory session every day for at least 7 minutes?', 'Do I tell the story when I am presenting a new sound?', 'Do I reinforce the connection between the sound and the story to support memory?', 'Do I show the chant for the sounds to reinforce memory?', 'Do I encourage children to follow and interact?'] },
+  { id: 'p1', name: 'Multisensory input', items: ['Do I have a multisensory session every day for at least 7 minutes?', 'Do I tell the story when I am presenting a new sound?', 'Do I reinforce the connection between the sound and the story to support memory?', 'Do I show the chants/rhymes for the sounds to reinforce memory?', 'Do I encourage children to follow and interact?'] },
   { id: 'p2', name: 'Accelerated pace to reinforce automaticity', items: ['Do I show the flashcards every day with all the sounds learnt so far?'] },
   { id: 'p3', name: 'Explicit modeling of phonemic awareness, blending and segmenting', items: ['Do we segment words together on the arm?', 'Do we blend sounds together by pushing sound buttons?', 'Do we identify initial, middle and end sounds together?', 'Do we push sound buttons together?', 'Do we help children identify double sounds in words before attempting to blend them?', 'Do we break sounds on the arm together to model segmenting?'] },
   { id: 'p4', name: 'Guided practice', items: ['Do I add other open-ended, play-based activities for children to use sounds independently or in a group with an adult?'] },
@@ -1891,6 +1894,16 @@ function teachSummary(res){
   return { v, strong, grow, avg: ds.reduce((t, d) => t + v[d.id], 0) / ds.length, D };
 }
 const TEACH_ENC = 'Thank you for taking the time to reflect on your teaching. Self-assessment is one of the most powerful tools for professional growth: every strength you see here is something the children already feel every day, and every area to grow is an opportunity, not a failure. Small, intentional changes in how we observe, plan and interact make a big difference in children\'s development. Keep going — you are not alone on this journey.';
+/* Radar of the self-assessment: the eight areas plus, when the phonics checklist was done, "Synthetic phonics instruction"
+   (16 points: 1–4 = 1, 5–8 = 2, 9–12 = 3, 13–16 = 4) */
+const PHON_AXIS = 'Synthetic phonics instruction';
+const phonLevel = ph => { const n = phonCount(ph); return n ? Math.min(4, Math.ceil(n / 4)) : 0; };
+function teachChart(res, T){
+  const { v, D } = teachSummary(res), ph = res.phonics || (res.scores && res.scores.phonics);
+  const ax = D.domains.map(d => ({ id: d.id, short: T(d.short) })), vals = { ...v }, goal = Object.fromEntries(D.domains.map(d => [d.id, 3]));
+  if (ph) { ax.push({ id: 'phon', short: T(PHON_AXIS) }); vals.phon = phonLevel(ph); goal.phon = 3; }
+  return { ax, vals, goal, ph };
+}
 function teachReportBody(res, T){
   const { v, strong, grow, avg, D } = teachSummary(res), ax = D.domains.map(d => ({ id: d.id, short: T(d.short) }));
   const ph = res.phonics || (res.scores && res.scores.phonics);
@@ -1900,8 +1913,9 @@ function teachReportBody(res, T){
       ${PHON.parts.some(pt => (ph[pt.id] || []).includes(2)) ? `<div style="font-size:13px;margin-top:8px"><b>${T('Next steps for your phonics sessions')}</b><ul style="margin:4px 0 0;padding-left:18px">${PHON.parts.flatMap(pt => pt.items.filter((_, i) => (ph[pt.id] || [])[i] === 2)).map(it => `<li>${T(it)}</li>`).join('')}</ul></div>` : ''}</div>` : '';
   return `
     <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
-      <div style="flex:1 1 260px;max-width:360px">${radar([{ values: v, color:'#355A7C' }, { values: Object.fromEntries(D.domains.map(d => [d.id, 3])), color:'#B8506A', dashed:true }], { axes: ax, label: T('How is my practice?') })}</div>
+      <div style="flex:1 1 260px;max-width:360px">${(() => { const tc = teachChart(res, T); return radar([{ values: tc.vals, color:'#355A7C' }, { values: tc.goal, color:'#B8506A', dashed:true }], { axes: tc.ax, label: T('How is my practice?') }); })()}</div>
       <div style="flex:1 1 200px">${D.domains.map(d => `<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #E3DBCF;padding:5px 0;font-size:13px"><span>${T(d.name)}</span><b style="color:${barColor(v[d.id])}">${r1(v[d.id])}</b></div>`).join('')}
+        ${ph ? `<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #E3DBCF;padding:5px 0;font-size:13px"><span>${T(PHON_AXIS)} <span style="color:#7A8794;font-size:11px">(${phonCount(ph)}/${phonTotal})</span></span><b style="color:${barColor(phonLevel(ph))}">${phonLevel(ph)}</b></div>` : ''}
         <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><b>${T('Overall')}</b><b>${r1(avg)}</b></div>
         <div style="font-size:11px;color:#7A8794"><span>${T('Scale')}</span>: ${D.scale.map((x, i) => `${i + 1} <span>${T(x)}</span>`).join(' · ')} · <span>${T('Dashed line: Often (3)')}</span></div></div></div>
     <div style="background:#E3F1EA;border-radius:12px;padding:12px 14px;margin-top:14px"><b style="color:#2F7D5B">💪 ${T('Your strengths')}</b>
@@ -1944,8 +1958,8 @@ function wrapTxt(c, s, w){
     out.push(line); }); return out;
 }
 function teachRadarSVG(res, T){
-  const { v, D } = teachSummary(res);
-  return radar([{ values: v, color:'#355A7C' }, { values: Object.fromEntries(D.domains.map(d => [d.id, 3])), color:'#B8506A', dashed:true }], { axes: D.domains.map(d => ({ id: d.id, short: T(d.short) })) });
+  const tc = teachChart(res, T);
+  return radar([{ values: tc.vals, color:'#355A7C' }, { values: tc.goal, color:'#B8506A', dashed:true }], { axes: tc.ax });
 }
 async function teachPDF(res){
   const T = s => I18N.t(s); try { await document.fonts.ready; } catch(e) {}
@@ -1989,6 +2003,9 @@ async function teachPDF(res){
   D.domains.forEach(d => { font(18, 500); const L = wrapTxt(c, T(d.name), rw - 70); L.forEach((l, i) => { c.fillStyle = '#24384B'; c.fillText(l, rx, ry + 18 + i * 24); });
     font(19, 700); c.fillStyle = barColor(v[d.id]); c.textAlign = 'right'; c.fillText(r1(v[d.id]), PDF_W - PM, ry + 18); c.textAlign = 'left';
     ry += L.length * 24 + 10; c.fillStyle = '#E3DBCF'; c.fillRect(rx, ry - 4, rw, 1.5); ry += 6; });
+  if (ph) { font(18, 500); const L = wrapTxt(c, `${T(PHON_AXIS)} (${phonCount(ph)}/${phonTotal})`, rw - 70); L.forEach((l, i) => { c.fillStyle = '#24384B'; c.fillText(l, rx, ry + 18 + i * 24); });
+    font(19, 700); c.fillStyle = barColor(phonLevel(ph)); c.textAlign = 'right'; c.fillText(String(phonLevel(ph)), PDF_W - PM, ry + 18); c.textAlign = 'left';
+    ry += L.length * 24 + 10; c.fillStyle = '#E3DBCF'; c.fillRect(rx, ry - 4, rw, 1.5); ry += 6; }
   font(20, 700); c.fillStyle = '#24384B'; c.fillText(T('Overall'), rx, ry + 22); c.textAlign = 'right'; c.fillText(r1(avg) + ' / 4', PDF_W - PM, ry + 22); c.textAlign = 'left';
   y = Math.max(y + 410, ry + 40);
   flow([{ s: `${T('Scale')}: ${D.scale.map((x, i) => `${i + 1} ${T(x)}`).join(' · ')} · ${T('Dashed line: Often (3)')}`, sz: 16, col: '#7A8794' }]); y += 14;
@@ -3728,7 +3745,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.212440';
+const APP_VERSION = '20261203.214629';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

@@ -70,7 +70,7 @@
   function apply(root){ if (lang === 'en' || !dict()) return; walk(root || document.body); }
   let obs = null;
   function start(){
-    if (lang !== 'en' && !dict()) return load(lang).then(() => { if (dict()) start(); });
+    if (lang !== 'en' && !dict()) return load(lang).then(() => { if (dict()) { start(); document.dispatchEvent(new Event('i18n-ready')); } });
     document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang === 'es' ? 'es-ES' : lang === 'fr' ? 'fr-FR' : 'en-GB';
     if (obs) obs.disconnect();
     if (lang === 'en') return;

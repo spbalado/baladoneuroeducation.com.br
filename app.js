@@ -22,8 +22,27 @@ const CONFIG = {
   waChannel: 'https://whatsapp.com/channel/0029VbAhZ2I2P59d1jZzqt2E',
   // Articles by Dr Suellen Balado on LinkedIn (About page carousel)
   articles: [
-    { title: 'The Building Blocks of Language', sub: 'A Developmental Theory for Early Childhood Language and Second Language Acquisition',
-      url: 'https://www.linkedin.com/pulse/building-blocks-language-developmental-theory-early-childhood-balado-j2fjf' },
+    { title: "Neuroscience + Didactics + Bilingual Education", sub: "Why Are There Still So Few Specialists at This Intersection?", url: "https://www.linkedin.com/pulse/neuroscience-didactics-bilingual-education-why-still-so-balado-fg7zf" },
+    { title: "How Nerd Culture Helped Make Childhood Bilingualism Popular", sub: "", url: "https://www.linkedin.com/pulse/how-nerd-culture-helped-make-childhood-bilingualism-popular-balado-6i8mf" },
+    { title: "CREATING SECURE ATTACHMENT IN EARLY CHILDHOOD EDUCATION WITH NEUROSCIENCE", sub: "", url: "https://www.linkedin.com/pulse/creating-secure-attachment-early-childhood-education-suellen-balado-ubccf" },
+    { title: "Bilingualism Beyond English", sub: "Monolingual Ideologies and their Impact on Early Childhood Pedagogy", url: "https://www.linkedin.com/pulse/bilingualism-beyond-english-monolingual-ideologies-impact-balado-g4qcf" },
+    { title: "Progressive Storytelling, Language, And Identity In Bilingual Early Childhood Education", sub: "", url: "https://www.linkedin.com/pulse/progressive-storytelling-language-identity-bilingual-early-balado-a0tvf" },
+    { title: "Adaptation Period is not a week", sub: "", url: "https://www.linkedin.com/pulse/adaptation-period-week-suellen-balado-evxff" },
+    { title: "Pedagogical Advances And Cultural Connection In Bilingual Education", sub: "", url: "https://www.linkedin.com/pulse/pedagogical-advances-cultural-connection-bilingual-education-balado-skqsf" },
+    { title: "The Myth Of The “Perfect Pedagogy”", sub: "Culture And Oral Tradition In Early Childhood Education", url: "https://www.linkedin.com/pulse/myth-perfect-pedagogy-culture-oral-tradition-early-childhood-balado-vg0pf" },
+    { title: "Mapping Play to Learning", sub: "", url: "https://www.linkedin.com/pulse/mapping-play-learning-suellen-balado-gumuf" },
+    { title: "Development-Driven Planning in the PYP Early Years Framework", sub: "A Bilingual Perspective on Language, Cognition, and Pedagogical Practice", url: "https://www.linkedin.com/pulse/development-driven-planning-pyp-early-years-framework-suellen-balado-otcef" },
+    { title: "Graphism, Cognitive Development, and Language Learning in Early Childhood", sub: "", url: "https://www.linkedin.com/pulse/graphism-cognitive-development-language-learning-early-suellen-balado-b9vkf" },
+    { title: "Drawing Together", sub: "A Psychomotor and Socio-Constructivist Analysis of Group Art in the Early Years Through the Lens of the PYP", url: "https://www.linkedin.com/pulse/drawing-together-psychomotor-socio-constructivist-analysis-balado-nrrkf" },
+    { title: "Wake the Brain!", sub: "", url: "https://www.linkedin.com/pulse/wake-brain-suellen-balado-fpdzf" },
+    { title: "Progressive Storytelling as a Scaffold for Language and Cognitive Development in Bilingual Early Childhood Classrooms", sub: "", url: "https://www.linkedin.com/pulse/progressive-storytelling-scaffold-language-cognitive-bilingual-zyfnf" },
+    { title: "Supporting Early Childhood Bilingual Teachers Through the Building Blocks of Language and the Interaction Protocol", sub: "", url: "https://www.linkedin.com/pulse/supporting-early-childhood-bilingual-teachers-through-suellen-balado-ctihf" },
+    { title: "Picture Books as Planning Tools in PYP Early Childhood Education", sub: "A Bilingual, Play-Based Approach to Inquiry Learning", url: "https://www.linkedin.com/pulse/picture-books-planning-tools-pyp-early-childhood-education-balado-ugawf" },
+    { title: "Interaction Protocol: How does Intentional Interaction works?", sub: "", url: "https://www.linkedin.com/pulse/interaction-protocol-how-does-intentional-works-suellen-balado-qgynf" },
+    { title: "The Interaction Protocol", sub: "A Pathway to Language Development through Connection and Intention", url: "https://www.linkedin.com/pulse/interaction-protocol-pathway-language-development-through-balado-nzpxf" },
+    { title: "The Building Blocks of Language", sub: "A Developmental Theory for Early Childhood Language and Second Language Acquisition", url: "https://www.linkedin.com/pulse/building-blocks-language-developmental-theory-early-childhood-balado-j2fjf" },
+    { title: "The Building Blocks of Language and the Interaction Protocol", sub: "How Hands-On Activities Support Language Development in Early Childhood", url: "https://www.linkedin.com/pulse/building-blocks-language-interaction-protocol-how-hands-on-balado-cnh4f" },
+    { title: "Protocolo de Interação", sub: "Linguagem e Comunicação Bilíngue (Resumo da Tese)", url: "https://www.linkedin.com/pulse/resumo-protocolo-de-intera%C3%A7%C3%A3o-linguagem-e-comunica%C3%A7%C3%A3o-suellen-balado-gdauf" },
   ],
   courseUrl: 'https://eduspark.world/courses/neurodidactics-for-early-childhood-education-development-driven-planning-data-informed-instruction', // DDP online course on Eduspark
   // PayPal subscriptions: client ID (public) and the plan ID of each paid plan ('' = not set up yet)
@@ -515,12 +534,12 @@ async function loadPublicFeedback(){
 /* LinkedIn articles carousel (About page) */
 function articlesHTML(){
   const A = CONFIG.articles || []; if (!A.length) return '';
-  return `<div class="section-head"><h2>Articles</h2><span class="tiny muted">LinkedIn</span></div>
+  return `<div class="section-head"><h2>Articles</h2><span class="tiny muted">${A.length} · LinkedIn · <span>Swipe ›</span></span></div>
   <div id="arts" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:none">
     ${A.map(a => `<a class="card" href="${a.url}" target="_blank" rel="noopener" style="flex:0 0 ${A.length > 1 ? '84%' : '100%'};scroll-snap-align:start;margin:0;text-decoration:none;color:inherit;display:flex;flex-direction:column;border-top:4px solid #0A66C2">
       <div class="tiny" style="color:#0A66C2;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Article · LinkedIn</div>
-      <h3 style="margin:6px 0 4px" data-noi18n>${esc(a.title)}</h3>${a.sub ? `<div class="small muted" data-noi18n>${esc(a.sub)}</div>` : ''}
-      <span class="small" style="margin-top:10px;font-weight:700;color:var(--blue)">Read the article ›</span></a>`).join('')}
+      <h3 style="margin:6px 0 4px;font-size:17px;line-height:1.25" data-noi18n>${esc(a.title)}</h3>${a.sub ? `<div class="small muted" data-noi18n style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(a.sub)}</div>` : ''}
+      <span class="small" style="margin-top:auto;padding-top:10px;font-weight:700;color:var(--blue)">Read the article ›</span></a>`).join('')}
   </div>`;
 }
 function bookCover(b){
@@ -3397,7 +3416,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.194350';
+const APP_VERSION = '20261203.195150';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

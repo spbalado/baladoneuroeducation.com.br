@@ -1682,11 +1682,11 @@ const waLink = msg => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponen
 /* Mentoring: teachers go to the self-assessment first (then to WhatsApp with their answers); therapists go straight to WhatsApp */
 function mentorSheet(){
   sheet(`<h2>Pedagogical mentoring</h2><p class="small muted">Who are you?</p>
-    <div class="stack"><button class="role" data-m="teacher"><div class="area-ico">${svg('class')}</div><div><b>I am a teacher</b><div class="small muted">${lastTeach() ? 'Send your self-assessment report (PDF) to Dr Suellen Balado on WhatsApp.' : 'Start with the free self-assessment “How is my teaching?”.'}</div></div></button>
+    <div class="stack"><button class="role" data-m="teacher"><div class="area-ico">${svg('class')}</div><div><b>I am a teacher</b><div class="small muted">${lastTeach() ? 'Send your self-assessment to Dr Suellen Balado on WhatsApp.' : 'Start with the free self-assessment “How is my teaching?”.'}</div></div></button>
     <button class="role" data-m="therapist"><div class="area-ico">${svg('therapist')}</div><div><b>I am a therapist</b><div class="small muted">Talk to Dr Suellen Balado on WhatsApp.</div></div></button></div>`, (el, close) => {
     el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { close();
       if (b.dataset.m === 'therapist') return window.open(waLink(SERVICES.therapist.hire), '_blank');
-      const r = lastTeach(); if (r) return teachWASheet(r);
+      const r = lastTeach(); if (r) return window.open(waLink(teachWA(r)), '_blank');
       location.hash = '#/teach'; }); });
 }
 function teachCard(){
@@ -1804,13 +1804,12 @@ function viewTeachReport(){
     <div class="card"><div class="eyebrow">Self-assessment report</div><h2 style="margin:4px 0 2px" data-noi18n>${esc(res.name)}</h2><div class="tiny muted">${fmtDate(res.date)}${res.school ? ' · <span data-noi18n>' + esc(res.school) + '</span>' : ''}</div>
       <div style="margin-top:8px">${teachReportBody(res, s => s)}</div></div>
     <div class="stack">
-      <button class="btn primary block" id="tWA">Send my report to Dr Suellen Balado on WhatsApp</button>
+      <a class="btn primary block" target="_blank" rel="noopener" href="${waLink(teachWA(res))}">Send my answers to Dr Suellen Balado on WhatsApp</a>
       <button class="btn soft block" id="tPdf">Download the report (PDF)</button>
       <a class="btn soft block" id="tMail" href="#">Send a copy to my e-mail</a>
       ${res.phonics ? '' : `<a class="btn ghost block" href="#/teach/phonics" style="flex-direction:column;gap:0;line-height:1.25"><span class="tiny" style="font-weight:700;opacity:.8">Add the extra</span><span data-noi18n>Systematic Synthetic Phonics</span><span class="tiny">session checklist</span></a>`}
       <a class="btn ghost block" href="#/teach">Do a new self-assessment</a></div>
   `, { tab:'#/' });
-  $('#tWA').onclick = () => teachWASheet(res);
   $('#tPdf').onclick = () => realPrint(`<section class="pr-page">${prHead(I18N.t('How is my teaching?') + ' — ' + I18N.t('Self-assessment report'), fmtDate(res.date))}
     <div style="font-family:'Playfair Display',serif;font-size:22pt;color:var(--blue);margin:6px 0">${esc(res.name)}</div>${res.school ? `<div style="font-size:9pt;color:var(--mute);margin-bottom:10px">${esc(res.school)}</div>` : ''}
     ${teachReportBody(res, s => I18N.t(s))}
@@ -1932,27 +1931,6 @@ async function teachFiles(res){
   return [new File([pdf], base + '.pdf', { type: 'application/pdf' }), new File([png], base + '.png', { type: 'image/png' })];
 }
 const saveBlob = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
-/* Send the report to Dr Suellen Balado on WhatsApp: a wa.me link cannot carry files, so 1) open the chat, 2) send the PDF and the chart */
-function teachWASheet(res){
-  const T = s => I18N.t(s); let files = null;
-  const canShare = f => { try { return !!(navigator.canShare && navigator.canShare({ files: f })); } catch(e) { return false; } };
-  const hello = T('Hello Dr Suellen Balado! I have just done the self-assessment “How is my teaching?” and I would like to schedule a mentoring session with you.') + '\n\n' + `${res.name || ''} · ${fmtDate(res.date)}${res.school ? ' · ' + res.school : ''}` + '\n' + T('I am sending my report (PDF) and the image of my chart.');
-  sheet(`<h2>Send my report to Dr Suellen Balado</h2>
-    <p class="small muted">Your report goes as a PDF file, together with the image of your chart.</p>
-    <div class="card flat small" style="padding:10px 12px;margin:0 0 12px"><div id="wFiles" class="tiny muted">Preparing your report…</div></div>
-    <div class="stack"><a class="btn primary block" target="_blank" rel="noopener" href="${waLink(hello)}"><span>1.</span> <span>Open the chat with Dr Suellen Balado</span></a>
-    <button class="btn primary block" id="wSend" disabled><span>2.</span> <span id="wSendL">Send the PDF report and the chart</span></button></div>
-    <p class="tiny muted" id="wHint" style="margin:10px 2px 0">In the list that opens, choose WhatsApp and the chat with Dr Suellen Balado.</p>`, (el, close) => {
-    const st = el.querySelector('#wFiles'), b = el.querySelector('#wSend');
-    teachFiles(res).then(f => { files = f; b.disabled = false;
-      st.innerHTML = f.map(x => `<div data-noi18n>${x.type === 'application/pdf' ? '📄' : '🖼️'} ${esc(x.name)} <span class="muted">· ${Math.max(1, Math.round(x.size / 1024))} KB</span></div>`).join('');
-      if (!canShare(f)) { el.querySelector('#wSendL').textContent = T('Download the PDF report and the chart'); el.querySelector('#wHint').textContent = T('Then attach the two files to the chat with Dr Suellen Balado (clip icon in WhatsApp).'); } })
-      .catch(e => { st.textContent = T('Could not prepare the PDF:') + ' ' + e.message; });
-    b.onclick = async () => { if (!files) return;
-      if (canShare(files)) { try { await navigator.share({ files, title: T('How is my teaching?'), text: T('How is my teaching?') + ' · ' + (res.name || '') }); return; } catch(e) { if (e.name === 'AbortError') return; } }
-      files.forEach(saveBlob); toast(T('Saved to your downloads')); };
-  });
-}
 /* Admin · teachers' self-assessments */
 async function adminTeachHTML(box){
   if (!AUTH) { box.innerHTML = `<div class="card sky small">Sign in with your admin account to see the self-assessments. <button class="btn sm primary" data-auth="in" style="margin-top:8px">Sign in</button></div>`; return; }
@@ -3553,7 +3531,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.195659';
+const APP_VERSION = '20261203.200014';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

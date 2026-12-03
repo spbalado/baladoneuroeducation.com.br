@@ -534,7 +534,8 @@ async function loadPublicFeedback(){
 /* LinkedIn articles carousel (About page) */
 function articlesHTML(){
   const A = CONFIG.articles || []; if (!A.length) return '';
-  return `<div class="section-head"><h2>Articles</h2><span class="tiny muted">${A.length} · LinkedIn · <span>Swipe ›</span></span></div>
+  return `<div class="section-head" style="margin-bottom:2px"><h2>Articles</h2><span class="tiny muted">${A.length} · LinkedIn · <span>Swipe ›</span></span></div>
+         <p class="small muted" style="margin:0 2px 10px;font-style:italic">5 minutes reading, a whole new perspective</p>
   <div id="arts" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:none">
     ${A.map(a => `<a class="card" href="${a.url}" target="_blank" rel="noopener" style="flex:0 0 ${A.length > 1 ? '84%' : '100%'};scroll-snap-align:start;margin:0;text-decoration:none;color:inherit;display:flex;flex-direction:column;border-top:4px solid #0A66C2">
       <div class="tiny" style="color:#0A66C2;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Article · LinkedIn</div>
@@ -1681,11 +1682,11 @@ const waLink = msg => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponen
 /* Mentoring: teachers go to the self-assessment first (then to WhatsApp with their answers); therapists go straight to WhatsApp */
 function mentorSheet(){
   sheet(`<h2>Pedagogical mentoring</h2><p class="small muted">Who are you?</p>
-    <div class="stack"><button class="role" data-m="teacher"><div class="area-ico">${svg('class')}</div><div><b>I am a teacher</b><div class="small muted">${lastTeach() ? 'Send your self-assessment to Dr Suellen Balado on WhatsApp.' : 'Start with the free self-assessment “How is my teaching?”.'}</div></div></button>
+    <div class="stack"><button class="role" data-m="teacher"><div class="area-ico">${svg('class')}</div><div><b>I am a teacher</b><div class="small muted">${lastTeach() ? 'Send your self-assessment report (PDF) to Dr Suellen Balado on WhatsApp.' : 'Start with the free self-assessment “How is my teaching?”.'}</div></div></button>
     <button class="role" data-m="therapist"><div class="area-ico">${svg('therapist')}</div><div><b>I am a therapist</b><div class="small muted">Talk to Dr Suellen Balado on WhatsApp.</div></div></button></div>`, (el, close) => {
     el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { close();
       if (b.dataset.m === 'therapist') return window.open(waLink(SERVICES.therapist.hire), '_blank');
-      const r = lastTeach(); if (r) return window.open(waLink(teachWA(r)), '_blank');
+      const r = lastTeach(); if (r) return teachWASheet(r);
       location.hash = '#/teach'; }); });
 }
 function teachCard(){
@@ -1803,12 +1804,13 @@ function viewTeachReport(){
     <div class="card"><div class="eyebrow">Self-assessment report</div><h2 style="margin:4px 0 2px" data-noi18n>${esc(res.name)}</h2><div class="tiny muted">${fmtDate(res.date)}${res.school ? ' · <span data-noi18n>' + esc(res.school) + '</span>' : ''}</div>
       <div style="margin-top:8px">${teachReportBody(res, s => s)}</div></div>
     <div class="stack">
-      <a class="btn primary block" target="_blank" rel="noopener" href="${waLink(teachWA(res))}">Send my answers to Dr Suellen Balado on WhatsApp</a>
+      <button class="btn primary block" id="tWA">Send my report to Dr Suellen Balado on WhatsApp</button>
       <button class="btn soft block" id="tPdf">Download the report (PDF)</button>
       <a class="btn soft block" id="tMail" href="#">Send a copy to my e-mail</a>
       ${res.phonics ? '' : `<a class="btn ghost block" href="#/teach/phonics" style="flex-direction:column;gap:0;line-height:1.25"><span class="tiny" style="font-weight:700;opacity:.8">Add the extra</span><span data-noi18n>Systematic Synthetic Phonics</span><span class="tiny">session checklist</span></a>`}
       <a class="btn ghost block" href="#/teach">Do a new self-assessment</a></div>
   `, { tab:'#/' });
+  $('#tWA').onclick = () => teachWASheet(res);
   $('#tPdf').onclick = () => realPrint(`<section class="pr-page">${prHead(I18N.t('How is my teaching?') + ' — ' + I18N.t('Self-assessment report'), fmtDate(res.date))}
     <div style="font-family:'Playfair Display',serif;font-size:22pt;color:var(--blue);margin:6px 0">${esc(res.name)}</div>${res.school ? `<div style="font-size:9pt;color:var(--mute);margin-bottom:10px">${esc(res.school)}</div>` : ''}
     ${teachReportBody(res, s => I18N.t(s))}
@@ -1816,6 +1818,140 @@ function viewTeachReport(){
   $('#tMail').onclick = e => { e.preventDefault(); const T = s => I18N.t(s);
     const body = teachWA(res).split('\n').slice(2).join('\n') + '\n\n' + [T(TEACH_ENC), '', 'Dr Suellen Balado', T('Pedagogical mentoring'), 'WhatsApp +55 21 99986-4676', 'Instagram @' + (CONFIG.instagram || 'suellenbalado.educacaobilingue'), 'baladoneuroeducation.com.br'].join('\n');
     location.href = `mailto:${encodeURIComponent(res.email || '')}?subject=${encodeURIComponent(T('How is my teaching?') + ' — ' + T('Self-assessment report'))}&body=${encodeURIComponent(body)}`; };
+}
+/* ---------- Self-assessment report as real files: a PDF (drawn on canvas, no library) and the chart as a PNG ---------- */
+const PDF_W = 1240, PDF_H = 1754, PM = 96, PF = 'Montserrat, Arial, sans-serif', PS = 'Gelasio, Georgia, serif';
+const loadImg = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+const svgImg = (s, w, h) => loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace(' width="100%"', '').replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `)));
+function wrapTxt(c, s, w){
+  const out = []; String(s || '').split('\n').forEach(par => { let line = '';
+    par.split(/\s+/).forEach(word => { const t = line ? line + ' ' + word : word; if (c.measureText(t).width > w && line) { out.push(line); line = word; } else line = t; });
+    out.push(line); }); return out;
+}
+function teachRadarSVG(res, T){
+  const { v, D } = teachSummary(res);
+  return radar([{ values: v, color:'#355A7C' }, { values: Object.fromEntries(D.domains.map(d => [d.id, 3])), color:'#B8506A', dashed:true }], { axes: D.domains.map(d => ({ id: d.id, short: T(d.short) })) });
+}
+async function teachPDF(res){
+  const T = s => I18N.t(s); try { await document.fonts.ready; } catch(e) {}
+  const { v, strong, grow, avg, D } = teachSummary(res), ph = res.phonics || (res.scores && res.scores.phonics);
+  const logo = await loadImg('assets/logo-mark.png').catch(() => null), chart = await svgImg(teachRadarSVG(res, T), 936, 600);
+  const pages = []; let c, y; const CW = PDF_W - 2 * PM, BOT = PDF_H - 130;
+  const page = () => { const cv = document.createElement('canvas'); cv.width = PDF_W; cv.height = PDF_H; c = cv.getContext('2d');
+    c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, PDF_W, PDF_H); c.fillStyle = '#355A7C'; c.fillRect(0, 0, PDF_W, 12);
+    c.fillStyle = '#E3DBCF'; c.fillRect(PM, PDF_H - 100, CW, 2);
+    c.font = `500 17px ${PF}`; c.fillStyle = '#7A8794'; c.textAlign = 'left'; c.fillText('DDP · Development Driven Planning — © Dr Suellen Balado · Balado Neuro Education', PM, PDF_H - 64);
+    c.textAlign = 'right'; c.fillText(String(pages.length + 1), PDF_W - PM, PDF_H - 64); c.textAlign = 'left';
+    pages.push(cv); y = PM - 20; };
+  const need = h => { if (y + h > BOT) page(); };
+  const font = (sz, wt = 400, f = PF) => { c.font = `${wt} ${sz}px ${f}`; };
+  // lines: [{ s, sz, wt, col, ind, gap, right, rcol }] wrapped to width w
+  const lay = (items, w) => { const L = []; items.forEach(it => { font(it.sz || 19, it.wt || 400, it.f); const rw = it.right ? (font(it.sz || 19, 700), c.measureText(it.right).width + 24) : 0; font(it.sz || 19, it.wt || 400, it.f);
+    wrapTxt(c, it.s, w - (it.ind || 0) - rw).forEach((l, i) => L.push({ ...it, s: l, right: i ? '' : it.right, gap: i ? 0 : (it.gap || 0) })); }); return L; };
+  const lh = l => (l.sz || 19) * 1.42 + (l.gap || 0);
+  const draw = (L, x) => L.forEach(l => { y += l.gap || 0; font(l.sz || 19, l.wt || 400, l.f); c.fillStyle = l.col || '#24384B'; c.fillText(l.s, x + (l.ind || 0), y + (l.sz || 19));
+    if (l.right) { font(l.sz || 19, 700); c.fillStyle = l.rcol || '#24384B'; c.textAlign = 'right'; c.fillText(l.right, x + l.w, y + (l.sz || 19)); c.textAlign = 'left'; } y += (l.sz || 19) * 1.42; });
+  const box = (bg, items) => { const P = 28, L = lay(items, CW - 2 * P).map(l => ({ ...l, w: CW - 2 * P }));
+    const tot = P * 2 + L.reduce((t, l) => t + lh(l), 0); if (tot < BOT - PM) need(tot);
+    let i = 0; while (i < L.length) { need(P * 2 + lh(L[i]) * 2); let h = P * 2, j = i; while (j < L.length && y + h + lh(L[j]) <= BOT) { h += lh(L[j]); j++; }
+      c.fillStyle = bg; c.beginPath(); c.roundRect ? c.roundRect(PM, y, CW, h, 22) : c.rect(PM, y, CW, h); c.fill();
+      const y0 = y; y += P; draw(L.slice(i, j), PM + P); y = y0 + h + 18; i = j; } };
+  const flow = items => lay(items, CW).forEach(l => { need(lh(l)); draw([{ ...l, w: CW }], PM); });
+
+  page();
+  // header
+  if (logo) c.drawImage(logo, PM, y, 64, 64 * logo.height / logo.width);
+  font(17, 700); c.fillStyle = '#B8506A'; c.fillText(T('Self-assessment report').toUpperCase(), PM + 84, y + 24);
+  font(30, 700, PS); c.fillStyle = '#355A7C'; c.fillText(T('How is my teaching?'), PM + 84, y + 60);
+  font(18, 500); c.fillStyle = '#7A8794'; c.textAlign = 'right'; c.fillText(fmtDate(res.date), PDF_W - PM, y + 24); c.textAlign = 'left';
+  y += 104; font(44, 700, PS); c.fillStyle = '#24384B'; c.fillText(res.name || '', PM, y + 44); y += 60;
+  const meta = [res.school, res.email, res.whatsapp].filter(Boolean).join(' · ');
+  if (meta) { font(19, 500); c.fillStyle = '#7A8794'; c.fillText(meta, PM, y + 19); y += 34; }
+  y += 10;
+  // chart + scores
+  c.drawImage(chart, PM - 40, y, 624, 400);
+  const rx = PM + 600, rw = PDF_W - PM - rx; let ry = y + 20;
+  D.domains.forEach(d => { font(18, 500); const L = wrapTxt(c, T(d.name), rw - 70); L.forEach((l, i) => { c.fillStyle = '#24384B'; c.fillText(l, rx, ry + 18 + i * 24); });
+    font(19, 700); c.fillStyle = barColor(v[d.id]); c.textAlign = 'right'; c.fillText(r1(v[d.id]), PDF_W - PM, ry + 18); c.textAlign = 'left';
+    ry += L.length * 24 + 10; c.fillStyle = '#E3DBCF'; c.fillRect(rx, ry - 4, rw, 1.5); ry += 6; });
+  font(20, 700); c.fillStyle = '#24384B'; c.fillText(T('Overall'), rx, ry + 22); c.textAlign = 'right'; c.fillText(r1(avg) + ' / 4', PDF_W - PM, ry + 22); c.textAlign = 'left';
+  y = Math.max(y + 410, ry + 40);
+  flow([{ s: `${T('Scale')}: ${D.scale.map((x, i) => `${i + 1} ${T(x)}`).join(' · ')} · ${T('Dashed line: Often (3)')}`, sz: 16, col: '#7A8794' }]); y += 14;
+  // strengths, areas to grow, phonics
+  box('#E3F1EA', [{ s: T('Your strengths'), sz: 22, wt: 700, col: '#2F7D5B' }].concat(strong.length ? strong.map(d => ({ s: '• ' + T(d.name), right: r1(v[d.id]), rcol: '#2F7D5B', gap: 6 })) : [{ s: T('Your strengths will show up here as your practice grows. Every step counts!'), gap: 6 }]));
+  box('#FDF1D8', [{ s: T('Areas to grow'), sz: 22, wt: 700, col: '#9A6A0C' }].concat(grow.length ? grow.flatMap(d => [{ s: T(d.name), wt: 700, right: r1(v[d.id]), rcol: '#9A6A0C', gap: 12 }, { s: T(d.tip), sz: 18 }])
+    : [{ s: T(D === TEACH ? 'All eight areas are at Often or above. Keep refining and sharing your practice with colleagues.' : 'All six areas are at Often or above. Keep refining and sharing your practice with colleagues.'), gap: 6 }]));
+  if (ph) { const miss = PHON.parts.flatMap(pt => pt.items.filter((_, i) => (ph[pt.id] || [])[i] === 2));
+    box('#E8F1FA', [{ s: 'Systematic Synthetic Phonics · ' + T('session checklist'), sz: 22, wt: 700, col: '#355A7C' }, { s: `${phonCount(ph)} / ${phonTotal} ${T('parts of the session already in place')}`, gap: 4 }]
+      .concat(PHON.parts.map(pt => { const yes = (ph[pt.id] || []).filter(x => x === 1).length; return { s: T(pt.name), right: `${yes}/${pt.items.length}`, rcol: yes === pt.items.length ? '#2F7D5B' : '#9A6A0C', gap: 4 }; }))
+      .concat(miss.length ? [{ s: T('Next steps for your phonics sessions'), wt: 700, gap: 12 }].concat(miss.map(it => ({ s: '• ' + T(it), sz: 18 }))) : [])); }
+  // all the answers
+  need(220); y += 10; flow([{ s: T('My answers'), sz: 30, wt: 700, f: PS, col: '#355A7C' }]); y += 6;
+  D.domains.forEach(d => { need(90); flow([{ s: T(d.name), sz: 21, wt: 700, right: r1(v[d.id]), rcol: barColor(v[d.id]), gap: 14 }]);
+    d.items.forEach((it, i) => { const x = (res.scores[d.id] || [])[i]; flow([{ s: T(it), sz: 17, ind: 18, right: x ? T(D.scale[x - 1]) : '—', rcol: x ? barColor(x) : '#7A8794', gap: 4 }]); }); });
+  if (ph) { need(90); flow([{ s: 'Systematic Synthetic Phonics', sz: 21, wt: 700, right: `${phonCount(ph)}/${phonTotal}`, gap: 14 }]);
+    PHON.parts.forEach(pt => pt.items.forEach((it, i) => { const x = (ph[pt.id] || [])[i]; flow([{ s: T(it), sz: 17, ind: 18, right: x ? T(PHON.scale[x - 1]) : '—', rcol: x === 1 ? '#2F7D5B' : '#9A6A0C', gap: 4 }]); })); }
+  y += 18;
+  box('#FBE7EC', [{ s: T(TEACH_ENC), sz: 18 }, { s: 'Dr Suellen Balado', wt: 700, gap: 14 }, { s: T('Pedagogical mentoring') }, { s: 'WhatsApp +55 21 99986-4676' },
+    { s: 'Instagram @' + (CONFIG.instagram || 'suellenbalado.educacaobilingue') }, { s: 'baladoneuroeducation.com.br' }]);
+  // pages → JPEG → PDF
+  const imgs = pages.map(cv => { const b = atob(cv.toDataURL('image/jpeg', 0.86).split(',')[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; });
+  return pdfFromJpegs(imgs, PDF_W, PDF_H);
+}
+function pdfFromJpegs(imgs, w, h){
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const push = p => { const b = typeof p === 'string' ? enc.encode(p) : p; parts.push(b); len += b.length; };
+  const obj = (id, ...body) => { offs[id] = len; push(`${id} 0 obj\n`); body.forEach(push); push('\nendobj\n'); };
+  const W = 595.28, H = 841.89, n = imgs.length;
+  push('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Kids [${imgs.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] /Count ${n} >>`);
+  imgs.forEach((im, i) => { const p = 3 + i * 3, cs = `q ${W} 0 0 ${H} 0 0 cm /Im${i} Do Q`;
+    obj(p, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${p + 2} 0 R >> >> /Contents ${p + 1} 0 R >>`);
+    obj(p + 1, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+    obj(p + 2, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.length} >>\nstream\n`, im, '\nendstream'); });
+  const xref = len, total = 3 + n * 3;
+  push(`xref\n0 ${total}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function teachChartPNG(res){
+  const T = s => I18N.t(s); try { await document.fonts.ready; } catch(e) {}
+  const { avg } = teachSummary(res), im = await svgImg(teachRadarSVG(res, T), 1010, 648);
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 900; const c = cv.getContext('2d');
+  c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, 1080, 900); c.fillStyle = '#355A7C'; c.fillRect(0, 0, 1080, 12);
+  c.font = `700 40px ${PS}`; c.fillStyle = '#355A7C'; c.fillText(T('How is my teaching?'), 60, 82);
+  c.font = `500 24px ${PF}`; c.fillStyle = '#7A8794'; c.fillText([res.name, fmtDate(res.date), `${T('Overall')} ${r1(avg)} / 4`].filter(Boolean).join(' · '), 60, 124);
+  c.drawImage(im, 35, 160);
+  c.font = `500 18px ${PF}`; c.fillText('DDP · Development Driven Planning — Dr Suellen Balado', 60, 868);
+  return new Promise(ok => cv.toBlob(ok, 'image/png'));
+}
+const fileSafe = s => String(s || '').replace(/[\\/:*?"<>|]+/g, '').trim();
+async function teachFiles(res){
+  const T = s => I18N.t(s), base = `${fileSafe(T('How is my teaching?'))} - ${fileSafe(res.name)} - ${res.date}`;
+  const [pdf, png] = await Promise.all([teachPDF(res), teachChartPNG(res)]);
+  return [new File([pdf], base + '.pdf', { type: 'application/pdf' }), new File([png], base + '.png', { type: 'image/png' })];
+}
+const saveBlob = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+/* Send the report to Dr Suellen Balado on WhatsApp: a wa.me link cannot carry files, so 1) open the chat, 2) send the PDF and the chart */
+function teachWASheet(res){
+  const T = s => I18N.t(s); let files = null;
+  const canShare = f => { try { return !!(navigator.canShare && navigator.canShare({ files: f })); } catch(e) { return false; } };
+  const hello = T('Hello Dr Suellen Balado! I have just done the self-assessment “How is my teaching?” and I would like to schedule a mentoring session with you.') + '\n\n' + `${res.name || ''} · ${fmtDate(res.date)}${res.school ? ' · ' + res.school : ''}` + '\n' + T('I am sending my report (PDF) and the image of my chart.');
+  sheet(`<h2>Send my report to Dr Suellen Balado</h2>
+    <p class="small muted">Your report goes as a PDF file, together with the image of your chart.</p>
+    <div class="card flat small" style="padding:10px 12px;margin:0 0 12px"><div id="wFiles" class="tiny muted">Preparing your report…</div></div>
+    <div class="stack"><a class="btn primary block" target="_blank" rel="noopener" href="${waLink(hello)}"><span>1.</span> <span>Open the chat with Dr Suellen Balado</span></a>
+    <button class="btn primary block" id="wSend" disabled><span>2.</span> <span id="wSendL">Send the PDF report and the chart</span></button></div>
+    <p class="tiny muted" id="wHint" style="margin:10px 2px 0">In the list that opens, choose WhatsApp and the chat with Dr Suellen Balado.</p>`, (el, close) => {
+    const st = el.querySelector('#wFiles'), b = el.querySelector('#wSend');
+    teachFiles(res).then(f => { files = f; b.disabled = false;
+      st.innerHTML = f.map(x => `<div data-noi18n>${x.type === 'application/pdf' ? '📄' : '🖼️'} ${esc(x.name)} <span class="muted">· ${Math.max(1, Math.round(x.size / 1024))} KB</span></div>`).join('');
+      if (!canShare(f)) { el.querySelector('#wSendL').textContent = T('Download the PDF report and the chart'); el.querySelector('#wHint').textContent = T('Then attach the two files to the chat with Dr Suellen Balado (clip icon in WhatsApp).'); } })
+      .catch(e => { st.textContent = T('Could not prepare the PDF:') + ' ' + e.message; });
+    b.onclick = async () => { if (!files) return;
+      if (canShare(files)) { try { await navigator.share({ files, title: T('How is my teaching?'), text: T('How is my teaching?') + ' · ' + (res.name || '') }); return; } catch(e) { if (e.name === 'AbortError') return; } }
+      files.forEach(saveBlob); toast(T('Saved to your downloads')); };
+  });
 }
 /* Admin · teachers' self-assessments */
 async function adminTeachHTML(box){
@@ -1835,7 +1971,8 @@ async function adminTeachHTML(box){
       sheet(`<h2 data-noi18n>${esc(r.name)}</h2><div class="tiny muted" style="margin-bottom:8px"><span data-noi18n>${esc([r.school, r.email, r.whatsapp].filter(Boolean).join(' · '))}</span> · ${fmtDate(res.date)}</div>
         ${teachReportBody(res, s => s)}
         <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">${r.whatsapp ? `<a class="btn sm primary" target="_blank" rel="noopener" href="https://wa.me/${String(r.whatsapp).replace(/\D/g, '')}">WhatsApp</a>` : ''}${r.email ? `<a class="btn sm soft" href="mailto:${esc(r.email)}">E-mail</a>` : ''}
-        <button class="btn sm ghost" id="taDel" style="color:var(--red);border-color:var(--red)">Delete</button></div>`, (el, close) => {
+        <button class="btn sm soft" id="taPdf">PDF</button><button class="btn sm ghost" id="taDel" style="color:var(--red);border-color:var(--red)">Delete</button></div>`, (el, close) => {
+        el.querySelector('#taPdf').onclick = () => teachFiles({ ...res, school: r.school, email: r.email, whatsapp: r.whatsapp }).then(f => saveBlob(f[0])).catch(e => toast(e.message));
         el.querySelector('#taDel').onclick = async () => { if (!confirm(I18N.t('Delete this self-assessment?'))) return;
           try { await sbFetch(`/rest/v1/teacher_assessments?id=eq.${r.id}`, { method:'DELETE' }); rows = rows.filter(x => x !== r); close(); draw(); } catch(e) { toast('Could not save: ' + e.message); } };
       });
@@ -3416,7 +3553,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.195150';
+const APP_VERSION = '20261203.195637';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

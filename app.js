@@ -413,6 +413,7 @@ const routes = [
   [/^#\/child\/(\w+)\/assess(?:\/(\w+))?$/, viewAssess],
   [/^#\/child\/(\w+)\/report(?:\/(\d+))?$/, viewChildReport],
   [/^#\/child\/(\w+)\/progress$/, viewChildProgress],
+  [/^#\/child\/(\w+)\/shared\/(\w+)$/, viewSharedSaved],
   [/^#\/classes$/, viewClasses],
   [/^#\/class\/(\w+)$/, viewClass],
   [/^#\/class\/(\w+)\/assess$/, viewClassAssess],
@@ -1267,6 +1268,7 @@ function viewChild(id){
   const plan = sessionPlan(c);
   const vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)]));
   render(`
+    ${sharedTopHTML(c)}
     ${sug !== c.set && S.role !== 'teacher' ? `<div class="banner warn"><div>🔔</div><div><b>Set transition suggested:</b> ${SET[c.set].name} → ${SET[sug].name} (${m} months). <button class="btn sm soft" id="applyset" style="margin-top:8px">Switch to ${SET[sug].name}</button></div></div>` : ''}
     ${Object.values(c.drafts || {}).map(d => { const ar = d.key.startsWith('session:') ? AREAS.find(x => x.id === d.key.slice(8)) : null, rated = Object.values(d.scores).reduce((t, v) => t + v.filter(Boolean).length, 0), tot = ar ? ar.strands.length : 33;
       return `<div class="banner pink"><div>📝</div><div style="flex:1"><b>Unfinished ${ar ? W().session + ' (' + ar.short + ')' : 'screening'}</b> · ${rated} of ${tot} strands rated · ${fmtDate(new Date(d.updated).toISOString().slice(0,10))}
@@ -1287,7 +1289,8 @@ function viewChild(id){
     </div>
 
     ${n ? childSummary(c) : ''}
-    ${n && S.role === 'family' ? `<button class="card row" id="shareParentC" style="width:100%;border:0;text-align:left;cursor:pointer;gap:12px;font:inherit;color:inherit"><span style="font-size:24px">👨‍👩‍👧</span><span style="flex:1"><b>Share with the other parent</b><span class="tiny muted" style="display:block">A read-only link to the report, no account needed</span></span><span class="chev">${svg('chevron', 18)}</span></button>` : ''}
+    ${n ? `<button class="card row" id="shareParentC" style="width:100%;border:0;text-align:left;cursor:pointer;gap:12px;font:inherit;color:inherit"><span style="font-size:24px">🔗</span><span style="flex:1"><b>Share this report</b><span class="tiny muted" style="display:block">${S.role === 'family' ? 'With the other parent, the teacher or the therapist: read-only, no account needed' : 'With the family or another professional: read-only, no account needed'}</span></span><span class="chev">${svg('chevron', 18)}</span></button>
+    ${myShares(c).length ? `<button class="btn ghost block sm" id="stopShareC" style="margin:-4px 0 12px;color:var(--red);border-color:var(--red)">🔒 <span>Stop sharing</span> (${myShares(c).length})</button>` : ''}` : ''}
     ${c.baby && c.baby.consent ? `<a class="card row between" href="#/child/${c.id}/baby" style="text-decoration:none;color:inherit"><div><b>Baby diary (0–2 years)</b><div class="tiny muted">My baby's development diary</div></div><span class="chev">${svg('chevron',18)}</span></a>` : ''}
 
     ${S.role !== 'teacher' || !c.classId ? sessionCard(c, plan) : ''}
@@ -1300,6 +1303,10 @@ function viewChild(id){
   $('#applyset')?.addEventListener('click', () => { c.set = sug; save(); toast('Set updated to ' + SET[sug].name); route(); });
   $('#edit').onclick = () => editChildSheet(c);
   $('#shareParentC')?.addEventListener('click', () => parentShareSheet(c));
+  $('#sharedIn')?.addEventListener('click', () => sharedListSheet(c));
+  $('#stopShareC')?.addEventListener('click', () => stopShareSheet(c));
+  syncMyShares(c);
+  if ((c.shared || []).some(x => x.shareId) && !SHARED_CHECKED[c.id]) { SHARED_CHECKED[c.id] = 1; refreshSharedIn(c).then(r => { if (r !== 'same' && location.hash === '#/child/' + c.id) route(); }); }
   document.querySelectorAll('[data-discard]').forEach(btn => btn.addEventListener('click', () => confirmSheet('Discard the unfinished questionnaire?', 'Answers that were not saved will be lost.', 'Discard', () => { delete c.drafts[btn.dataset.discard]; save(); route(); })));
   $('#startsession')?.addEventListener('click', () => location.hash = `#/child/${c.id}/assess/${plan.area.id}`);
   let goNext = false; try { goNext = sessionStorage.getItem('ddp.gonext') === c.id; sessionStorage.removeItem('ddp.gonext'); } catch(e) {}
@@ -1453,7 +1460,7 @@ function viewAssess(id, onlyArea){
         c.sessions = c.sessions || []; c.sessions.push({ n: plan.n, date: rec.date, area: onlyArea, type: plan.type });
       }
       const nBefore = screenings(c).length;
-      c.records = c.records || []; c.records.push(rec); delete c.drafts[key]; save();
+      c.records = c.records || []; c.records.push(rec); delete c.drafts[key]; save(); syncMyShares(c);
       const completed = screenings(c).length > nBefore;
       if (completed) { try { sessionStorage.setItem('ddp.done', 'c:' + c.id); } catch(e) {} }
       if (!completed) toast(isSession ? W().saved : 'Screening saved');
@@ -1506,9 +1513,10 @@ function viewChildReport(id, tsStr){
   const diff = AREAS.filter(a => isAdv(vals[a.id]));
   const mk = markers(c);
   const ro = c === VIEWED;
-  topbar({ back: ro ? '#/' : '#/child/' + c.id, title: ro ? 'Shared report' : rec ? 'Report · ' + fmtDate(rec.date) : 'Report', sub: c.name, actions: `<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` });
+  topbar({ back: ro ? (c.viewBack || '#/') : '#/child/' + c.id, title: ro ? 'Shared report' : rec ? 'Report · ' + fmtDate(rec.date) : 'Report', sub: c.name, actions: `<button class="iconbtn" id="pdf" aria-label="PDF">${svg('print')}</button>` });
   render(`
-    ${ro ? `<div class="banner info"><div>👁</div><div><div><b>Read-only copy.</b></div><div class="small"><span>Shared by</span> <b data-noi18n>${esc(c.viewFrom || '')}</b> · <span data-noi18n>${fmtDate(c.viewAt || todayISO())}</span></div><div class="tiny muted" style="margin-top:4px">The report shows the results on the day the link was created. You can download the PDF in your language.</div></div></div>` : ''}
+    ${ro ? `<div style="margin:0 2px 8px">${shareTagChip(c.viewRole)}</div>` : ''}
+    ${ro ? `<div class="banner info"><div>👁</div><div><div><b>Read-only copy.</b></div><div class="small"><span>Shared by</span> <b data-noi18n>${esc(c.viewFrom || '')}</b> · <span data-noi18n>${fmtDate(c.viewAt || todayISO())}</span></div><div class="tiny muted" style="margin-top:4px">${c.shareId || (c.viewSaved && (child(c.viewSaved.cid)?.shared || []).some(x => x.id === c.viewSaved.sid && x.shareId)) ? 'The report updates when the person who shared it records a new assessment. It cannot be changed here. You can download the PDF in your language.' : 'The report shows the results on the day the link was created. You can download the PDF in your language.'}</div></div></div>` : ''}
     ${rec ? `<div class="banner info"><div>🗂️</div><div>Saved report from the screening of <b>${fmtDate(rec.date)}</b>. <a href="#/child/${c.id}/report">See the latest report</a></div></div>` : ''}
     <div class="card">
       <div class="row between"><div><div class="eyebrow">Development profile${rec ? ' · ' + fmtDate(rec.date) : ''}</div><h2 style="margin:0">${esc(c.name)}</h2></div>${setChip(rec ? rec.set : c.set)}</div>
@@ -1534,12 +1542,21 @@ function viewChildReport(id, tsStr){
 </div></details>`; }).join('')}
 
     <button class="btn primary block" id="pdf2">${svg('print', 18)} Full PDF report</button>
-    ${S.role === 'family' && !ro ? `<button class="btn ghost block" id="shareParent" style="margin-top:10px">👨‍👩‍👧 Share with the other parent</button>` : ''}
+    ${!ro ? `<button class="btn ghost block" id="shareParent" style="margin-top:10px">🔗 Share this report</button>` : ''}
+    ${!ro && myShares(c).length ? `<button class="btn ghost block" id="stopShare" style="margin-top:10px;color:var(--red);border-color:var(--red)">🔒 <span>Stop sharing</span> (${myShares(c).length})</button>` : ''}
+    ${ro && !c.viewSaved && S.children.some(k => !isBaby(k)) ? `<button class="btn soft block" id="saveShared" style="margin-top:10px">📎 Save on my child's page</button>` : ''}
+    ${ro && c.viewSaved ? `<button class="btn ghost block" id="rmShared" style="margin-top:10px;color:var(--red);border-color:var(--red)">Remove from my child's page</button>` : ''}
     ${ro ? `<a class="btn ghost block" href="#/ddp" style="margin-top:10px">What is DDP</a>` : ''}
     <p class="tiny muted" style="margin-top:14px">This is a developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.</p>
   `, { tab:'#/children' });
-  const go = () => printChild(c, ts ?? undefined);
+  const go = () => printChild(c, ts ?? undefined, ro ? (c.viewRole || 'family') === 'family' : undefined);
   if (!ts && !ro) doneSheet('c:' + c.id, go);
+  $('#saveShared')?.addEventListener('click', () => saveSharedSheet(c));
+  $('#stopShare')?.addEventListener('click', () => stopShareSheet(c));
+  if (!ro) syncMyShares(c);
+  $('#rmShared')?.addEventListener('click', () => confirmSheet(I18N.t('Remove this shared report?'), I18N.t('It will no longer appear on your child\'s page. You can save it again from the link.'), I18N.t('Remove'), () => {
+    const k = child(c.viewSaved.cid); if (k) { k.shared = (k.shared || []).filter(x => x.id !== c.viewSaved.sid); k.sharedDel = [...new Set([...(k.sharedDel || []), c.viewSaved.sid])]; save(); }
+    location.hash = '#/child/' + c.viewSaved.cid; }));
   $('#pdf')?.addEventListener('click', go); $('#pdf2')?.addEventListener('click', go);
   $('#shareParent')?.addEventListener('click', () => parentShareSheet(c));
 }
@@ -1547,24 +1564,37 @@ function viewChildReport(id, tsStr){
    The report travels inside the link (#fragment, never sent to a server). Opening it needs no account. */
 function parentShareSheet(c){
   const first = c.name.split(' ')[0], fam = S.family || {};
-  sheet(`<h2>Share with the other parent</h2>
-    <p class="small muted">Create a private link to this child's report. The other parent or guardian can open it on any phone or computer, without an account, see the report and download the PDF in their language. It cannot be edited.</p>
-    <label class="f"><span>Your name</span><input class="input" id="spn" value="${esc(fam.parent || S.name || '')}" autocomplete="name"></label>
-    <label class="row small" style="align-items:flex-start;gap:10px;margin:4px 0 14px"><input type="checkbox" id="spok" style="width:20px;height:20px;flex:0 0 20px"> <span>I confirm that I am sending this to the child's other parent or legal guardian. Anyone with the link can see the report, so send it only to them.</span></label>
+  const fam1 = S.role === 'family';
+  sheet(`<h2>Share this report</h2>
+    <div style="margin:-4px 0 8px">${shareTagChip(myShareRole())}</div>
+    <p class="small muted"><span>${fam1 ? 'Create a private link to this child\'s report for the other parent or guardian, the teacher or the therapist.' : 'Create a private link to this child\'s report for the family or another professional who works with the child.'}</span> <span>They can open it on any phone or computer, without an account, see the report and download the PDF in their language. If they use DDP, they can save it on their own child's page. Your assessment cannot be changed by anyone else, and your reports are never mixed with theirs.</span></p>
+    ${myShares(c).length ? `<div class="card flat" style="padding:10px 12px;margin:0 0 12px"><b class="small">Shared links</b>${mySharesList(c)}</div>` : ''}
+    <label class="f"><span>Your name</span><input class="input" id="spn" value="${esc(fam1 ? (fam.parent || S.name || '') : (S.name || ''))}" autocomplete="name"></label>
+    <label class="f"><span>Who is it for? (optional)</span><input class="input" id="spto" placeholder="${esc(I18N.t(fam1 ? 'e.g. Teacher Ana' : 'e.g. Family of the child'))}"></label>
+    <label class="row small" style="align-items:flex-start;gap:10px;margin:4px 0 14px"><input type="checkbox" id="spok" style="width:20px;height:20px;flex:0 0 20px"> <span>${fam1 ? 'I confirm that I am sending this only to the child\'s other parent or legal guardian, or to a professional who works with the child. Anyone with the link can see the report.' : 'I confirm that the family agrees, and that I am sending this only to the child\'s family or to a professional who works with the child. Anyone with the link can see the report.'}</span></label>
     <div id="sperr" class="small" style="color:var(--red);margin-bottom:10px"></div>
     <button class="btn primary block" id="spgo">Create the link</button>
-    <div class="tiny muted" style="margin-top:10px;text-align:center">The link shows the results as they are today. After a new screening, send a new link.</div>`, (el, close) => {
+    <div class="tiny muted" style="margin-top:10px;text-align:center">The report updates by itself after each new assessment. You can stop sharing at any time.</div>`, (el, close) => {
+    bindStopShare(el, c, close);
     el.querySelector('#spgo').onclick = async () => {
       const from = el.querySelector('#spn').value.trim(), err = el.querySelector('#sperr');
       if (!from) return err.textContent = I18N.t('Please write your name');
       if (!el.querySelector('#spok').checked) return err.textContent = I18N.t('Please confirm the consent above.');
-      S.family = { ...(S.family || {}), parent: from }; save();
-      const payload = { t:'ddp-view', v:1, at: todayISO(), from, child: { id: c.id, name: c.name, dob: c.dob, set: c.set, records: c.records || [] } };
-      const link = location.origin + location.pathname + '#/view/' + await packData(payload);
+      if (fam1) S.family = { ...(S.family || {}), parent: from }; else S.name = S.name || from; save();
+      const payload = { t:'ddp-view', v:1, at: todayISO(), from, role: myShareRole(), child: { id: c.id, name: c.name, dob: c.dob, set: c.set, records: c.records || [] } };
+      const to = el.querySelector('#spto').value.trim(); let link, fixed = false;
+      el.querySelector('#spgo').disabled = true;
+      try { const token = randToken(), id = await sbFetch('/rest/v1/rpc/ddp_share_report', { method:'POST', auth: false, body: { p_payload: payload, p_token: token } });
+        if (!id) throw new Error('no id');
+        c.shares = c.shares || []; c.shares.push({ id, token, to, from, role: payload.role, at: todayISO(), sig: shareSig(c) }); save();
+        link = location.origin + location.pathname + '#/view/s.' + id; }
+      catch(e) { fixed = true; link = location.origin + location.pathname + '#/view/' + await packData(payload); }
       const msg = `${I18N.t('Hello! Here is the development report of')} ${first} (DDP Screening). ${I18N.t('It is a read-only link:')} ${link}`;
       close();
+      if (!fixed) { const y = scrollY; route(); scrollTo(0, y); }
       sheet(`<h2>Link ready</h2>
-        <p class="small muted">Send it only to the other parent or guardian.</p>
+        <p class="small muted">${fam1 ? 'Send it only to the other parent or guardian, the teacher or the therapist.' : 'Send it only to the family or to professionals who work with the child.'}</p>
+        ${fixed ? `<div class="banner warn small"><div>⚠️</div><div>This link shows the report as it is today and cannot be stopped later.</div></div>` : ''}
         <a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Send on WhatsApp</a>
         <a class="btn soft block" style="margin-top:10px" href="mailto:?subject=${encodeURIComponent(I18N.t('Development report') + ' · ' + first)}&body=${encodeURIComponent(msg)}">Send by e-mail</a>
         <button class="btn ghost block" style="margin-top:10px" id="spcopy">Copy link</button>`, (el2) => {
@@ -1574,12 +1604,95 @@ function parentShareSheet(c){
   });
 }
 function viewSharedReport(data){
-  unpackData(data).then(x => {
+  const sid = data.startsWith('s.') ? data.slice(2) : null;
+  (sid ? sbFetch('/rest/v1/rpc/ddp_get_shared_report', { method:'POST', auth: false, body: { p_id: sid } }).then(x => { if (!x) throw new Error('gone'); return x; }) : unpackData(data)).then(x => {
     if (!x || x.t !== 'ddp-view' || !x.child || !Array.isArray(x.child.records)) throw new Error('bad');
     const c = x.child;
-    VIEWED = { id: 'view' + String(c.id || '').replace(/\W/g, ''), name: String(c.name || ''), dob: c.dob, set: SET[c.set] ? c.set : suggestSet(ageMonths(c.dob)), classId: '', records: c.records, sessions: [], viewFrom: String(x.from || ''), viewAt: x.at };
-    viewChildReport(VIEWED.id);
-  }).catch(() => { topbar({ back:'#/', title:'Shared report' }); render(`<div class="card empty"><div class="big">⚠️</div><h2>This link could not be read</h2><p class="muted">It may be incomplete. Ask the sender to send it again.</p></div>`, { tab:'' }); });
+    VIEWED = { id: 'view' + String(c.id || '').replace(/\W/g, ''), name: String(c.name || ''), dob: c.dob, set: SET[c.set] ? c.set : suggestSet(ageMonths(c.dob)), classId: '', records: c.records, sessions: [], viewFrom: String(x.from || ''), viewAt: x.at, viewRole: SHARE_ROLES.includes(x.role) ? x.role : 'family' };
+    VIEWED.viewPayload = x; VIEWED.shareId = sid; viewChildReport(VIEWED.id);
+  }).catch(e => { if (sid && e.message === 'gone') { topbar({ back:'#/', title:'Shared report' }); return render(`<div class="card empty"><div class="big">🔒</div><h2>This report is no longer shared</h2><p class="muted">The person who shared it stopped sharing.</p></div>`, { tab:'' }); } topbar({ back:'#/', title:'Shared report' }); render(`<div class="card empty"><div class="big">⚠️</div><h2>This link could not be read</h2><p class="muted">It may be incomplete. Ask the sender to send it again.</p></div>`, { tab:'' }); });
+}
+
+/* --- Reports shared between families, teachers and therapists: read-only copies kept apart from the child's own records --- */
+const SHARE_ROLES = ['family', 'teacher', 'therapist'];
+const myShareRole = () => S.role === 'family' ? 'family' : S.role === 'teacher' ? 'teacher' : 'therapist';
+const SHARE_TAG = { family: ['Family report', '#FFF2D6', '#7A5200', '👨‍👩‍👧'], teacher: ['Teacher report', '#E3F1EA', '#2F7D5B', '🍎'], therapist: ['Professional report', '#E8F1FA', '#355A7C', '🩺'] };
+const shareTagChip = r => { const t = SHARE_TAG[r] || SHARE_TAG.family; return `<span class="chip" style="background:${t[1]};color:${t[2]};font-weight:700">${t[3]} <span>${t[0]}</span></span>`; };
+
+/* Sharing by link stored on the server: only the person who shared (who keeps the token) can update or stop it */
+const randToken = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
+const shareSig = c => (c.records || []).length + ':' + Math.max(0, ...(c.records || []).map(r => r.ts || 0)) + ':' + c.name + ':' + c.dob + ':' + c.set;
+const myShares = c => (c.shares || []);
+const mySharesList = c => myShares(c).map(x => `<div class="row between" style="gap:8px;padding:8px 0;border-top:1px solid var(--line)"><div style="flex:1;min-width:0"><b class="small" data-noi18n>${esc(x.to || I18N.t('Shared link'))}</b><div class="tiny muted">${fmtDate(x.at)}</div></div>
+  <button class="btn sm ghost" data-unshare="${x.id}" style="color:var(--red);border-color:var(--red);padding:6px 12px">Stop sharing</button></div>`).join('');
+function bindStopShare(el, c, close){
+  el.querySelectorAll('[data-unshare]').forEach(b => b.onclick = async () => {
+    const x = myShares(c).find(y => y.id === b.dataset.unshare); if (!x) return;
+    if (!confirm(I18N.t('Stop sharing? The link will stop working and the report disappears for everyone who saved it.'))) return;
+    b.disabled = true;
+    try { await sbFetch('/rest/v1/rpc/ddp_unshare_report', { method:'POST', auth: false, body: { p_id: x.id, p_token: x.token } }); }
+    catch(e) { b.disabled = false; return toast(I18N.t('Could not stop sharing:') + ' ' + e.message); }
+    c.shares = myShares(c).filter(y => y.id !== x.id); c.sharesDel = [...new Set([...(c.sharesDel || []), x.id])]; save();
+    toast(I18N.t('Sharing stopped')); close(); route(); });
+}
+function stopShareSheet(c){
+  sheet(`<h2>Stop sharing</h2><p class="small muted">Choose the link to stop. It stops working at once, and the report disappears for everyone who saved it.</p>${mySharesList(c)}`, (el, close) => bindStopShare(el, c, close));
+}
+/* After a new assessment, the shared copies are updated */
+function syncMyShares(c){
+  const sig = shareSig(c);
+  myShares(c).filter(x => x.sig !== sig).forEach(x => {
+    const payload = { t:'ddp-view', v:1, at: todayISO(), from: x.from, role: x.role, child: { id: c.id, name: c.name, dob: c.dob, set: c.set, records: c.records || [] } };
+    sbFetch('/rest/v1/rpc/ddp_update_shared_report', { method:'POST', auth: false, body: { p_id: x.id, p_token: x.token, p_payload: payload } })
+      .then(ok => { if (ok === false) { c.shares = myShares(c).filter(y => y.id !== x.id); } else { x.sig = sig; x.at = todayISO(); } save(); }).catch(() => {});
+  });
+}
+/* Reports saved from a link: refreshed from the server; removed when the sender stops sharing */
+const SHARED_CHECKED = {};
+async function refreshSharedIn(k, onlyId){
+  let res = 'same';
+  for (const x of (k.shared || []).filter(y => y.shareId && (!onlyId || y.id === onlyId))) {
+    let p; try { p = await sbFetch('/rest/v1/rpc/ddp_get_shared_report', { method:'POST', auth: false, body: { p_id: x.shareId } }); } catch(e) { continue; }
+    if (!p) { k.shared = k.shared.filter(y => y.id !== x.id); k.sharedDel = [...new Set([...(k.sharedDel || []), x.id])]; res = 'gone'; continue; }
+    const ch = p.child || {};
+    if (JSON.stringify(ch.records || []) !== JSON.stringify((x.child || {}).records || []) || p.from !== x.from) { x.child = { name: ch.name, dob: ch.dob, set: ch.set, records: ch.records || [] }; x.at = p.at || x.at; x.from = p.from || x.from; if (res === 'same') res = 'changed'; }
+  }
+  if (res !== 'same') save();
+  return res;
+}
+function sharedTopHTML(c){
+  const L0 = (c.shared || []); if (!L0.length) return '';
+  const one = L0.length === 1 ? L0[0] : null;
+  return `<${one ? `a href="#/child/${c.id}/shared/${one.id}"` : 'button id="sharedIn"'} class="card row" style="width:100%;border:0;border-left:4px solid var(--blue);text-align:left;cursor:pointer;gap:12px;font:inherit;color:inherit;text-decoration:none;background:#E8F1FA">
+    <span style="font-size:24px">📎</span><span style="flex:1"><b>${one ? 'Report shared with you' : 'Reports shared with you'}</b>${one ? '' : ` <b>(${L0.length})</b>`}
+    <span class="tiny muted" style="display:block">${one ? `<span>${I18N.t(SHARE_TAG[one.role] ? SHARE_TAG[one.role][0] : 'Family report')}</span> · <span data-noi18n>${esc(one.from)}</span> · ${fmtDate(one.at)}` : 'Read-only reports from the family, teachers or therapists'}</span></span><span class="chev">${svg('chevron', 18)}</span></${one ? 'a' : 'button'}>`;
+}
+function sharedListSheet(c){
+  sheet(`<h2>Reports shared with you</h2><p class="small muted">Read-only. They never change your own assessments.</p>
+    <div class="list">${(c.shared || []).slice().sort((a, b) => (b.at || '').localeCompare(a.at || '')).map(x => `<a class="item" href="#/child/${c.id}/shared/${x.id}" data-close><div class="grow"><div>${shareTagChip(x.role)}</div><b data-noi18n style="display:block;margin-top:4px">${esc(x.from)}</b><div class="tiny muted">${fmtDate(x.at)}</div></div><span class="chev">${svg('chevron', 18)}</span></a>`).join('')}</div>`,
+    (el, close) => el.querySelectorAll('[data-close]').forEach(a => a.addEventListener('click', () => close())));
+}
+function saveSharedSheet(v){
+  const kids = S.children.filter(k => !isBaby(k)), first = v.name.split(' ')[0].toLowerCase();
+  const pre = (kids.find(k => k.name.toLowerCase() === v.name.toLowerCase()) || kids.find(k => k.name.split(' ')[0].toLowerCase() === first) || {}).id;
+  sheet(`<h2>Save on my child's page</h2><p class="small muted">Which child is this report about? It is kept as a separate, read-only report: it does not change your own assessments.</p>
+    <div class="list" id="ssk">${kids.map(k => `<label class="item" style="cursor:pointer"><input type="radio" name="ssk" value="${k.id}" ${k.id === pre ? 'checked' : ''} style="width:20px;height:20px;flex:0 0 20px"><div class="grow"><b data-noi18n>${esc(k.name)}</b><div class="tiny muted">${fmtDate(k.dob)}</div></div></label>`).join('')}</div>
+    <button class="btn primary block" id="ssgo" style="margin-top:12px">Save</button>`, (el, close) => {
+    el.querySelector('#ssgo').onclick = () => { const id = (el.querySelector('input[name=ssk]:checked') || {}).value; if (!id) return toast('Choose a child');
+      const k = S.children.find(x => x.id === id), x = v.viewPayload || {}, ch = x.child || {};
+      const entry = { id: uid(), shareId: v.shareId || null, from: v.viewFrom, role: v.viewRole, at: v.viewAt || todayISO(), saved: todayISO(), child: { name: ch.name, dob: ch.dob, set: ch.set, records: ch.records || [] } };
+      k.shared = (k.shared || []).filter(s0 => entry.shareId ? s0.shareId !== entry.shareId : !(s0.from === entry.from && s0.role === entry.role)); k.shared.push(entry); save();
+      close(); toast(I18N.t('Saved')); location.hash = '#/child/' + k.id; };
+  });
+}
+function viewSharedSaved(cid, sid){
+  const k = S.children.find(x => x.id === cid), x = k && (k.shared || []).find(s0 => s0.id === sid);
+  if (!x) return location.hash = k ? '#/child/' + cid : '#/children';
+  const c = x.child || {};
+  VIEWED = { id: 'view' + sid, name: String(c.name || k.name), dob: c.dob || k.dob, set: SET[c.set] ? c.set : k.set, classId: '', records: c.records || [], sessions: [], viewFrom: x.from, viewAt: x.at, viewRole: x.role, viewBack: '#/child/' + cid, viewSaved: { cid, sid } };
+  viewChildReport(VIEWED.id);
+  if (x.shareId) refreshSharedIn(k, x.id).then(r => { if (location.hash !== '#/child/' + cid + '/shared/' + sid) return;
+    if (r === 'gone') { toast(I18N.t('This report is no longer shared')); location.hash = '#/child/' + cid; } else if (r === 'changed') viewSharedSaved(cid, sid); });
 }
 
 /* --- Classes --- */
@@ -2972,6 +3085,10 @@ function mergeState(L, R){
     const k = x => x.n + '|' + x.date + '|' + x.area, ss = new Map((a.sessions || []).map(x => [k(x), x])); (b.sessions || []).forEach(x => { if (!ss.has(k(x))) ss.set(k(x), x); }); c.sessions = [...ss.values()];
     c.drafts = { ...(b.drafts || {}), ...(a.drafts || {}) };
     const off = [a.dueOff, b.dueOff].filter(Boolean).sort().pop(); if (off) c.dueOff = off;
+    const sdel = new Set([...(a.sharedDel || []), ...(b.sharedDel || [])]), sh = new Map(); [...(b.shared || []), ...(a.shared || [])].forEach(x => { if (!sdel.has(x.id)) sh.set(x.id, x); });
+    if (sh.size || sdel.size) { c.shared = [...sh.values()]; c.sharedDel = [...sdel]; }
+    const mdel = new Set([...(a.sharesDel || []), ...(b.sharesDel || [])]), ms = new Map(); [...(b.shares || []), ...(a.shares || [])].forEach(x => { if (!mdel.has(x.id)) ms.set(x.id, x); });
+    if (ms.size || mdel.size) { c.shares = [...ms.values()]; c.sharesDel = [...mdel]; }
     return c;
   });
   const kn = byId(newer.classes), ko = byId(older.classes);
@@ -3407,22 +3524,23 @@ function bindBrand(){
   if (back) setTimeout(() => $('#brandcard')?.scrollIntoView({ behavior:'smooth', block:'start' }), 200);
 }
 /* ================= PRINT / PDF ================= */
-const brandOn = () => S.role !== 'family' && S.brand && (S.brand.logo || S.brand.org);
-let PRINT_FAMILY = false;   // report generated from a family account → observational note at the top
+const brandOn = () => !PRINT_FROM && S.role !== 'family' && S.brand && (S.brand.logo || S.brand.org);
+let PRINT_FAMILY = false, PRINT_TAG = '', PRINT_FROM = '';   // report generated from a family account → observational note at the top
 function prHead(title, right){
   const b = S.brand || {};
+  const tagNote = !PRINT_FAMILY && PRINT_TAG ? `<div style="background:#E8F1FA;color:#355A7C;border-radius:6px;padding:5px 10px;font-size:8.5pt;font-weight:600;margin:-6px 0 10px">${PRINT_TAG}</div>` : '';
   const famNote = PRINT_FAMILY ? `<div style="background:#FFF2D6;color:#7A5200;border-radius:6px;padding:5px 10px;font-size:8.5pt;font-weight:600;margin:-6px 0 10px">${L('Observational screening carried out by a family member', 'Screening de observação realizado pelo familiar', 'Cribado observacional realizado por un familiar')}</div>` : '';
   const left = brandOn()
     ? `<div style="display:flex;align-items:center;gap:10px">${b.logo ? `<img src="${b.logo}" alt="" style="height:48px;max-width:180px;object-fit:contain">` : ''}${b.org ? `<b style="font-size:11pt;color:var(--ink)">${esc(b.org)}</b>` : ''}</div>`
     : `<img src="assets/logo-full.png?v=2" alt="Balado">`;
-  return `<div class="pr-head">${left}<div class="r"><b style="color:var(--blue);font-size:10pt">${esc(title)}</b><br>${right}</div></div>${famNote}`;
+  return `<div class="pr-head">${left}<div class="r"><b style="color:var(--blue);font-size:10pt">${esc(title)}</b><br>${right}</div></div>${famNote}${tagNote}`;
 }
 function prBars(a0, sc){
   const a = loc(a0);
   return `<div class="pr-avoid" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-weight:700;color:var(--blue);font-size:10pt;margin-bottom:4px"><span>${a.name}</span><span>${r1(avg(sc))} · ${status(avg(sc)).t}</span></div>
    ${a.strands.map((s, i) => `<div style="display:flex;align-items:center;gap:8px;font-size:8.5pt;margin:3px 0"><span style="flex:0 0 52%">${esc(s)}</span><span style="flex:1;height:8px;background:#EEE8DE;border-radius:4px;position:relative"><i style="display:block;height:100%;width:${sc[i]/4*100}%;background:${barColor(sc[i])};border-radius:4px"></i><i style="position:absolute;left:75%;top:-2px;bottom:-2px;width:1.5px;background:#24384B;opacity:.5"></i></span><span style="flex:0 0 ${PL !== 'en' ? 118 : 88}px;text-align:right;white-space:nowrap">${sc[i]} · ${lv(sc[i]-1)}</span></div>`).join('')}</div>`;
 }
-const preparedBy = () => { const b = S.brand || {}; const who = [S.name, b.title, brandOn() ? b.org : ''].filter(Boolean).map(esc).join(', '); return who ? `${L('Assessed by', 'Avaliação realizada por', 'Evaluación realizada por')} ${who}.` : ''; };
+const preparedBy = () => { if (PRINT_FROM) return `${L('Assessed by', 'Avaliação realizada por', 'Evaluación realizada por')} ${esc(PRINT_FROM)}.`; const b = S.brand || {}; const who = [S.name, b.title, brandOn() ? b.org : ''].filter(Boolean).map(esc).join(', '); return who ? `${L('Assessed by', 'Avaliação realizada por', 'Evaluación realizada por')} ${who}.` : ''; };
 const prFoot = () => `<div class="pr-foot" style="display:flex;gap:10px;align-items:center">
   <img src="assets/logo-mark.png" alt="Balado" style="height:22px;flex:0 0 auto">
   <div>${preparedBy() ? `<b style="color:var(--ink)">${preparedBy()}</b> ` : ''}${L('Developmental screening, not a clinical diagnosis. Recommendations support planning; the final decision belongs to the professional.', 'Triagem do desenvolvimento, não é um diagnóstico clínico. As recomendações apoiam o planejamento; a decisão final é do profissional.', 'Cribado del desarrollo, no es un diagnóstico clínico. Las recomendaciones apoyan la planificación; la decisión final corresponde al profesional.')}<br>
@@ -3602,12 +3720,15 @@ function choosePrint(run){
       PL = lang; PRINTING = true; try { run(); } finally { setTimeout(() => { PL = 'en'; PRINTING = false; }, 0); } };
   });
 }
-const printChild = (c, ts, fromFamily) => choosePrint(() => { PRINT_FAMILY = fromFamily != null ? fromFamily : S.role === 'family'; try { _printChild(c, ts); } finally { PRINT_FAMILY = false; } });
+const printChild = (c, ts, fromFamily) => choosePrint(() => { PRINT_FAMILY = fromFamily != null ? fromFamily : S.role === 'family';
+  PRINT_TAG = c.viewRole && c.viewRole !== 'family' ? (c.viewRole === 'teacher' ? L('Teacher report', 'Relatório do professor', 'Informe del docente', 'Rapport de l’enseignant') : L('Professional report', 'Relatório profissional', 'Informe profesional', 'Rapport professionnel')) + (c.viewFrom ? ' · ' + L('shared by', 'compartilhado por', 'compartido por', 'partagé par') + ' ' + esc(c.viewFrom) : '') : '';
+  PRINT_FROM = c.viewFrom || '';
+  try { _printChild(c, ts); } finally { PRINT_FAMILY = false; PRINT_TAG = ''; PRINT_FROM = ''; } });
 const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.202739';
+const APP_VERSION = '20261203.204910';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

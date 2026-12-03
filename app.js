@@ -803,7 +803,7 @@ const RESOURCES = [
   { file:'DDP-Learning-Centers-Banners', langs:ALL4, title:'Learning Centers Banners', who:'Teachers · Schools', pages:7,
     text:'Printable banners for the six DDP learning centers and the Skill Building Wall (Approaches to Learning).' },
   { file:'DDP-Skilled-Preschool-Teacher-Checklist', langs:ALL4, title:'The Skilled Preschool Teacher Checklist', who:'Teachers', pages:4,
-    text:'A self-reflection checklist in eight areas of preschool teaching, plus a Systematic Synthetic Phonics session checklist. You can also take it online, for free, as the self-assessment “How is my teaching?”, which generates a report.' },
+    text:'A self-reflection checklist in eight areas of preschool teaching, plus a Systematic Synthetic Phonics session checklist. You can also take it online, for free, as the self-assessment “How is my practice?”, which generates a report.' },
   { file:'DDP-Now-Next-Then', langs:ALL4, title:'Now · Next · Then', who:'Teachers · Families · Therapists', pages:2,
     text:'A visual schedule board to help children anticipate what comes next and move between activities calmly.' },
   { file:'Bloom-My-Brain-Buddy', langs:['en+pt'], tags:['Bilingual book', 'Family support'], buy:() => (CONFIG.books.find(b => b.pdf === 'Bloom-My-Brain-Buddy') || {}).url, title:'Bloom, My Brain Buddy', who:'Families · Teachers', pages:35,
@@ -1581,7 +1581,7 @@ function viewSharedReport(data){
 }
 
 /* --- Classes --- */
-/* ---------- "How is my teaching?" — teacher self-assessment (DDP + Interaction Protocol) ---------- */
+/* ---------- "How is my practice?" — teacher self-assessment (DDP + Interaction Protocol) ---------- */
 const TEACH = {   // v2: the Skilled Preschool Teacher Checklist (Resource Bank) — 8 areas
   v: 2, scale: ['Rarely', 'Sometimes', 'Often', 'Consistently'],
   domains: [
@@ -1672,8 +1672,8 @@ function teachWA(res){
   const T = s => I18N.t(s);
   if (!res) return T('Hello Dr Suellen Balado! I am a teacher and I would like to hire the pedagogical mentoring service.');
   const D = teachDef(res), { v, avg } = teachSummary(res);
-  const lines = [T('Hello Dr Suellen Balado! I have just done the self-assessment “How is my teaching?” and I would like to schedule a mentoring session with you.'), '',
-    `*${T('How is my teaching?')}* · ${res.name || ''} · ${fmtDate(res.date)}${res.school ? ' · ' + res.school : ''}`, `${T('Overall')}: ${r1(avg)} / 4`, ''];
+  const lines = [T('Hello Dr Suellen Balado! I have just done the self-assessment “How is my practice?” and I would like to schedule a mentoring session with you.'), '',
+    `*${T('How is my practice?')}* · ${res.name || ''} · ${fmtDate(res.date)}${res.school ? ' · ' + res.school : ''}`, `${T('Overall')}: ${r1(avg)} / 4`, ''];
   D.domains.forEach(d => { lines.push(`*${T(d.name)}*: ${r1(v[d.id])}`); d.items.forEach((it, i) => { const x = (res.scores[d.id] || [])[i]; lines.push(`- ${T(it)}: ${x ? T(D.scale[x - 1]) : '—'}`); }); lines.push(''); });
   if (res.phonics) { lines.push(`*Systematic Synthetic Phonics* · ${phonCount(res.phonics)}/${phonTotal}`);
     PHON.parts.forEach(pt => pt.items.forEach((it, i) => { const x = (res.phonics[pt.id] || [])[i]; lines.push(`- ${T(it)}: ${x ? T(PHON.scale[x - 1]) : '—'}`); })); }
@@ -1683,7 +1683,7 @@ const waLink = msg => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponen
 /* Mentoring: teachers go to the self-assessment first (then to WhatsApp with their answers); therapists go straight to WhatsApp */
 function mentorSheet(){
   sheet(`<h2>Pedagogical mentoring</h2><p class="small muted">Who are you?</p>
-    <div class="stack"><button class="role" data-m="teacher"><div class="area-ico">${svg('class')}</div><div><b>I am a teacher</b><div class="small muted">${lastTeach() ? 'Send your self-assessment to Dr Suellen Balado on WhatsApp.' : 'Start with the free self-assessment “How is my teaching?”.'}</div></div></button>
+    <div class="stack"><button class="role" data-m="teacher"><div class="area-ico">${svg('class')}</div><div><b>I am a teacher</b><div class="small muted">${lastTeach() ? 'Send your self-assessment to Dr Suellen Balado on WhatsApp.' : 'Start with the free self-assessment “How is my practice?”.'}</div></div></button>
     <button class="role" data-m="therapist"><div class="area-ico">${svg('therapist')}</div><div><b>I am a therapist</b><div class="small muted">Talk to Dr Suellen Balado on WhatsApp.</div></div></button></div>`, (el, close) => {
     el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { close();
       if (b.dataset.m === 'therapist') return window.open(waLink(SERVICES.therapist.hire), '_blank');
@@ -1692,7 +1692,7 @@ function mentorSheet(){
 }
 function teachCard(){
   const last = lastTeach(), ph = S.teach && S.teach.phonDraft;
-  return `<div class="card sky"><div class="eyebrow">Free self-assessment</div><h3 style="margin:4px 0 6px">How is my teaching?</h3>
+  return `<div class="card sky"><div class="eyebrow">Free self-assessment</div><h3 style="margin:4px 0 6px">How is my practice?</h3>
     <p class="small" style="margin:0 0 10px">The Skilled Preschool Teacher Checklist: reflect on your practice in eight areas (41 short statements, about 8 minutes) and receive a report with your strengths, areas to grow and next steps.</p>
     <div class="stack"><a class="btn primary block" href="#/teach">${S.teach && S.teach.draft ? 'Continue my self-assessment' : last ? 'Do a new self-assessment' : 'Start my self-assessment'}</a>
     <a class="btn soft block" href="#/teach/phonics" style="flex-direction:column;gap:0;line-height:1.25"><span class="tiny" style="font-weight:700;opacity:.8">${ph ? 'Continue' : 'Extra'}</span><span data-noi18n>Systematic Synthetic Phonics</span><span class="tiny">session checklist</span></a>
@@ -1723,16 +1723,16 @@ function teachForm({ title, intro, def, key, finish, phon }){
 function viewTeach(){
   // always read the live state: a cloud sync can replace S while the form is open; a draft of the first version is discarded
   if (S.teach && S.teach.draft && !Object.keys(S.teach.draft).some(k => TEACH.domains.some(d => d.id === k) && !TEACH_V1.domains.some(d => d.id === k)) && Object.keys(S.teach.draft).length) delete S.teach.draft;
-  teachForm({ title:'How is my teaching?', def: TEACH, key:'draft', intro:'For each statement, choose how often it describes your practice today. There are no right or wrong answers: be honest, this is for you.',
+  teachForm({ title:'How is my practice?', def: TEACH, key:'draft', intro:'For each statement, choose how often it describes your practice today. There are no right or wrong answers: be honest, this is for you.',
     finish: d0 => { const res = { id: uid(), v: 2, date: todayISO(), scores: JSON.parse(JSON.stringify(d0)) };
       if (S.teach.phonics) res.phonics = JSON.parse(JSON.stringify(S.teach.phonics));
       teachSendSheet(res, () => { delete S.teach.draft; }); } });
 }
 function viewTeachPhonics(){
-  teachForm({ title:'Systematic Synthetic Phonics', phon: true, key:'phonDraft', intro:'Extra part 2 of the self-assessment, for teachers who run daily synthetic phonics sessions (for example, with Jolly Phonics). Do my sessions have all the parts? The answers are added to your “How is my teaching?” report.',
+  teachForm({ title:'Systematic Synthetic Phonics', phon: true, key:'phonDraft', intro:'Extra part 2 of the self-assessment, for teachers who run daily synthetic phonics sessions (for example, with Jolly Phonics). Do my sessions have all the parts? The answers are added to your “How is my practice?” report.',
     finish: d0 => { const ph = JSON.parse(JSON.stringify(d0)); S.teach.phonics = ph; delete S.teach.phonDraft; S.teach.draftUpdated = Date.now();
       const last = lastTeach();
-      if (!last) { save(); toast('Saved'); sheet(`<h2>Phonics checklist saved</h2><p class="small">Now complete the main self-assessment “How is my teaching?”: your phonics answers will appear in the same report.</p><a class="btn primary block" href="#/teach" data-close>Start my self-assessment</a>`, (el, close) => el.querySelector('[data-close]').addEventListener('click', () => close())); return; }
+      if (!last) { save(); toast('Saved'); sheet(`<h2>Phonics checklist saved</h2><p class="small">Now complete the main self-assessment “How is my practice?”: your phonics answers will appear in the same report.</p><a class="btn primary block" href="#/teach" data-close>Start my self-assessment</a>`, (el, close) => el.querySelector('[data-close]').addEventListener('click', () => close())); return; }
       const res = { ...JSON.parse(JSON.stringify(last)), id: uid(), date: todayISO(), phonics: ph, sent: false };
       teachSendSheet(res, () => { S.teach.results.pop(); }, true); } });
 }
@@ -1785,7 +1785,7 @@ function teachReportBody(res, T){
       ${PHON.parts.some(pt => (ph[pt.id] || []).includes(2)) ? `<div style="font-size:13px;margin-top:8px"><b>${T('Next steps for your phonics sessions')}</b><ul style="margin:4px 0 0;padding-left:18px">${PHON.parts.flatMap(pt => pt.items.filter((_, i) => (ph[pt.id] || [])[i] === 2)).map(it => `<li>${T(it)}</li>`).join('')}</ul></div>` : ''}</div>` : '';
   return `
     <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
-      <div style="flex:1 1 260px;max-width:360px">${radar([{ values: v, color:'#355A7C' }, { values: Object.fromEntries(D.domains.map(d => [d.id, 3])), color:'#B8506A', dashed:true }], { axes: ax, label: T('How is my teaching?') })}</div>
+      <div style="flex:1 1 260px;max-width:360px">${radar([{ values: v, color:'#355A7C' }, { values: Object.fromEntries(D.domains.map(d => [d.id, 3])), color:'#B8506A', dashed:true }], { axes: ax, label: T('How is my practice?') })}</div>
       <div style="flex:1 1 200px">${D.domains.map(d => `<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #E3DBCF;padding:5px 0;font-size:13px"><span>${T(d.name)}</span><b style="color:${barColor(v[d.id])}">${r1(v[d.id])}</b></div>`).join('')}
         <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><b>${T('Overall')}</b><b>${r1(avg)}</b></div>
         <div style="font-size:11px;color:#7A8794"><span>${T('Scale')}</span>: ${D.scale.map((x, i) => `${i + 1} <span>${T(x)}</span>`).join(' · ')} · <span>${T('Dashed line: Often (3)')}</span></div></div></div>
@@ -1799,7 +1799,7 @@ function teachReportBody(res, T){
 }
 function viewTeachReport(){
   const res = lastTeach(); if (!res) return location.hash = '#/teach';
-  topbar({ back:'#/', title:'How is my teaching?', sub:`Self-assessment · ${fmtDate(res.date)}` });
+  topbar({ back:'#/', title:'How is my practice?', sub:`Self-assessment · ${fmtDate(res.date)}` });
   render(`
     ${res.sent ? `<div class="banner info"><div>✓</div><div>A copy was sent to Dr Suellen Balado.</div></div>` : ''}
     <div class="card"><div class="eyebrow">Self-assessment report</div><h2 style="margin:4px 0 2px" data-noi18n>${esc(res.name)}</h2><div class="tiny muted">${fmtDate(res.date)}${res.school ? ' · <span data-noi18n>' + esc(res.school) + '</span>' : ''}</div>
@@ -1811,13 +1811,13 @@ function viewTeachReport(){
       ${res.phonics ? '' : `<a class="btn ghost block" href="#/teach/phonics" style="flex-direction:column;gap:0;line-height:1.25"><span class="tiny" style="font-weight:700;opacity:.8">Add the extra</span><span data-noi18n>Systematic Synthetic Phonics</span><span class="tiny">session checklist</span></a>`}
       <a class="btn ghost block" href="#/teach">Do a new self-assessment</a></div>
   `, { tab:'#/' });
-  $('#tPdf').onclick = () => realPrint(`<section class="pr-page">${prHead(I18N.t('How is my teaching?') + ' — ' + I18N.t('Self-assessment report'), fmtDate(res.date))}
+  $('#tPdf').onclick = () => realPrint(`<section class="pr-page">${prHead(I18N.t('How is my practice?') + ' — ' + I18N.t('Self-assessment report'), fmtDate(res.date))}
     <div style="font-family:'Playfair Display',serif;font-size:22pt;color:var(--blue);margin:6px 0">${esc(res.name)}</div>${res.school ? `<div style="font-size:9pt;color:var(--mute);margin-bottom:10px">${esc(res.school)}</div>` : ''}
     ${teachReportBody(res, s => I18N.t(s))}
     <div class="pr-foot" style="display:flex;gap:10px;align-items:center"><img src="assets/logo-mark.png" alt="Balado" style="height:22px"><span>DDP · Development Driven Planning — © Dr Suellen Balado · Balado Neuro Education</span></div></section>`);
   $('#tMail').onclick = e => { e.preventDefault(); const T = s => I18N.t(s);
     const body = teachWA(res).split('\n').slice(2).join('\n') + '\n\n' + [T(TEACH_ENC), '', 'Dr Suellen Balado', T('Pedagogical mentoring'), 'WhatsApp +55 21 99986-4676', 'Instagram @' + (CONFIG.instagram || 'suellenbalado.educacaobilingue'), 'baladoneuroeducation.com.br'].join('\n');
-    location.href = `mailto:${encodeURIComponent(res.email || '')}?subject=${encodeURIComponent(T('How is my teaching?') + ' — ' + T('Self-assessment report'))}&body=${encodeURIComponent(body)}`; };
+    location.href = `mailto:${encodeURIComponent(res.email || '')}?subject=${encodeURIComponent(T('How is my practice?') + ' — ' + T('Self-assessment report'))}&body=${encodeURIComponent(body)}`; };
 }
 /* ---------- Self-assessment report as real files: a PDF (drawn on canvas, no library) and the chart as a PNG ---------- */
 const PDF_W = 1240, PDF_H = 1754, PM = 96, PF = 'Montserrat, Arial, sans-serif', PS = 'Gelasio, Georgia, serif';
@@ -1862,7 +1862,7 @@ async function teachPDF(res){
   // header
   if (logo) c.drawImage(logo, PM, y, 64, 64 * logo.height / logo.width);
   font(17, 700); c.fillStyle = '#B8506A'; c.fillText(T('Self-assessment report').toUpperCase(), PM + 84, y + 24);
-  font(30, 700, PS); c.fillStyle = '#355A7C'; c.fillText(T('How is my teaching?'), PM + 84, y + 60);
+  font(30, 700, PS); c.fillStyle = '#355A7C'; c.fillText(T('How is my practice?'), PM + 84, y + 60);
   font(18, 500); c.fillStyle = '#7A8794'; c.textAlign = 'right'; c.fillText(fmtDate(res.date), PDF_W - PM, y + 24); c.textAlign = 'left';
   y += 104; font(44, 700, PS); c.fillStyle = '#24384B'; c.fillText(res.name || '', PM, y + 44); y += 60;
   const meta = [res.school, res.email, res.whatsapp].filter(Boolean).join(' · ');
@@ -1919,7 +1919,7 @@ async function teachChartPNG(res){
   const { avg } = teachSummary(res), im = await svgImg(teachRadarSVG(res, T), 1010, 648);
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 900; const c = cv.getContext('2d');
   c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, 1080, 900); c.fillStyle = '#355A7C'; c.fillRect(0, 0, 1080, 12);
-  c.font = `700 40px ${PS}`; c.fillStyle = '#355A7C'; c.fillText(T('How is my teaching?'), 60, 82);
+  c.font = `700 40px ${PS}`; c.fillStyle = '#355A7C'; c.fillText(T('How is my practice?'), 60, 82);
   c.font = `500 24px ${PF}`; c.fillStyle = '#7A8794'; c.fillText([res.name, fmtDate(res.date), `${T('Overall')} ${r1(avg)} / 4`].filter(Boolean).join(' · '), 60, 124);
   c.drawImage(im, 35, 160);
   c.font = `500 18px ${PF}`; c.fillText('DDP · Development Driven Planning — Dr Suellen Balado', 60, 868);
@@ -1927,7 +1927,7 @@ async function teachChartPNG(res){
 }
 const fileSafe = s => String(s || '').replace(/[\\/:*?"<>|]+/g, '').trim();
 async function teachFiles(res){
-  const T = s => I18N.t(s), base = `${fileSafe(T('How is my teaching?'))} - ${fileSafe(res.name)} - ${res.date}`;
+  const T = s => I18N.t(s), base = `${fileSafe(T('How is my practice?'))} - ${fileSafe(res.name)} - ${res.date}`;
   const [pdf, png] = await Promise.all([teachPDF(res), teachChartPNG(res)]);
   return [new File([pdf], base + '.pdf', { type: 'application/pdf' }), new File([png], base + '.png', { type: 'image/png' })];
 }
@@ -3532,7 +3532,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.201239';
+const APP_VERSION = '20261203.201600';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

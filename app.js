@@ -15,6 +15,13 @@ const CONFIG = {
     { title: 'Development Driven Planning', sub: 'Structures, Practices, and Planning for Language and Communication Development in Multilingual Early Childhood Education', url: 'https://a.co/d/0bI3dJw9', cover: 'books/pocket-guide-didactics.jpg', tone: 'navy',
       text: 'How you set up your environments, routines, timing and didactic decisions will promote an amazing learning environment or a terrible one. DDP is more than a set of rubrics, it\'s best practices.' },
   ],
+  linkedin: 'https://www.linkedin.com/in/suellen-balado',
+  waChannel: 'https://whatsapp.com/channel/0029VbAhZ2I2P59d1jZzqt2E',
+  // Articles by Dr Suellen Balado on LinkedIn (About page carousel)
+  articles: [
+    { title: 'The Building Blocks of Language', sub: 'A Developmental Theory for Early Childhood Language and Second Language Acquisition',
+      url: 'https://www.linkedin.com/pulse/building-blocks-language-developmental-theory-early-childhood-balado-j2fjf' },
+  ],
   courseUrl: 'https://eduspark.world/courses/neurodidactics-for-early-childhood-education-development-driven-planning-data-informed-instruction', // DDP online course on Eduspark
   // PayPal subscriptions: client ID (public) and the plan ID of each paid plan ('' = not set up yet)
   paypal: { clientId: 'BAAycFMnPuIP5Q2NrB676okg88UjPH3fGSlyK6XkNzkb-wm1tFlidIB2u1D6zoe34OdLEk9H6MO9C1eHY0',
@@ -502,6 +509,17 @@ async function loadPublicFeedback(){
 }
 
 /* Books carousel (home page) */
+/* LinkedIn articles carousel (About page) */
+function articlesHTML(){
+  const A = CONFIG.articles || []; if (!A.length) return '';
+  return `<div class="section-head"><h2>Articles</h2><span class="tiny muted">LinkedIn</span></div>
+  <div id="arts" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:none">
+    ${A.map(a => `<a class="card" href="${a.url}" target="_blank" rel="noopener" style="flex:0 0 ${A.length > 1 ? '84%' : '100%'};scroll-snap-align:start;margin:0;text-decoration:none;color:inherit;display:flex;flex-direction:column;border-top:4px solid #0A66C2">
+      <div class="tiny" style="color:#0A66C2;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Article · LinkedIn</div>
+      <h3 style="margin:6px 0 4px" data-noi18n>${esc(a.title)}</h3>${a.sub ? `<div class="small muted" data-noi18n>${esc(a.sub)}</div>` : ''}
+      <span class="small" style="margin-top:10px;font-weight:700;color:var(--blue)">Read the article ›</span></a>`).join('')}
+  </div>`;
+}
 function bookCover(b){
   if (b.cover) return `<img src="${b.cover}" alt="${esc(b.title)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:4px 10px 10px 4px">`;
   const navy = b.tone === 'navy';
@@ -758,7 +776,7 @@ const RESOURCES = [
     text:'The six core learning centers, the materials and activities that should always be available in each one, and an inventory checklist with a quarterly reflection.' },
   { file:'DDP-Learning-Centers-Banners', langs:ALL4, title:'Learning Centers Banners', who:'Teachers · Schools', pages:7,
     text:'Printable banners for the six DDP learning centers and the Skill Building Wall (Approaches to Learning).' },
-  { file:'DDP-Skilled-Preschool-Teacher-Checklist', langs:ALL4, title:'The Skilled Preschool Teacher Checklist', who:'Teachers', pages:3,
+  { file:'DDP-Skilled-Preschool-Teacher-Checklist', langs:ALL4, title:'The Skilled Preschool Teacher Checklist', who:'Teachers', pages:4,
     text:'A self-reflection checklist in eight areas of preschool teaching, plus a Systematic Synthetic Phonics session checklist. You can also take it online, for free, as the self-assessment “How is my teaching?”, which generates a report.' },
   { file:'DDP-Now-Next-Then', langs:ALL4, title:'Now · Next · Then', who:'Teachers · Families · Therapists', pages:2,
     text:'A visual schedule board to help children anticipate what comes next and move between activities calmly.' },
@@ -829,6 +847,9 @@ function viewWorld(){
       <div class="row" style="flex-wrap:wrap;gap:10px 16px;margin-top:12px">${WROLES.map(([k, l, c]) => `<span class="small row" style="gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:${c};display:inline-block"></i>${l}</span>`).join('')}<span class="small row" style="gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#E4E4E4;display:inline-block"></i>Not yet</span></div>
       <div id="wsum" class="tiny muted" style="margin-top:8px"></div>
     </div>
+    ${CONFIG.waChannel ? `<a class="card" href="${CONFIG.waChannel}" target="_blank" rel="noopener" style="display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;background:#E7F7EE;margin-top:12px">
+      <div style="flex:0 0 48px;height:48px;border-radius:14px;background:#25D366;display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5 2.5 1 3 .8 3.6.8.6-.1 1.8-.7 2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4ZM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z"/></svg></div>
+      <div style="flex:1"><b>Follow the “DDP Screening” channel on WhatsApp</b><div class="small muted">News, tips and updates from Dr Suellen Balado and the DDP community around the world.</div></div><span class="chev">${svg('chevron',18)}</span></a>` : ''}
     <div class="section-head"><h2>Find a DDP Therapist</h2></div>
     <div class="card" style="padding:12px 14px">
       <label class="f"><span>Country</span>${countrySelect('wc', S.country || '', 'All countries')}</label>
@@ -1732,7 +1753,7 @@ function teachReportBody(res, T){
       <div style="flex:1 1 260px;max-width:360px">${radar([{ values: v, color:'#355A7C' }, { values: Object.fromEntries(D.domains.map(d => [d.id, 3])), color:'#B8506A', dashed:true }], { axes: ax, label: T('How is my teaching?') })}</div>
       <div style="flex:1 1 200px">${D.domains.map(d => `<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #E3DBCF;padding:5px 0;font-size:13px"><span>${T(d.name)}</span><b style="color:${barColor(v[d.id])}">${r1(v[d.id])}</b></div>`).join('')}
         <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><b>${T('Overall')}</b><b>${r1(avg)}</b></div>
-        <div style="font-size:11px;color:#7A8794">${T('Scale')}: ${D.scale.map((x, i) => `${i + 1} ${I18N.t(x)}`).join(' · ')} · ${T('Dashed line: Often (3)')}</div></div></div>
+        <div style="font-size:11px;color:#7A8794"><span>${T('Scale')}</span>: ${D.scale.map((x, i) => `${i + 1} <span>${T(x)}</span>`).join(' · ')} · <span>${T('Dashed line: Often (3)')}</span></div></div></div>
     <div style="background:#E3F1EA;border-radius:12px;padding:12px 14px;margin-top:14px"><b style="color:#2F7D5B">💪 ${T('Your strengths')}</b>
       ${strong.length ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:13px">${strong.map(d => `<li><b>${T(d.name)}</b> (${r1(v[d.id])})</li>`).join('')}</ul>` : `<p style="font-size:13px;margin:6px 0 0">${T('Your strengths will show up here as your practice grows. Every step counts!')}</p>`}</div>
     <div style="background:#FDF1D8;border-radius:12px;padding:12px 14px;margin-top:10px"><b style="color:#9A6A0C">🌱 ${T('Areas to grow')}</b>
@@ -2203,10 +2224,13 @@ function viewAbout(){
     <div class="portrait" style="margin-top:6px"><img src="img/suellen-library.jpg" alt="Dr Suellen Balado"></div>
     <div class="card" style="margin-top:-30px;position:relative">
       <div class="eyebrow">Neuropsychopedagogy · Bilingual child development</div>
-      <h1 style="color:var(--blue)">Dr Suellen Balado</h1>
+      <h1 style="color:var(--blue);margin-bottom:2px">Dr Suellen Balado</h1>
+      ${CONFIG.linkedin ? `<a href="${CONFIG.linkedin}" target="_blank" rel="noopener" class="tiny" style="display:inline-flex;align-items:center;gap:5px;color:var(--mute);text-decoration:none;margin-bottom:8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="#0A66C2"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"/></svg>LinkedIn</a>` : ''}
       <p>Dr. Suellen Balado Pereira is an educational researcher, consultant, and teacher educator with a PhD in Educational Innovation from the University of A Coruña, Spain, and a Master's degree in Second Language Learning Didactics. Specialising in bilingual child development, neurodidactics, and early childhood education, she is the creator of <b>Development-Driven Planning (DDP)</b>, an innovative framework that connects child development, neuroscience, and pedagogical practice.</p>
       <p>Through DDP and its complementary Interaction Protocol, she supports educators in designing developmentally responsive learning experiences, identifying children's individual learning needs, and transforming developmental insights into purposeful teaching and meaningful interactions. Her work focuses on advancing the quality of bilingual education through research-informed practices, professional development, and educational innovation.</p>
     </div>
+    <figure class="photo"><img src="img/suellen-classroom-2.jpg" alt="Dr Suellen Balado in an early-years classroom" loading="lazy"><figcaption>In an early-years classroom, next to the learning centers.</figcaption></figure>
+    ${articlesHTML()}
     <figure class="photo"><img src="img/suellen-classroom.jpg" alt="Dr Suellen Balado in the classroom" loading="lazy"><figcaption>In the classroom: literacy work with an early-years group.</figcaption></figure>
     <figure class="photo"><img src="img/teacher-training.jpg" alt="Teacher training group" loading="lazy"><figcaption>Professional development with early-childhood educators.</figcaption></figure>
 
@@ -3359,7 +3383,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.193330';
+const APP_VERSION = '20261203.193703';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

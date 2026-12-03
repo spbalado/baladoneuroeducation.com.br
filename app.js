@@ -389,6 +389,7 @@ const routes = [
   [/^#\/about$/, viewAbout],
   [/^#\/ddp$/, viewDDP],
   [/^#\/world$/, viewWorld],
+  [/^#\/resources$/, viewResources],
   [/^#\/teach$/, viewTeach],
   [/^#\/teach\/report$/, viewTeachReport],
   [/^#\/settings$/, viewSettings],
@@ -466,6 +467,8 @@ function viewHome(){
     <a class="btn pink block" target="_blank" rel="noopener" href="${CONFIG.courseUrl}">Take the course</a></div>` : ''}
 
   ${booksHTML()}
+
+  ${resourcesCard()}
 
   ${servicesHTML()}
 
@@ -744,6 +747,47 @@ function worldSVG(paths, byNum){
   return `<svg viewBox="0 0 1000 487" style="width:100%;height:auto;display:block" role="img" aria-label="World map" data-noi18n><defs>${Object.values(pats).join('')}</defs>${body}</svg>`;
 }
 function distKm(a, b){ const r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r, h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); }
+/* ---------- Resource Bank: free printable PDFs by Dr Suellen Balado ---------- */
+const RESOURCES = [
+  { file:'DDP-Teacher-Planner', title:'DDP Planning · Teacher\'s Planner', who:'Teachers', pages:223,
+    text:'Plan every session with each child\'s development in mind: the DDP cycle, the six areas and 33 strands, rubric sets and planning pages.' },
+  { file:'DDP-Core-Learning-Centers-Checklist', title:'DDP Core Learning Centers', who:'Teachers · Schools', pages:5,
+    text:'The six core learning centers, the materials and activities that should always be available in each one, and an inventory checklist with a quarterly reflection.' },
+  { file:'DDP-Learning-Centers-Banners', title:'Learning Centers Banners', who:'Teachers · Schools', pages:7,
+    text:'Printable banners for the six DDP learning centers and the Skill Building Wall (Approaches to Learning).' },
+  { file:'DDP-Skilled-Preschool-Teacher-Checklist', title:'The Skilled Preschool Teacher Checklist', who:'Teachers', pages:3,
+    text:'A self-reflection checklist in eight areas of preschool teaching, plus a checklist for systematic phonics sessions.' },
+  { file:'DDP-Now-Next-Then', title:'Now · Next · Then', who:'Teachers · Families · Therapists', pages:2,
+    text:'A visual schedule board to help children anticipate what comes next and move between activities calmly.' },
+  { file:'Bloom-My-Brain-Buddy', title:'Bloom, My Brain Buddy', who:'Families · Teachers', pages:35,
+    text:'Color, Breathe & Care: a social-emotional coloring book for little brains that feel, calm and care, with a letter to grown-ups.' },
+];
+const RES_SOON = [{ title:'Play & Observe', text:'A series of play-based activity books linked to the DDP Screening: play with the child and observe each strand.' }];
+function resourcesCard(){
+  return `<a class="card" href="#/resources" style="display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;margin-top:14px;background:var(--sky)">
+    <div style="flex:0 0 54px;height:54px;border-radius:14px;background:var(--blue);display:grid;place-items:center;color:#fff">${svg('book', 28)}</div>
+    <div style="flex:1;min-width:0"><div class="eyebrow" style="margin:0 0 2px">Free downloads</div><h3 style="margin:0">Resource Bank</h3>
+    <div class="small muted">Planners, checklists, banners and printables for teachers and families. Free PDFs.</div></div><span class="chev">${svg('chevron',18)}</span></a>`;
+}
+function viewResources(){
+  topbar({ back:'#/', title:'Resource Bank', sub:'Free downloads' });
+  render(`
+    <div class="eyebrow" style="margin-top:6px">Free downloads</div>
+    <h1 style="margin:2px 0 6px">Resource Bank</h1>
+    <p class="muted" style="margin:0 0 14px">Printable materials created by Dr Suellen Balado to bring Development Driven Planning into the classroom and the home. Download them for free, print and use them.</p>
+    <div class="list" style="background:none;box-shadow:none;gap:12px;display:flex;flex-direction:column">
+      ${RESOURCES.map(r => `<div class="card" style="margin:0;display:flex;gap:14px;align-items:flex-start">
+        <a href="resources/${r.file}.pdf" target="_blank" rel="noopener" style="flex:0 0 92px"><img src="resources/${r.file}.jpg" alt="" loading="lazy" style="width:92px;border-radius:6px;box-shadow:0 3px 10px rgba(36,56,75,.18);display:block"></a>
+        <div style="flex:1;min-width:0"><div class="tiny" style="color:var(--pink-ink,#B8506A);font-weight:700;letter-spacing:.08em;text-transform:uppercase">${r.who}</div>
+          <h3 style="margin:2px 0 4px" data-noi18n>${esc(r.title)}</h3><p class="small" style="margin:0 0 8px">${r.text}</p>
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><a class="btn primary sm" href="resources/${r.file}.pdf" download="${r.file}.pdf">⬇ Download PDF</a><span class="tiny muted">PDF · ${r.pages} ${I18N.t(r.pages === 1 ? 'page' : 'pages')} · Free</span></div></div></div>`).join('')}
+      ${RES_SOON.map(r => `<div class="card flat" style="margin:0;display:flex;gap:14px;align-items:center;opacity:.9">
+        <div style="flex:0 0 92px;height:92px;border-radius:10px;background:var(--cream);display:grid;place-items:center;color:var(--blue)">${svg('kids', 34)}</div>
+        <div style="flex:1"><span class="chip">Coming soon</span><h3 style="margin:6px 0 4px" data-noi18n>${esc(r.title)}</h3><p class="small muted" style="margin:0">${r.text}</p></div></div>`).join('')}
+    </div>
+    <p class="tiny muted" style="margin:16px 2px 0">© Dr Suellen Balado · Free to download, print and use.</p>
+  `, { tab:'#/' });
+}
 function viewWorld(){
   topbar({ back:'#/', title:'DDP around the world', sub:'Find a DDP Therapist near you' });
   render(`
@@ -3194,7 +3238,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.142955';
+const APP_VERSION = '20261203.164206';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

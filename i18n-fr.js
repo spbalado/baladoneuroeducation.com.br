@@ -1285,6 +1285,7 @@ window.DDP_I18N.fr = { exact: {
 "Buy on Amazon": "Acheter sur Amazon",
 "How adults talk, play and respond shapes how children develop language. Clear, practical interaction strategies for the classroom.": "La façon dont les adultes parlent, jouent et répondent façonne le développement du langage des enfants. Des stratégies d’interaction claires et pratiques pour la classe.",
 "The method behind this app: observe each child, read the development data, and plan every class with development in mind.": "La méthode derrière cette application : observez chaque enfant, lisez les données du développement et planifiez chaque cours en tenant compte du développement.",
+"Structures, practices and planning to support language and communication development in multilingual early childhood classrooms.": "Structures, pratiques et planification pour soutenir le développement du langage et de la communication dans l’éducation de la petite enfance multilingue.",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",

@@ -10,10 +10,10 @@ const CONFIG = {
   instagram: 'suellenbalado.educacaobilingue',
   // Books by Dr Suellen Balado (home page carousel). cover: optional image path, e.g. 'books/interaction-protocol.jpg'
   books: [
-    { title: 'Interaction Protocol', sub: '4 teachers', url: 'https://a.co/d/0clwl5Z4', cover: '', tone: 'pink',
+    { title: 'Interaction Protocol', sub: 'For Teachers', url: 'https://a.co/d/0clwl5Z4', cover: 'books/interaction-protocol.jpg', tone: 'pink',
       text: 'How adults talk, play and respond shapes how children develop language. Clear, practical interaction strategies for the classroom.' },
-    { title: 'DDP', sub: 'Development-Driven Planning', url: 'https://a.co/d/0bI3dJw9', cover: '', tone: 'navy',
-      text: 'The method behind this app: observe each child, read the development data, and plan every class with development in mind.' },
+    { title: 'Pocket Guide to Didactics in Early Childhood Education', sub: 'Structures, Practices, and Planning for Language and Communication Development in Multilingual Early Childhood Education', url: 'https://a.co/d/0bI3dJw9', cover: 'books/pocket-guide-didactics.jpg', tone: 'navy',
+      text: 'Structures, practices and planning to support language and communication development in multilingual early childhood classrooms.' },
   ],
   courseUrl: 'https://eduspark.world/courses/neurodidactics-for-early-childhood-education-development-driven-planning-data-informed-instruction', // DDP online course on Eduspark
   // PayPal subscriptions: client ID (public) and the plan ID of each paid plan ('' = not set up yet)
@@ -498,7 +498,7 @@ async function loadPublicFeedback(){
 
 /* Books carousel (home page) */
 function bookCover(b){
-  if (b.cover) return `<img src="${b.cover}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:4px 10px 10px 4px">`;
+  if (b.cover) return `<img src="${b.cover}" alt="${esc(b.title)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:4px 10px 10px 4px">`;
   const navy = b.tone === 'navy';
   return `<div style="height:100%;border-radius:4px 10px 10px 4px;padding:14px 12px 12px 18px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;
       background:${navy ? 'linear-gradient(160deg,#355A7C,#24384B)' : 'linear-gradient(160deg,#F6C7CF,#E9A3B2)'};color:${navy ? '#F7F3EC' : '#24384B'}">
@@ -517,7 +517,7 @@ function booksHTML(){
       <div style="display:flex;gap:14px;align-items:stretch">
         <div style="flex:0 0 100px;height:142px;box-shadow:4px 6px 16px rgba(36,56,75,.25);border-radius:4px 10px 10px 4px">${bookCover(b)}</div>
         <div style="display:flex;flex-direction:column;min-width:0;flex:1"><div class="eyebrow" style="margin:0 0 4px">Book</div>
-          <h3 style="margin:0 0 2px" data-noi18n>${esc(b.title)}</h3><div class="tiny muted" data-noi18n>${esc(b.sub)}</div>
+          <h3 style="margin:0 0 2px;font-size:${b.title.length > 30 ? 15 : 17}px;line-height:1.25" data-noi18n>${esc(b.title)}</h3><div class="tiny muted" data-noi18n style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:8px">${esc(b.sub)}</div>
           <a class="btn primary sm" style="margin-top:auto" target="_blank" rel="noopener" href="${b.url}">Buy on Amazon</a></div></div>
       <p class="small" style="margin:12px 0 0">${b.text}</p></div>`).join('')}
   </div>
@@ -3194,7 +3194,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.093926';
+const APP_VERSION = '20261203.094027';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

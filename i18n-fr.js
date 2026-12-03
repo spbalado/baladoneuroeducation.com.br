@@ -1459,6 +1459,7 @@ window.DDP_I18N.fr = { exact: {
 "My answers": "Mes réponses",
 "Send your self-assessment report (PDF) to Dr Suellen Balado on WhatsApp.": "Envoyez le rapport de votre auto-évaluation (PDF) à Dr Suellen Balado sur WhatsApp.",
 "5 minutes reading, a whole new perspective": "5 minutes de lecture, une toute nouvelle perspective",
+"Literacy analysis and comparison with an early-years group.": "Analyse et comparaison de la littératie avec un groupe de maternelle.",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",

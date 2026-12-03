@@ -2401,7 +2401,7 @@ function viewAbout(){
     </div>
     <figure class="photo"><img src="img/suellen-classroom-2.jpg" alt="Dr Suellen Balado in an early-years classroom" loading="lazy"><figcaption>In an early-years classroom, next to the learning centers.</figcaption></figure>
     ${articlesHTML()}
-    <figure class="photo"><img src="img/suellen-classroom.jpg" alt="Dr Suellen Balado in the classroom" loading="lazy"><figcaption>In the classroom: literacy work with an early-years group.</figcaption></figure>
+    <figure class="photo"><img src="img/suellen-classroom.jpg" alt="Dr Suellen Balado in the classroom" loading="lazy"><figcaption>Literacy analysis and comparison with an early-years group.</figcaption></figure>
     <figure class="photo"><img src="img/teacher-training.jpg" alt="Teacher training group" loading="lazy"><figcaption>Professional development with early-childhood educators.</figcaption></figure>
 
     <div class="section-head"><h2>Services</h2></div>
@@ -3553,7 +3553,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.195637';
+const APP_VERSION = '20261203.195659';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

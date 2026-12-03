@@ -187,7 +187,7 @@ window.DDP_I18N.pt = { exact: {
 "Idea": "Ideia",
 "If the e-mail doesn't arrive, contact Dr Suellen Balado on WhatsApp.": "Se o e-mail não chegar, fale com a Dr Suellen Balado pelo WhatsApp.",
 "If the e-mail has an account, a link is on its way": "Se o e-mail tiver uma conta, um link está a caminho",
-"In the classroom: literacy work with an early-years group.": "Em sala de aula: trabalho de letramento com um grupo da educação infantil.",
+"Literacy analysis and comparison with an early-years group.": "Análise e comparação de letramento com um grupo da educação infantil.",
 "Individual professional": "Profissional individual",
 "Interaction Protocol": "Interaction Protocol",
 "Intervention focus": "Foco da intervenção",

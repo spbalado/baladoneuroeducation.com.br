@@ -412,6 +412,7 @@ const routes = [
   [/^#\/child\/(\w+)\/baby(?:\/(\d+))?$/, viewBaby],
   [/^#\/child\/(\w+)\/assess(?:\/(\w+))?$/, viewAssess],
   [/^#\/child\/(\w+)\/report(?:\/(\d+))?$/, viewChildReport],
+  [/^#\/child\/(\w+)\/progress$/, viewChildProgress],
   [/^#\/classes$/, viewClasses],
   [/^#\/class\/(\w+)$/, viewClass],
   [/^#\/class\/(\w+)\/assess$/, viewClassAssess],
@@ -1278,9 +1279,10 @@ function viewChild(id){
       <div class="small muted" style="margin-top:4px">Born ${fmtDate(c.dob)} · Expected for age: <b>${LV[exp-1]} (${exp})</b>${last ? ` · Updated ${fmtDate(last)}` : ''}</div>
       ${n ? `<div style="margin-top:6px">${radar([{ values: vals, color:'#355A7C' }, { values: Object.fromEntries(AREAS.map(a => [a.id, GOAL])), color:'#B8506A', dashed:true }])}</div>
       <div class="legend-row"><span><i></i>${esc(c.name.split(' ')[0])}</span><span><i class="d"></i>Goal: Proficient</span></div>` : ''}
+      <a class="btn primary sm block" style="margin-top:8px" href="#/child/${c.id}/assess">${c.drafts?.full ? 'Continue screening' : n ? 'Full reassessment' : 'Full screening'}</a>
       <div class="grid2" style="margin-top:8px">
-        <a class="btn primary sm" href="#/child/${c.id}/assess">${c.drafts?.full ? 'Continue screening' : n ? 'Full reassessment' : 'Full screening'}</a>
         <a class="btn soft sm ${n ? '' : 'disabled'}" href="${n ? '#/child/' + c.id + '/report' : 'javascript:void 0'}" ${n ? '' : 'style="opacity:.45;pointer-events:none"'}>View report</a>
+        ${(() => { const h = historySteps(c).length > 1; return `<a class="btn soft sm" href="${h ? '#/child/' + c.id + '/progress' : 'javascript:void 0'}" ${h ? '' : 'style="opacity:.45;pointer-events:none"'}>View progress</a>`; })()}
       </div>
     </div>
 
@@ -3444,6 +3446,78 @@ function prAgeNote(c){
 }
 const colourKey = () => `${L('Colours', 'Cores', 'Colores')}: <b style="color:#C8445F">0–1.9</b> · <b style="color:#B07A10">2–2.9</b> · <b style="color:#2F7D5B">3–3.9</b> · <b style="color:#3A6FB0">4</b>`;
 const areaList = (vals) => AREAS.map(a => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${loc(a).short}</span><b style="color:${barColor(vals[a.id])}">${r1(vals[a.id])}</b></div>`).join('');
+/* Progress history (printed report): every update of the child's profile, session assessments (partial) and full re-screenings */
+const HIST_COL = ['#355A7C', '#B8506A', '#2F7D5B', '#C08A1A', '#7B5EA7', '#3A9BB0'];
+function historySteps(c, uptoTs){
+  const recs = (c.records || []).filter(r => uptoTs == null || r.ts <= uptoTs).filter(r => Object.values(r.scores || {}).some(s => s.some(Boolean)))
+    .slice().sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts);
+  let prev = { scores: {} };
+  return recs.map((r, i) => {
+    const p = profile(c, r.ts), cov = AREAS.filter(a => (r.scores[a.id] || []).some(Boolean));
+    const vals = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(p, a.id)])), before = Object.fromEntries(AREAS.map(a => [a.id, areaAvg(prev, a.id)]));
+    const ups = [], downs = [];
+    cov.forEach(a => (p.scores[a.id] || []).forEach((y, k) => { const x = (prev.scores[a.id] || [])[k]; if (x && y > x) ups.push({ a, s: a.strands[k], x, y }); if (x && y < x) downs.push({ a, s: a.strands[k], x, y }); }));
+    const kind = r.kind === 'session' ? L('Session assessment (partial)', 'Avaliação de sessão (parcial)', 'Evaluación de sesión (parcial)', 'Évaluation de séance (partielle)')
+      : r.kind === 'class' ? L('Group questionnaire', 'Questionário do grupo', 'Cuestionario del grupo', 'Questionnaire du groupe')
+      : cov.length === AREAS.length ? (i ? L('Full re-screening', 'Reavaliação completa', 'Reevaluación completa', 'Réévaluation complète') : L('Initial screening', 'Triagem inicial', 'Cribado inicial', 'Dépistage initial'))
+      : L('Partial screening', 'Triagem parcial', 'Cribado parcial', 'Dépistage partiel');
+    prev = p; return { r, i, kind, cov, vals, before, ups, downs, age: r.age != null ? r.age : ageMonths(c.dob, r.date) };
+  });
+}
+function prHistoryChart(steps){
+  const W = 680, H = 230, x0 = 44, x1 = W - 40, y0 = 14, y1 = H - 34, n = steps.length;
+  const X = i => n === 1 ? (x0 + x1) / 2 : x0 + (x1 - x0) * i / (n - 1), Y = v => y1 - (y1 - y0) * v / 4;
+  let g = [1, 2, 3, 4].map(v => `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === GOAL ? '#B8506A' : '#E3DBCF'}" ${v === GOAL ? 'stroke-dasharray="5 4"' : ''}/><text x="${x0 - 8}" y="${Y(v) + 4}" font-size="10" text-anchor="end" fill="#7A8794">${v}</text>`).join('');
+  const every = Math.ceil(n / 9);
+  steps.forEach((s, i) => { if (i % every === 0 || i === n - 1) g += `<text x="${X(i)}" y="${H - 16}" font-size="9" text-anchor="middle" fill="#7A8794">${esc(fmtDate(s.r.date))}</text>`;
+    g += `<text x="${X(i)}" y="${H - 4}" font-size="9" text-anchor="middle" fill="${s.r.kind === 'session' ? '#B8506A' : '#355A7C'}">${s.r.kind === 'session' ? '◆' : '●'}</text>`; });
+  AREAS.forEach((a, k) => { const pts = steps.map((s, i) => s.vals[a.id] != null ? [X(i), Y(s.vals[a.id])] : null).filter(Boolean); if (!pts.length) return;
+    g += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${HIST_COL[k]}" stroke-width="2.2" stroke-linejoin="round"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${HIST_COL[k]}"/>`).join(''); });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" font-family="Montserrat,sans-serif">${g}</svg>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:8pt;margin:2px 0 4px">${AREAS.map((a, k) => `<span><i style="display:inline-block;width:14px;height:3px;background:${HIST_COL[k]};vertical-align:middle;margin-right:4px"></i>${loc(a).short}</span>`).join('')}
+      <span style="color:var(--mute)">● ${L('screening', 'triagem', 'cribado', 'dépistage')} · <span style="color:#B8506A">◆</span> ${L('session assessment', 'avaliação de sessão', 'evaluación de sesión', 'évaluation de séance')} · <span style="color:#B8506A">- - -</span> ${L('goal', 'meta', 'meta', 'objectif')}</span></div>`;
+}
+function prHistory(c, uptoTs){
+  const steps = historySteps(c, uptoTs); if (steps.length < 2) return '';
+  const cell = (s, a) => { const v = s.vals[a.id], b = s.before[a.id], inRec = s.cov.includes(a);
+    const d = inRec && v != null && b != null ? Math.round((v - b) * 10) / 10 : null;
+    return `<td style="text-align:center;${inRec ? 'background:#F3EEE6;' : 'color:var(--mute);'}"><b style="color:${inRec ? barColor(v) : 'inherit'}">${r1(v)}</b>${d ? `<div style="font-size:7pt;font-weight:700;color:${deltaCol(d)}">${deltaTxt(d)}</div>` : ''}</td>`; };
+  const changed = steps.filter(s => s.i && (s.ups.length || s.downs.length));
+  return `<section class="pr-page">${prHead(L('Progress history', 'Histórico de progresso', 'Historial de progreso', 'Historique des progrès'), esc(c.name))}
+    <div style="font-size:9.5pt;color:var(--mute);margin-bottom:6px">${steps.length} ${L('updates of the profile', 'atualizações do perfil', 'actualizaciones del perfil', 'mises à jour du profil')} · ${fmtDate(steps[0].r.date)} → ${fmtDate(steps[steps.length - 1].r.date)}. ${L('Session assessments update only the area assessed; a full re-screening updates all six.', 'As avaliações de sessão atualizam só a área avaliada; a reavaliação completa atualiza as seis.', 'Las evaluaciones de sesión actualizan solo el área evaluada; la reevaluación completa actualiza las seis.', 'Les évaluations de séance ne mettent à jour que le domaine évalué ; la réévaluation complète met à jour les six.')}</div>
+    <div class="pr-avoid">${prHistoryChart(steps)}</div>
+    <table class="pr-table" style="margin-top:8px;font-size:8.3pt"><tr><th>${L('Date', 'Data', 'Fecha', 'Date')}</th><th>${L('Assessment', 'Avaliação', 'Evaluación', 'Évaluation')}</th>${AREAS.map(a => `<th style="text-align:center">${loc(a).short}</th>`).join('')}</tr>
+      ${steps.map(s => `<tr class="pr-avoid"><td style="white-space:nowrap">${fmtDate(s.r.date)}<div style="font-size:7pt;color:var(--mute)">${ageLabel(s.age)}</div></td><td>${s.kind}</td>${AREAS.map(a => cell(s, a)).join('')}</tr>`).join('')}</table>
+    <div style="font-size:7.5pt;color:var(--mute);margin-top:4px">${L('Shaded: areas assessed on that date. Arrows: change in the area average since the previous update.', 'Sombreado: áreas avaliadas naquela data. Setas: mudança na média da área desde a atualização anterior.', 'Sombreado: áreas evaluadas en esa fecha. Flechas: cambio en el promedio del área desde la actualización anterior.', 'Grisé : domaines évalués à cette date. Flèches : évolution de la moyenne du domaine depuis la mise à jour précédente.')}</div>
+    ${changed.length ? `<div style="margin-top:12px;font-size:10pt;font-weight:700;color:var(--blue)">${L('Strands that changed at each update', 'Strands que mudaram em cada atualização', 'Subáreas que cambiaron en cada actualización', 'Sous-domaines modifiés à chaque mise à jour')}</div>
+      ${changed.map(s => `<div class="pr-avoid" style="font-size:8.5pt;border-bottom:1px solid var(--line);padding:5px 0"><b>${fmtDate(s.r.date)}</b> · ${s.kind} · ${s.cov.map(a => loc(a).short).join(', ')}
+        <ul style="margin:3px 0 0;padding-left:4px;list-style:none">${s.ups.map(u => `<li><span style="color:var(--green);font-weight:700">▲</span> ${esc(trStrand(u.a, u.s))} (${loc(u.a).short}): ${lv(u.x - 1)} → ${lv(u.y - 1)}</li>`).join('')}${s.downs.map(u => `<li><span style="color:var(--red);font-weight:700">▼</span> ${esc(trStrand(u.a, u.s))} (${loc(u.a).short}): ${lv(u.x - 1)} → ${lv(u.y - 1)}</li>`).join('')}</ul></div>`).join('')}` : ''}
+    ${prFoot()}</section>`;
+}
+/* On-screen progress history (same data as the printed "Progress history" page) */
+function viewChildProgress(id){
+  const c = S.children.find(x => x.id === id); if (!c) return location.hash = '#/children';
+  topbar({ back:'#/child/' + c.id, title:'Progress history', sub: c.name });
+  const old = PL, oldP = PRINTING; PL = I18N.lang || 'en'; PRINTING = true; let html;
+  try {
+    const steps = historySteps(c);
+    html = steps.length < 2 ? `<div class="card empty"><p class="muted">${L('The progress history appears after the second assessment (a session assessment or a re-screening).', 'O histórico de progresso aparece a partir da segunda avaliação (avaliação de sessão ou reavaliação).', 'El historial de progreso aparece a partir de la segunda evaluación (evaluación de sesión o reevaluación).', 'L’historique des progrès apparaît à partir de la deuxième évaluation (évaluation de séance ou réévaluation).')}</p></div>`
+    : `<div class="card"><div class="eyebrow">${esc(c.name)}</div><div class="small muted" style="margin:4px 0 6px">${steps.length} ${L('updates', 'atualizações', 'actualizaciones', 'mises à jour')} · ${fmtDate(steps[0].r.date)} → ${fmtDate(steps[steps.length - 1].r.date)}</div>
+        ${prHistoryChart(steps)}<p class="tiny muted" style="margin:6px 0 0">${L('Session assessments update only the area assessed; a full re-screening updates all six.', 'As avaliações de sessão atualizam só a área avaliada; a reavaliação completa atualiza as seis.', 'Las evaluaciones de sesión actualizan solo el área evaluada; la reevaluación completa actualiza las seis.', 'Les évaluations de séance ne mettent à jour que le domaine évalué ; la réévaluation complète met à jour les six.')}</p></div>
+      <div class="section-head"><h2>${L('Every update', 'Todas as atualizações', 'Todas las actualizaciones', 'Toutes les mises à jour')}</h2></div>
+      ${steps.slice().reverse().map(s => { const n = s.ups.length + s.downs.length;
+        return `<div class="card" style="border-left:4px solid ${s.r.kind === 'session' ? 'var(--pink)' : 'var(--blue)'}"><div class="row between" style="align-items:flex-start"><div><b>${fmtDate(s.r.date)}</b><div class="tiny muted">${s.kind} · ${ageLabel(s.age)}</div></div></div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${s.cov.map(a => { const v = s.vals[a.id], b = s.before[a.id], d = v != null && b != null ? Math.round((v - b) * 10) / 10 : null;
+            return `<span class="chip" style="gap:4px">${loc(a).short} <b style="color:${barColor(v)}">${r1(v)}</b>${s.i && d != null ? `<b style="color:${deltaCol(d)};font-size:11px">${deltaTxt(d)}</b>` : ''}</span>`; }).join('')}</div>
+          ${s.i && n ? `<details class="acc" style="margin-top:6px"><summary class="row between" style="padding:6px 0"><b class="small">${n} ${L('strands changed', 'strands mudaram', 'subáreas cambiaron', 'sous-domaines modifiés')}</b><span class="chev">${svg('chevron', 16)}</span></summary>
+            ${s.ups.map(u => `<div class="tiny" style="padding:4px 0;border-top:1px solid var(--line)"><b style="color:var(--green)">▲</b> ${esc(trStrand(u.a, u.s))} (${loc(u.a).short}): ${lv(u.x - 1)} → ${lv(u.y - 1)}</div>`).join('')}
+            ${s.downs.map(u => `<div class="tiny" style="padding:4px 0;border-top:1px solid var(--line)"><b style="color:var(--red)">▼</b> ${esc(trStrand(u.a, u.s))} (${loc(u.a).short}): ${lv(u.x - 1)} → ${lv(u.y - 1)}</div>`).join('')}</details>` : ''}</div>`; }).join('')}`;
+  } finally { PL = old; PRINTING = oldP; }
+  render(`<div data-noi18n>${html}</div>
+    <button class="btn primary block" id="pgPdf">${svg('print', 18)} Full PDF report</button>
+    <a class="btn ghost block" href="#/child/${c.id}/report" style="margin-top:10px">View report</a>`, { tab:'#/children' });
+  $('#pgPdf').onclick = () => printChild(c);
+}
 function _printChild(c, ts){
   const rec = ts != null ? (c.records||[]).find(r => r.ts === ts) : null;
   const p = profile(c, ts), m = rec ? rec.age : ageMonths(c.dob), exp = expectedScore(rec ? rec.set : c.set, m), pr = progressOf(c, ts);
@@ -3467,6 +3541,7 @@ function _printChild(c, ts){
     ${prFoot()}
   </section>
   ${prProgress(pr, L('Progress', 'Progresso', 'Progreso'), esc(c.name))}
+  ${prHistory(c, ts)}
   <section class="pr-page">${prHead(L('Results by strand', 'Resultados por strand', 'Resultados por subárea'), esc(c.name))}
     ${AREAS.filter(a => p.scores[a.id]).map(a => prBars(a, p.scores[a.id])).join('')}
     ${mk.length ? `<div class="pr-avoid" style="font-size:9pt;margin-top:8px"><b>${L('Special markers (compared with the group)', 'Marcadores especiais (em comparação com o grupo)', 'Marcadores especiales (en comparación con el grupo)')}</b>${mk.map(x => `<div>${x.type === 'below' ? L('⚠️ Below the group, but adequate for age', '⚠️ Abaixo do grupo, mas adequado para a idade', '⚠️ Por debajo del grupo, pero adecuado para la edad') : L('⭐ Above the group, but adequate for age', '⭐ Acima do grupo, mas adequado para a idade', '⭐ Por encima del grupo, pero adecuado para la edad')}: ${esc(trStrand(x.area, x.strand))} (${loc(x.area).short})</div>`).join('')}</div>` : ''}
@@ -3532,7 +3607,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.201600';
+const APP_VERSION = '20261203.202411';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

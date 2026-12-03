@@ -1461,6 +1461,8 @@ window.DDP_I18N.fr = { exact: {
 "5 minutes reading, a whole new perspective": "5 minutes de lecture, une toute nouvelle perspective",
 "Literacy analysis and comparison with an early-years group.": "Analyse et comparaison de la littératie avec un groupe de maternelle.",
 "If you have learning centers, stations or corners in your class, learn how to build them based on the areas of development with DDP.": "Si vous avez des coins, des ateliers ou des centres d’apprentissage dans votre classe, apprenez à les organiser selon les domaines du développement avec le DDP.",
+"View progress": "Voir les progrès",
+"Progress history": "Historique des progrès",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",

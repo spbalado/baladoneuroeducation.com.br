@@ -748,18 +748,19 @@ function worldSVG(paths, byNum){
 }
 function distKm(a, b){ const r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r, h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); }
 /* ---------- Resource Bank: free printable PDFs by Dr Suellen Balado ---------- */
+const ALL4 = ['en', 'pt', 'es', 'fr'];
 const RESOURCES = [
-  { file:'DDP-Teacher-Planner', title:'DDP Planning · Teacher\'s Planner', who:'Teachers', pages:223,
+  { file:'DDP-Teacher-Planner', langs:['en'], title:'DDP Planning · Teacher\'s Planner', who:'Teachers', pages:223,
     text:'Plan every session with each child\'s development in mind: the DDP cycle, the six areas and 33 strands, rubric sets and planning pages.' },
-  { file:'DDP-Core-Learning-Centers-Checklist', title:'DDP Core Learning Centers', who:'Teachers · Schools', pages:5,
+  { file:'DDP-Core-Learning-Centers-Checklist', langs:ALL4, title:'DDP Core Learning Centers', who:'Teachers · Schools', pages:5,
     text:'The six core learning centers, the materials and activities that should always be available in each one, and an inventory checklist with a quarterly reflection.' },
-  { file:'DDP-Learning-Centers-Banners', title:'Learning Centers Banners', who:'Teachers · Schools', pages:7,
+  { file:'DDP-Learning-Centers-Banners', langs:ALL4, title:'Learning Centers Banners', who:'Teachers · Schools', pages:7,
     text:'Printable banners for the six DDP learning centers and the Skill Building Wall (Approaches to Learning).' },
-  { file:'DDP-Skilled-Preschool-Teacher-Checklist', title:'The Skilled Preschool Teacher Checklist', who:'Teachers', pages:3,
+  { file:'DDP-Skilled-Preschool-Teacher-Checklist', langs:ALL4, title:'The Skilled Preschool Teacher Checklist', who:'Teachers', pages:3,
     text:'A self-reflection checklist in eight areas of preschool teaching, plus a checklist for systematic phonics sessions.' },
-  { file:'DDP-Now-Next-Then', title:'Now · Next · Then', who:'Teachers · Families · Therapists', pages:2,
+  { file:'DDP-Now-Next-Then', langs:ALL4, title:'Now · Next · Then', who:'Teachers · Families · Therapists', pages:2,
     text:'A visual schedule board to help children anticipate what comes next and move between activities calmly.' },
-  { file:'Bloom-My-Brain-Buddy', title:'Bloom, My Brain Buddy', who:'Families · Teachers', pages:35,
+  { file:'Bloom-My-Brain-Buddy', langs:['en+pt'], title:'Bloom, My Brain Buddy', who:'Families · Teachers', pages:35,
     text:'Color, Breathe & Care: a social-emotional coloring book for little brains that feel, calm and care, with a letter to grown-ups.' },
 ];
 const PLAY_OBSERVE = [['1', 'Pre-Nursery', '24–42'], ['2', 'Nursery', '36–54'], ['3', 'PreK', '48–66'], ['4', 'Kinder', '60–78'], ['5', 'Grade 1', '72–90']];
@@ -780,7 +781,7 @@ function viewResources(){
         <a href="resources/${r.file}.pdf" target="_blank" rel="noopener" style="flex:0 0 92px"><img src="resources/${r.file}.jpg" alt="" loading="lazy" style="width:92px;border-radius:6px;box-shadow:0 3px 10px rgba(36,56,75,.18);display:block"></a>
         <div style="flex:1;min-width:0"><div class="tiny" style="color:var(--pink-ink,#B8506A);font-weight:700;letter-spacing:.08em;text-transform:uppercase">${r.who}</div>
           <h3 style="margin:2px 0 4px" data-noi18n>${esc(r.title)}</h3><p class="small" style="margin:0 0 8px">${r.text}</p>
-          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><a class="btn primary sm" href="resources/${r.file}.pdf" download="${r.file}.pdf">⬇ Download PDF</a><span class="tiny muted">PDF · ${r.pages} ${I18N.t(r.pages === 1 ? 'page' : 'pages')} · Free</span></div></div></div>`).join('')}
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn primary sm" data-res="${r.file}">⬇ Download PDF</button><span class="tiny muted">PDF · ${r.pages} ${I18N.t(r.pages === 1 ? 'page' : 'pages')} · Free</span></div></div></div>`).join('')}
     </div>
     <div class="section-head" style="margin-top:22px"><h2>Play &amp; Observe</h2><span class="tiny muted">5 books</span></div>
     <p class="small muted" style="margin:-4px 0 12px">The DDP Screening series: 33 games per book to play with the child, observe each strand and record the development in the DDP Screening app. One book for each rubric set.</p>
@@ -789,10 +790,32 @@ function viewResources(){
         <a href="resources/${f}.pdf" target="_blank" rel="noopener"><img src="resources/${f}.jpg" alt="" loading="lazy" style="width:100%;border-radius:6px;box-shadow:0 3px 10px rgba(36,56,75,.18);display:block"></a>
         <div class="tiny" style="margin-top:8px;color:var(--pink-ink,#B8506A);font-weight:700;letter-spacing:.06em;text-transform:uppercase"><span>Book</span> ${n}</div>
         <b data-noi18n>${set}</b><div class="tiny muted" style="margin-bottom:8px">${age} <span>months</span> · 42 <span>pages</span></div>
-        <a class="btn primary sm" style="margin-top:auto" href="resources/${f}.pdf" download="${f}.pdf">⬇ PDF</a></div>`; }).join('')}
+        <button type="button" class="btn primary sm" style="margin-top:auto" data-res="${f}">⬇ PDF</button></div>`; }).join('')}
     </div>
     <p class="tiny muted" style="margin:16px 2px 0">© Dr Suellen Balado · Free to download, print and use.</p>
   `, { tab:'#/' });
+  document.querySelectorAll('[data-res]').forEach(b => b.onclick = () => resourceLangSheet(b.dataset.res));
+}
+/* Download a resource: choose the language of the material */
+const RES_LANG = { en:'English', pt:'Português', es:'Español', fr:'Français', 'en+pt':'English + Português (bilingual)' };
+function resourceLangSheet(file){
+  const r = RESOURCES.find(x => x.file === file), po = PLAY_OBSERVE.find(([n, set]) => file === `Play-Observe-${n}-${set.replace(' ', '-')}`);
+  const title = r ? r.title : `Play & Observe · ${po[1]}`, langs = r ? r.langs : ['en'];
+  const path = l => `resources/${file}${l === 'en' || l === 'en+pt' ? '' : '-' + l.toUpperCase()}.pdf`;
+  let lang = langs.includes(I18N.lang) ? I18N.lang : langs[0];
+  const missing = ALL4.filter(l => !langs.includes(l) && !(langs.includes('en+pt') && (l === 'en' || l === 'pt')));
+  sheet(`<h2>Download</h2><p class="small muted" style="margin-top:-4px" data-noi18n>${esc(title)}</p>
+    <p class="small" style="margin:8px 0 10px">Choose the language of the material:</p>
+    <div class="stack" id="rlang" style="gap:8px;margin-bottom:12px" data-noi18n>${langs.map(l => `<button type="button" class="btn ghost block" data-l="${l}" style="justify-content:flex-start;gap:10px"><span style="display:inline-flex;gap:4px">${l.split('+').map(x => `<span class="flag" style="width:24px;height:24px;display:inline-flex">${FLAGS[x]}</span>`).join('')}</span><span>${RES_LANG[l]}</span></button>`).join('')}</div>
+    ${missing.length ? `<p class="tiny muted" style="margin:0 0 12px">${I18N.t('Versions in other languages are coming soon:')} <span data-noi18n>${missing.map(l => RES_LANG[l]).join(', ')}</span></p>` : ''}
+    <a class="btn primary block" id="rgo" download>⬇ Download PDF</a>`, (el, close) => {
+    const go = el.querySelector('#rgo');
+    const set = l => { lang = l; go.href = path(l); go.setAttribute('download', path(l).split('/').pop());
+      el.querySelectorAll('#rlang [data-l]').forEach(b => { const on = b.dataset.l === l; b.className = 'btn ' + (on ? 'soft' : 'ghost') + ' block'; b.lastChild.textContent = RES_LANG[b.dataset.l] + (on ? ' ✓' : ''); }); };
+    set(lang);
+    el.querySelector('#rlang').onclick = e => { const b = e.target.closest('[data-l]'); if (b) set(b.dataset.l); };
+    go.addEventListener('click', () => setTimeout(close, 300));
+  });
 }
 function viewWorld(){
   topbar({ back:'#/', title:'DDP around the world', sub:'Find a DDP Therapist near you' });
@@ -2068,7 +2091,7 @@ const DOSSIER = { en: ['English (UK)', 'DDP-Dossier-EN.pdf'], pt: ['Português (
 function dossierSheet(){
   let lang = DOSSIER[I18N.lang] ? I18N.lang : 'en';
   sheet(`<h2>Download the dossier</h2>
-    <p class="small muted">Choose the language of the presentation dossier (PDF, 14 pages).</p>
+    <p class="small muted">Choose the language of the presentation dossier (PDF, 16 pages).</p>
     <div class="stack" id="dlang" style="gap:8px;margin-bottom:16px" data-noi18n>${Object.entries(DOSSIER).map(([l, [n]]) => `<button type="button" class="btn ${l === lang ? 'soft' : 'ghost'} block" data-l="${l}" style="justify-content:flex-start;gap:10px"><span class="flag" style="width:24px;height:24px;display:inline-flex">${FLAGS[l]}</span>${n}${l === lang ? ' ✓' : ''}</button>`).join('')}</div>
     <a class="btn primary block" id="dgo" download>${svg('print', 18)} Download PDF</a>`, (el, close) => {
     const go = el.querySelector('#dgo');
@@ -3244,7 +3267,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.165833';
+const APP_VERSION = '20261203.170926';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

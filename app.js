@@ -12,7 +12,7 @@ const CONFIG = {
   books: [
     { title: 'Interaction Protocol', sub: 'For Teachers', url: 'https://a.co/d/0clwl5Z4', cover: 'books/interaction-protocol.jpg', tone: 'pink',
       text: 'How adults talk, play and respond shapes how children develop language. Clear, practical interaction strategies for the classroom.' },
-    { title: 'Pocket Guide to Didactics in Early Childhood Education', sub: 'Structures, Practices, and Planning for Language and Communication Development in Multilingual Early Childhood Education', url: 'https://a.co/d/0bI3dJw9', cover: 'books/pocket-guide-didactics.jpg', tone: 'navy',
+    { title: 'Development Driven Planning', sub: 'Structures, Practices, and Planning for Language and Communication Development in Multilingual Early Childhood Education', url: 'https://a.co/d/0bI3dJw9', cover: 'books/pocket-guide-didactics.jpg', tone: 'navy',
       text: 'Structures, practices and planning to support language and communication development in multilingual early childhood classrooms.' },
   ],
   courseUrl: 'https://eduspark.world/courses/neurodidactics-for-early-childhood-education-development-driven-planning-data-informed-instruction', // DDP online course on Eduspark
@@ -3194,7 +3194,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.094027';
+const APP_VERSION = '20261203.094452';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

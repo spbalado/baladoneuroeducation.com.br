@@ -583,11 +583,7 @@ function servicesHTML(){
       <p class="small muted">${sv.desc}${sv.price ? ' <b>' + esc(sv.price) + '</b>' : ''}</p>
       <ul class="small" style="padding-left:18px;margin:6px 0 12px">${bullets.map(b => `<li>${b}</li>`).join('')}</ul>
       ${sv.key === 'mentoring' ? '<button class="btn primary block" data-mentor>Hire mentoring</button>' : `<a class="btn primary block" target="_blank" rel="noopener" href="${wa(sv.hire)}">Hire on WhatsApp</a>`}</div>`;
-  return `<div class="section-head"><h2>Work with Dr Suellen Balado</h2></div>
-  <p class="muted small" style="margin:-4px 2px 12px">Besides the app, Dr Suellen Balado offers professional guidance based on the screenings you record.</p>
-  ${svcCard(SERVICES.family, 'For families', ['Review of your child\'s screenings', 'Activities and next steps for home', 'Guidance as your child grows and changes set'])}
-  ${svcCard(SERVICES.teacher, 'For teachers & therapists', ['Review of your group or the children you follow', 'Support turning results into lessons, groupings and sessions', 'Professional counselling for your planning'])}
-  <div class="card sky">
+  return `<div class="card sky">
     <p style="margin:0 0 4px;font-size:17px;font-weight:700;color:var(--pink-ink)">Have your data and don't know what to do with it?</p>
     <p class="small" style="margin:0 0 14px">You may share it with me and we can look at it together.</p>
     <h3>How to share your data with Dr Suellen Balado</h3>
@@ -597,7 +593,12 @@ function servicesHTML(){
        ['Get guidance','Dr Suellen Balado reviews the profile and talks with you about the next steps. Send an update whenever you reassess.']]
       .map(([t, d], i) => `<div class="row" style="align-items:flex-start;margin:10px 0"><div class="step-n" style="flex:0 0 30px;margin:0">${i+1}</div><div class="small"><b>${t}.</b> ${d}</div></div>`).join('')}
     <p class="tiny muted" style="margin:8px 0 0">Only what you choose is shared. The data travels inside the link to Dr Suellen Balado and is not stored on any server; you can ask for it to be deleted at any time.</p>
-  </div>`;
+  </div>
+  <div class="section-head" style="margin-top:18px"><h2>Work with Dr Suellen Balado</h2></div>
+  <p class="muted small" style="margin:-4px 2px 12px">Besides the app, Dr Suellen Balado offers professional guidance based on the screenings you record.</p>
+  ${svcCard(SERVICES.family, 'For families', ['Review of your child\'s screenings', 'Activities and next steps for home', 'Guidance as your child grows and changes set'])}
+  ${svcCard(SERVICES.teacher, 'For teachers & therapists', ['Review of your group or the children you follow', 'Support turning results into lessons, groupings and sessions', 'Professional counselling for your planning'])}
+`;
 }
 /* PayPal subscription buttons (loaded only when the plans are on screen) */
 const PLAN_NAMES = { basic: 'Basic', pro: 'Pro', plus: 'Plus add-on' };
@@ -3531,7 +3532,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.200443';
+const APP_VERSION = '20261203.200948';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

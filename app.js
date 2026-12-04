@@ -14,7 +14,7 @@ const CONFIG = {
       text: 'How adults talk, play and respond shapes how children develop language. Clear, practical interaction strategies for the classroom.' },
     { title: 'Development Driven Planning', sub: 'Structures, Practices, and Planning for Language and Communication Development in Multilingual Early Childhood Education', url: 'https://a.co/d/0bI3dJw9', cover: 'books/pocket-guide-didactics.jpg', tone: 'navy',
       text: 'How you set up your environments, routines, timing and didactic decisions will promote an amazing learning environment or a terrible one. DDP is more than a set of rubrics, it\'s best practices.' },
-    { title: 'Bloom, My Brain Buddy', sub: 'Color, Breathe & Care', url: '', cover: 'resources/Bloom-My-Brain-Buddy.jpg', tone: 'pink', pdf: 'Bloom-My-Brain-Buddy',
+    { title: 'Bloom, My Brain Buddy', sub: 'Color, Breathe & Care', url: 'https://www.amazon.com.br/dp/B0HTRYV4XP', cover: 'resources/Bloom-My-Brain-Buddy.jpg', tone: 'pink', pdf: 'Bloom-My-Brain-Buddy',
       tags: ['Bilingual book', 'Family support'],
       text: 'A social-emotional coloring book for little brains that feel, calm and care. Every page has tips on how the family can help with the activity.' },
   ],
@@ -3745,7 +3745,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261203.214629';
+const APP_VERSION = '20261204.002734';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

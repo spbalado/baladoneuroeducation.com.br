@@ -3745,7 +3745,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261204.002734';
+const APP_VERSION = '20261204.020047';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;
@@ -3797,6 +3797,48 @@ function watchForUpdates(){
   window.addEventListener('hashchange', checkForUpdate);
 }
 
+/* ---------- Install gate: on phones and tablets the app is added to the home screen before it is used ---------- */
+let DEFER_PROMPT = null;
+const UA = navigator.userAgent || '';
+const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/i.test(UA);
+const IN_APP = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|TikTok|musical_ly|Snapchat|LinkedInApp|Twitter|Pinterest|GSA\//.test(UA);
+const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true || document.referrer.startsWith('android-app://'); } catch(e) { return false; } };
+(() => { try { if (/[?&]web=1/.test(location.search)) sessionStorage.setItem('ddp.web', '1'); } catch(e) {} })();
+const webBypass = () => { try { return sessionStorage.getItem('ddp.web') === '1'; } catch(e) { return false; } };
+const gateNeeded = () => (IS_IOS || IS_ANDROID) && !isStandalone() && !PREVIEW && !webBypass() && !/^#\/(view|join|admin|import)/.test(location.hash);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); DEFER_PROMPT = e; if ($('#igate')) installGate(); });
+window.addEventListener('appinstalled', () => { DEFER_PROMPT = null; if ($('#igate')) installGate(true); });
+const SHARE_IC = `<svg width="18" height="22" viewBox="0 0 18 22" fill="none" stroke="#355A7C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M9 1v12M5 5l4-4 4 4"/><path d="M6 8H3a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-3"/></svg>`;
+function installGate(done){
+  let el = $('#igate');
+  if (!gateNeeded()) { el?.remove(); document.documentElement.classList.remove('gated'); return; }
+  // after installing, the app opens on its start page: remember where the person wanted to go (shared storage on Android)
+  try { if (location.hash && location.hash !== '#/') localStorage.setItem('ddp.afterInstall', location.hash); } catch(e) {}
+  if (!el) { el = document.createElement('div'); el.id = 'igate'; document.body.appendChild(el); }
+  document.documentElement.classList.add('gated');
+  const step = (n, html) => `<li><span class="ig-n">${n}</span><span>${html}</span></li>`;
+  let body;
+  if (done) body = `<div style="font-size:44px;margin:6px 0">✅</div><h2>App added!</h2><p class="ig-lead">Open <b>DDP Screening</b> from the icon on your home screen to continue.</p>`;
+  else if (IN_APP) body = `<p class="ig-lead"><span>You opened this link inside another app.</span> <span>${IS_IOS ? 'To install DDP Screening, open it in Safari first.' : 'To install DDP Screening, open it in Chrome first.'}</span></p>
+    ${IS_ANDROID ? `<a class="btn primary block" href="intent://${location.host}${location.pathname}${location.hash}#Intent;scheme=https;package=com.android.chrome;end">Open in Chrome</a>` : ''}
+    <ol class="ig-steps">${IS_IOS ? step(1, 'Tap the <b>•••</b> menu or the compass icon.') + step(2, 'Choose <b>Open in Safari</b> or <b>Open in external browser</b>.') : step(1, 'Tap the <b>⋮</b> menu at the top of the screen.') + step(2, 'Choose <b>Open in Chrome</b> or <b>Open in browser</b>.')}${step(3, 'Then add DDP Screening to your home screen.')}</ol>
+    <button class="btn ghost block" id="igCopy">Copy the link</button>`;
+  else if (IS_ANDROID && DEFER_PROMPT) body = `<button class="btn primary block" id="igAdd" style="font-size:17px;padding:16px">📲 Add to home screen</button>`;
+  else if (IS_IOS) body = `<ol class="ig-steps">${step(1, `<span>Tap the Share button</span> ${SHARE_IC} <span>in Safari (at the bottom or at the top of the screen).</span>`)}${step(2, 'Scroll down and choose <b>Add to Home Screen</b>.')}${step(3, 'Tap <b>Add</b>, then open DDP Screening from your home screen.')}</ol>`;
+  else body = `<ol class="ig-steps">${step(1, 'Tap the <b>⋮</b> menu at the top of the browser.')}${step(2, 'Choose <b>Add to Home screen</b> or <b>Install app</b>.')}${step(3, 'Open DDP Screening from your home screen.')}</ol>`;
+  el.innerHTML = `<div class="ig-card">
+    <div style="display:flex;justify-content:center;margin-bottom:18px">${langFlags()}</div>
+    <img src="assets/icon-192.png" alt="" class="ig-icon">
+    <h1>DDP Screening</h1>
+    ${done ? '' : `<p class="ig-lead"><b>Add the app to your home screen to start.</b> <span>It opens full screen, like any other app, and is always one tap away.</span></p>`}
+    ${body}
+    ${done ? '' : '<p class="tiny muted" style="margin-top:16px">Free to install. It takes less than 10 seconds.</p>'}
+  </div>`;
+  el.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => I18N.set(b.dataset.lang).then(() => { route(); installGate(done); })));
+  $('#igAdd')?.addEventListener('click', async () => { const p = DEFER_PROMPT; if (!p) return; p.prompt(); try { const c = await p.userChoice; if (c.outcome === 'accepted') { DEFER_PROMPT = null; installGate(true); } } catch(e) {} });
+  $('#igCopy')?.addEventListener('click', () => { const u = location.href; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast(I18N.t('Link copied')), () => prompt('', u)); });
+}
 /* ---------- Boot ---------- */
 document.addEventListener('DOMContentLoaded', () => {
   runMigrations();
@@ -3810,7 +3852,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Family plan: set always follows age
   if (S.role === 'family') { let ch = false; S.children.forEach(c => { const s = suggestSet(ageMonths(c.dob)); if (c.set !== s) { c.set = s; ch = true; } }); if (ch) save(); }
   I18N.start();
+  // opened from the home screen after installing: go where the person was heading
+  if (isStandalone()) { try { const h = localStorage.getItem('ddp.afterInstall'); localStorage.removeItem('ddp.afterInstall'); if (h && (!location.hash || location.hash === '#/')) location.hash = h; } catch(e) {} }
   route();
+  installGate(); window.addEventListener('hashchange', () => installGate());
   // the world map counts each user once; existing users are asked for their country once
   if (PREVIEW) previewPill();
   else setTimeout(() => { if (S.role && !S.country && !S.countryAsked && !location.hash.startsWith('#/import')) askCountry(); else sendPresence(); }, 2500);

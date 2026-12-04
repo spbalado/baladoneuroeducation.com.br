@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDP Screening · Um convite da Dr Suellen Balado</title>
+<meta name="description" content="Para quem já estudou com a Dr Suellen Balado: o DDP agora é um app de triagem do desenvolvimento e planejamento para a educação infantil.">
+<meta property="og:title" content="O DDP agora é um app · Dr Suellen Balado">
+<meta property="og:description" content="Triagem do desenvolvimento, perfil da turma, relatórios para as famílias e planejamento guiado pelos dados. Teste grátis por 10 dias.">
+<meta property="og:image" content="https://baladoneuroeducation.com.br/convite/img/pt/group.jpg">
+<link rel="icon" href="../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#355A7C;--blue-2:#4A79A6;--sky:#CFE1F2;--sky-3:#E8F1FA;--pink:#F6C7CF;--pink-2:#FFE9EC;--pink-ink:#B8506A;--cream:#F7F3EC;--paper:#FFFDF9;--ink:#24384B;--mute:#66788A;--line:#E6DFD3;--green:#2F7D5B;--green-bg:#DDF2E8}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Montserrat,system-ui,sans-serif;color:var(--ink);background:var(--cream);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0}
+a{color:var(--blue)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--pink-ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 24px;border-radius:999px;font-weight:700;text-decoration:none;font-size:15px;border:2px solid var(--blue);transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn.pink{background:var(--pink-ink);border-color:var(--pink-ink);color:#fff}
+header.top{padding:18px 0}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header.top img{height:56px}
+header.top a.small{font-size:14px;font-weight:600;text-decoration:none}
+/* hero */
+.hero{padding:28px 0 56px}
+.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.hero h1{font-size:clamp(34px,5vw,52px);line-height:1.08;margin:12px 0 18px}
+.hero h1 em{font-style:normal;color:var(--pink-ink)}
+.hero p.lead{font-size:18px;color:#3A4E62;margin:0 0 26px}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.hero .note{font-size:13px;color:var(--mute);margin-top:14px}
+.portrait{position:relative;justify-self:center}
+.portrait img.me{width:min(320px,80vw);aspect-ratio:1;object-fit:cover;border-radius:50%;border:8px solid var(--paper);box-shadow:0 18px 48px rgba(53,90,124,.18)}
+.portrait .badge{position:absolute;left:-10px;bottom:24px;background:var(--paper);border-radius:16px;padding:12px 16px;box-shadow:0 10px 30px rgba(53,90,124,.16);font-size:13px;line-height:1.35;max-width:220px}
+.portrait .badge b{display:block;font-family:'Playfair Display',serif;font-size:16px;color:var(--blue)}
+/* letter */
+.letter{background:var(--paper);padding:56px 0}
+.letter .wrap{max-width:760px}
+.letter h2{font-size:30px;margin:10px 0 18px}
+.letter p{margin:0 0 14px;color:#33475B}
+.letter .sign{font-family:'Playfair Display',serif;font-size:20px;color:var(--blue);margin-top:18px}
+/* features */
+section.block{padding:64px 0}
+.head{max-width:680px;margin:0 0 32px}
+.head h2{font-size:clamp(28px,3.6vw,38px);line-height:1.15;margin:10px 0 12px}
+.head p{color:var(--mute);margin:0}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.feat{background:var(--paper);border-radius:22px;padding:18px 18px 22px;box-shadow:0 6px 24px rgba(53,90,124,.08);display:flex;flex-direction:column}
+.feat .shot{background:var(--sky-3);border-radius:16px;height:300px;overflow:hidden;display:flex;justify-content:center;padding-top:16px;margin-bottom:16px}
+.feat .shot img{width:72%;border-radius:18px 18px 0 0;box-shadow:0 8px 24px rgba(36,56,75,.18);object-fit:cover;object-position:top;align-self:flex-start}
+.feat h3{font-size:20px;margin:0 0 6px}
+.feat p{margin:0;font-size:14.5px;color:#4A5D70}
+/* cycle */
+.cycle{background:var(--blue);color:#F4F1EA;padding:64px 0}
+.cycle .head h2{color:#fff}.cycle .head p{color:#CFE1F2}.cycle .eyebrow{color:var(--pink)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:s}
+.step{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:20px}
+.step:before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--pink);color:var(--blue);font-weight:700;margin-bottom:10px}
+.step h3{color:#fff;font-size:19px;margin-bottom:6px}
+.step p{margin:0;font-size:14px;color:#DCE8F4}
+/* report */
+.report .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:44px;align-items:center}
+.report img.doc{width:100%;max-width:420px;border-radius:8px;box-shadow:0 18px 48px rgba(36,56,75,.2);transform:rotate(-1.5deg)}
+.checks{list-style:none;padding:0;margin:18px 0 0}
+.checks li{padding:8px 0 8px 32px;position:relative;border-bottom:1px solid var(--line)}
+.checks li:before{content:"✓";position:absolute;left:0;top:8px;width:22px;height:22px;border-radius:50%;background:var(--green-bg);color:var(--green);font-weight:700;display:grid;place-items:center;font-size:13px}
+/* free */
+.free{background:var(--pink-2);padding:64px 0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--paper);border-radius:20px;padding:22px}
+.card .ic{font-size:28px}
+.card h3{font-size:19px;margin:8px 0 6px}
+.card p{margin:0 0 12px;font-size:14.5px;color:#4A5D70}
+.card a{font-weight:700;font-size:14px;text-decoration:none}
+/* plan */
+.plan{padding:64px 0}
+.plan .box{background:var(--paper);border-radius:28px;padding:36px;display:grid;grid-template-columns:1fr auto;gap:30px;align-items:center;box-shadow:0 10px 40px rgba(53,90,124,.12);border-top:6px solid var(--blue)}
+.plan .price{font-family:'Playfair Display',serif;font-size:46px;color:var(--blue);line-height:1}
+.plan .price small{font-family:Montserrat;font-size:15px;color:var(--mute)}
+.plan ul{margin:14px 0 0;padding-left:18px}
+.plan li{margin:4px 0}
+.plan .side{text-align:center}
+.plan .side .tiny{font-size:12.5px;color:var(--mute);margin-top:10px;max-width:240px}
+/* mentoring */
+.mentor{padding:0 0 64px}
+.mentor .box{background:var(--sky);border-radius:28px;padding:34px;display:grid;grid-template-columns:auto 1fr auto;gap:26px;align-items:center}
+.mentor img{width:110px;height:110px;border-radius:50%;object-fit:cover;border:5px solid #fff}
+.mentor h2{font-size:28px;margin:6px 0 8px}
+.mentor p{margin:0;color:#33475B}
+footer{background:var(--ink);color:#C9D4DF;padding:34px 0;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:center}
+footer a{color:#fff;text-decoration:none}
+footer b{color:#fff}
+@media (max-width:860px){
+  .hero .wrap,.report .wrap{grid-template-columns:1fr}
+  .portrait{order:-1}
+  .feats,.cards{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .plan .box,.mentor .box{grid-template-columns:1fr;text-align:left}
+  .plan .side{text-align:left}
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px}
+  .feats,.cards,.steps{grid-template-columns:1fr}
+  .feat .shot{height:340px}
+  .hero .ctas .btn{width:100%}
+  .plan .box,.mentor .box{padding:24px}
+  .portrait .badge{left:0}
+  .portrait img.me{width:220px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a href="https://baladoneuroeducation.com.br/"><img src="../assets/logo-full.png" alt="DDP Screening · Balado Neuro Education"></a>
+  <a class="small" href="https://baladoneuroeducation.com.br/">Abrir o app ›</a>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">Para quem já estudou comigo</div>
+    <h1>O DDP que você aprendeu no curso agora é <em>um app</em> para a sua sala.</h1>
+    <p class="lead">O <b>DDP Screening</b> faz a triagem do desenvolvimento de cada criança, mostra o perfil da sua turma e transforma os dados em planejamento, sessão a sessão. Tudo no celular, em quatro línguas.</p>
+    <div class="ctas">
+      <a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/pro">Começar o teste grátis de 10 dias</a>
+      <a class="btn ghost" href="https://baladoneuroeducation.com.br/#/teach">Fazer a autoavaliação gratuita</a>
+    </div>
+    <div class="note">Sem cartão de crédito para testar. Funciona no celular, no tablet e no computador.</div>
+  </div>
+  <div class="portrait">
+    <img class="me" src="../img/suellen-portrait.jpg" alt="Dr Suellen Balado">
+    <div class="badge"><b>Dr Suellen Balado</b>Doutora em Inovação Educativa · criadora do DDP e do Interaction Protocol</div>
+  </div>
+</div></section>
+
+<section class="letter"><div class="wrap">
+  <div class="eyebrow">Uma carta para você</div>
+  <h2>Querida professora,</h2>
+  <p>Você esteve comigo em um dos meus cursos e sabe o que eu sempre repito: o planejamento começa pela criança, não pelo conteúdo. Observar com intenção, entender em que ponto do desenvolvimento cada criança está e só então decidir o próximo passo.</p>
+  <p>Durante anos, muitas de vocês me perguntaram como fazer isso no dia a dia, com uma turma inteira, sem planilhas e sem perder horas. O <b>DDP Screening</b> é a minha resposta. Ele leva a pesquisa do meu doutorado e as rubricas do Development Driven Planning para dentro de um app simples, pensado para a rotina real da educação infantil.</p>
+  <p>Preparei esta página para mostrar o que ele faz. Se fizer sentido para você, teste por 10 dias, de graça, com os seus alunos.</p>
+  <div class="sign">Com carinho, Dr Suellen Balado</div>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">O que você faz com o app</div>
+    <h2>Do olhar atento ao planejamento, em poucos toques</h2>
+    <p>As mesmas seis áreas do desenvolvimento que você estudou no curso, agora com relatórios automáticos e ideias de atividades para cada nível.</p>
+  </div>
+  <div class="feats">
+    <div class="feat"><div class="shot"><img src="img/pt/assess_strand.jpg" alt="Triagem por área no app"></div><h3>Triagem em seis áreas</h3><p>Cognição, linguagem bilíngue, funções executivas, socioemocional, sensório-motor e letramento. Você escolhe o nível de cada strand, com a descrição na tela.</p></div>
+    <div class="feat"><div class="shot"><img src="img/pt/child.jpg" alt="Perfil da criança"></div><h3>Perfil de cada criança</h3><p>Um gráfico claro com os pontos fortes e as áreas que pedem apoio, comparado à meta esperada para a idade.</p></div>
+    <div class="feat"><div class="shot"><img src="img/pt/group.jpg" alt="Perfil da turma"></div><h3>Perfil da turma</h3><p>Avalie o grupo inteiro de uma vez e veja onde a turma está. Ótimo para montar agrupamentos e centros de aprendizagem.</p></div>
+    <div class="feat"><div class="shot"><img src="img/pt/progress.jpg" alt="Histórico de progresso"></div><h3>Progresso ao longo do tempo</h3><p>Cada avaliação de sessão ou reavaliação fica registrada. O gráfico mostra a evolução de cada área, sessão a sessão.</p></div>
+    <div class="feat"><div class="shot"><img src="img/pt/share_sheet.jpg" alt="Compartilhar o relatório"></div><h3>Relatórios para as famílias</h3><p>PDF em quatro línguas, pronto para a reunião de pais. Compartilhe um link só de leitura com a família ou a terapeuta, e deixe de compartilhar quando quiser.</p></div>
+    <div class="feat"><div class="shot"><img src="img/pt/teach_report.jpg" alt="Autoavaliação Como está a minha prática?"></div><h3>“Como está a minha prática?”</h3><p>Uma autoavaliação gratuita em oito áreas, com o extra de Systematic Synthetic Phonics, e um relatório com os seus pontos fortes e próximos passos.</p></div>
+  </div>
+</div></section>
+
+<section class="cycle"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">O ciclo DDP</div>
+    <h2>Planejar a partir do desenvolvimento</h2>
+    <p>O app segue o mesmo ciclo que trabalhamos no curso.</p>
+  </div>
+  <div class="steps">
+    <div class="step"><h3>Observar</h3><p>Observe a criança em brincadeiras, rotinas e centros de aprendizagem.</p></div>
+    <div class="step"><h3>Registrar</h3><p>Marque o nível de cada strand nas rubricas do DDP. O progresso salva sozinho.</p></div>
+    <div class="step"><h3>Planejar</h3><p>Receba o perfil e ideias de atividades para o próximo passo de cada criança e da turma.</p></div>
+    <div class="step"><h3>Reavaliar</h3><p>Avalie de novo por sessão ou por completo e acompanhe a evolução no gráfico.</p></div>
+  </div>
+</div></section>
+
+<section class="block report"><div class="wrap">
+  <div style="text-align:center"><img class="doc" src="img/pt/report.jpg" alt="Página do relatório em PDF"></div>
+  <div>
+    <div class="eyebrow">Relatório em PDF</div>
+    <div class="head" style="margin:0"><h2>Um relatório profissional, sem horas de digitação</h2></div>
+    <ul class="checks">
+      <li>Gráfico do perfil e resumo por área</li>
+      <li>Pontos fortes e áreas que pedem apoio, explicados para a família</li>
+      <li>Ideias de atividades para casa e para a escola</li>
+      <li>Histórico de progresso com todas as avaliações</li>
+      <li>Português, inglês, espanhol ou francês, com campos de assinatura</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="free"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Gratuito para você</div>
+    <h2>Comece sem gastar nada</h2>
+    <p>Mesmo antes de assinar, você já tem acesso a estes materiais.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="ic">🪞</div><h3>Autoavaliação</h3><p>“Como está a minha prática?”: 41 afirmações, cerca de 8 minutos, e um relatório da sua prática.</p><a href="https://baladoneuroeducation.com.br/#/teach">Fazer agora ›</a></div>
+    <div class="card"><div class="ic">📚</div><h3>Resource Bank</h3><p>PDFs gratuitos: centros de aprendizagem, banners, checklists, rotinas visuais e a série Play &amp; Observe.</p><a href="https://baladoneuroeducation.com.br/#/resources">Baixar materiais ›</a></div>
+    <div class="card"><div class="ic">💬</div><h3>Canal no WhatsApp</h3><p>Novidades do DDP, artigos e dicas de planejamento direto no seu celular.</p><a href="https://whatsapp.com/channel/0029VbAhZ2I2P59d1jZzqt2E">Seguir o canal ›</a></div>
+  </div>
+</div></section>
+
+<section class="plan"><div class="wrap">
+  <div class="box">
+    <div>
+      <div class="eyebrow">Plano profissional individual</div>
+      <div class="price" style="margin-top:8px">R$ 97 <small>/ mês</small></div>
+      <ul>
+        <li>Para a professora ou a terapeuta</li>
+        <li>Até 100 crianças, grupos ilimitados</li>
+        <li>Relatórios em PDF ilimitados, em quatro línguas</li>
+        <li>Histórico de progresso e compartilhamento com as famílias</li>
+        <li>Teste grátis de 10 dias (até 5 crianças, triagem completa e relatório em PDF)</li>
+      </ul>
+    </div>
+    <div class="side">
+      <a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/pro">Começar o teste grátis</a>
+      <div class="tiny">Cancele quando quiser, direto no app.</div>
+    </div>
+  </div>
+</div></section>
+
+<section class="mentor"><div class="wrap">
+  <div class="box">
+    <img src="../img/suellen-classroom.jpg" alt="Dr Suellen Balado em sala de aula">
+    <div>
+      <div class="eyebrow">Mentoria pedagógica</div>
+      <h2>Quer olhar os seus dados comigo?</h2>
+      <p>Na mentoria, analisamos juntas as triagens da sua turma e transformamos os resultados em planejamento, agrupamentos e intervenções.</p>
+    </div>
+    <a class="btn pink" href="https://wa.me/5521999864676?text=Ol%C3%A1%20Dr%20Suellen%20Balado!%20Fiz%20um%20curso%20com%20voc%C3%AA%20e%20quero%20saber%20mais%20sobre%20o%20DDP%20Screening%20e%20a%20mentoria.">Falar no WhatsApp</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div><b>Dr Suellen Balado</b> · Balado Neuro Education<br>Desenvolvimento infantil bilíngue e neurodidática</div>
+  <div><a href="https://baladoneuroeducation.com.br/">baladoneuroeducation.com.br</a> · <a href="https://instagram.com/suellenbalado.educacaobilingue">@suellenbalado.educacaobilingue</a> · <a href="https://wa.me/5521999864676">WhatsApp +55 21 99986-4676</a></div>
+</div></footer>
+</body>
+</html>

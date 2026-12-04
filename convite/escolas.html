@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDP Screening · Schools and clinics</title>
+<meta name="description" content="DDP Screening for schools and clinics: developmental screening and data-driven planning for early childhood education, by Dr Suellen Balado.">
+<meta property="og:title" content="DDP Screening for schools and clinics">
+<meta property="og:description" content="Developmental screening and data-driven planning for early childhood education. 10-day free trial.">
+<meta property="og:image" content="https://baladoneuroeducation.com.br/convite/img/en/group.jpg">
+<link rel="icon" href="../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#355A7C;--blue-2:#4A79A6;--sky:#CFE1F2;--sky-3:#E8F1FA;--pink:#F6C7CF;--pink-2:#FFE9EC;--pink-ink:#B8506A;--cream:#F7F3EC;--paper:#FFFDF9;--ink:#24384B;--mute:#66788A;--line:#E6DFD3;--green:#2F7D5B;--green-bg:#DDF2E8}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Montserrat,system-ui,sans-serif;color:var(--ink);background:var(--cream);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0}
+a{color:var(--blue)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--pink-ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 24px;border-radius:999px;font-weight:700;text-decoration:none;font-size:15px;border:2px solid var(--blue);transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn.pink{background:var(--pink-ink);border-color:var(--pink-ink);color:#fff}
+header.top{padding:18px 0}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header.top img{height:56px}
+header.top a.small{font-size:14px;font-weight:600;text-decoration:none}
+/* hero */
+.hero{padding:28px 0 56px}
+.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.hero h1{font-size:clamp(34px,5vw,52px);line-height:1.08;margin:12px 0 18px}
+.hero h1 em{font-style:normal;color:var(--pink-ink)}
+.hero p.lead{font-size:18px;color:#3A4E62;margin:0 0 26px}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.hero .note{font-size:13px;color:var(--mute);margin-top:14px}
+.portrait{position:relative;justify-self:center}
+.portrait img.me{width:min(320px,80vw);aspect-ratio:1;object-fit:cover;border-radius:50%;border:8px solid var(--paper);box-shadow:0 18px 48px rgba(53,90,124,.18)}
+.portrait .badge{position:absolute;left:-10px;bottom:24px;background:var(--paper);border-radius:16px;padding:12px 16px;box-shadow:0 10px 30px rgba(53,90,124,.16);font-size:13px;line-height:1.35;max-width:220px}
+.portrait .badge b{display:block;font-family:'Playfair Display',serif;font-size:16px;color:var(--blue)}
+/* letter */
+.letter{background:var(--paper);padding:56px 0}
+.letter .wrap{max-width:760px}
+.letter h2{font-size:30px;margin:10px 0 18px}
+.letter p{margin:0 0 14px;color:#33475B}
+.letter .sign{font-family:'Playfair Display',serif;font-size:20px;color:var(--blue);margin-top:18px}
+/* features */
+section.block{padding:64px 0}
+.head{max-width:680px;margin:0 0 32px}
+.head h2{font-size:clamp(28px,3.6vw,38px);line-height:1.15;margin:10px 0 12px}
+.head p{color:var(--mute);margin:0}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.feat{background:var(--paper);border-radius:22px;padding:18px 18px 22px;box-shadow:0 6px 24px rgba(53,90,124,.08);display:flex;flex-direction:column}
+.feat .shot{background:var(--sky-3);border-radius:16px;height:300px;overflow:hidden;display:flex;justify-content:center;padding-top:16px;margin-bottom:16px}
+.feat .shot img{width:72%;border-radius:18px 18px 0 0;box-shadow:0 8px 24px rgba(36,56,75,.18);object-fit:cover;object-position:top;align-self:flex-start}
+.feat h3{font-size:20px;margin:0 0 6px}
+.feat p{margin:0;font-size:14.5px;color:#4A5D70}
+/* cycle */
+.cycle{background:var(--blue);color:#F4F1EA;padding:64px 0}
+.cycle .head h2{color:#fff}.cycle .head p{color:#CFE1F2}.cycle .eyebrow{color:var(--pink)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:s}
+.step{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:20px}
+.step:before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--pink);color:var(--blue);font-weight:700;margin-bottom:10px}
+.step h3{color:#fff;font-size:19px;margin-bottom:6px}
+.step p{margin:0;font-size:14px;color:#DCE8F4}
+/* report */
+.report .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:44px;align-items:center}
+.report img.doc{width:100%;max-width:420px;border-radius:8px;box-shadow:0 18px 48px rgba(36,56,75,.2);transform:rotate(-1.5deg)}
+.checks{list-style:none;padding:0;margin:18px 0 0}
+.checks li{padding:8px 0 8px 32px;position:relative;border-bottom:1px solid var(--line)}
+.checks li:before{content:"✓";position:absolute;left:0;top:8px;width:22px;height:22px;border-radius:50%;background:var(--green-bg);color:var(--green);font-weight:700;display:grid;place-items:center;font-size:13px}
+/* free */
+.free{background:var(--pink-2);padding:64px 0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--paper);border-radius:20px;padding:22px}
+.card .ic{font-size:28px}
+.card h3{font-size:19px;margin:8px 0 6px}
+.card p{margin:0 0 12px;font-size:14.5px;color:#4A5D70}
+.card a{font-weight:700;font-size:14px;text-decoration:none}
+/* plan */
+.plan{padding:64px 0}
+.plan .box{background:var(--paper);border-radius:28px;padding:36px;display:grid;grid-template-columns:1fr auto;gap:30px;align-items:center;box-shadow:0 10px 40px rgba(53,90,124,.12);border-top:6px solid var(--blue)}
+.plan .price{font-family:'Playfair Display',serif;font-size:46px;color:var(--blue);line-height:1}
+.plan .price small{font-family:Montserrat;font-size:15px;color:var(--mute)}
+.plan ul{margin:14px 0 0;padding-left:18px}
+.plan li{margin:4px 0}
+.plan .side{text-align:center}
+.plan .side .tiny{font-size:12.5px;color:var(--mute);margin-top:10px;max-width:240px}
+/* mentoring */
+.mentor{padding:0 0 64px}
+.mentor .box{background:var(--sky);border-radius:28px;padding:34px;display:grid;grid-template-columns:auto 1fr auto;gap:26px;align-items:center}
+.mentor img{width:110px;height:110px;border-radius:50%;object-fit:cover;border:5px solid #fff}
+.mentor h2{font-size:28px;margin:6px 0 8px}
+.mentor p{margin:0;color:#33475B}
+footer{background:var(--ink);color:#C9D4DF;padding:34px 0;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:center}
+footer a{color:#fff;text-decoration:none}
+footer b{color:#fff}
+@media (max-width:860px){
+  .hero .wrap,.report .wrap{grid-template-columns:1fr}
+  .portrait{order:-1}
+  .feats,.cards{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .plan .box,.mentor .box{grid-template-columns:1fr;text-align:left}
+  .plan .side{text-align:left}
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px}
+  .feats,.cards,.steps{grid-template-columns:1fr}
+  .feat .shot{height:340px}
+  .hero .ctas .btn{width:100%}
+  .plan .box,.mentor .box{padding:24px}
+  .portrait .badge{left:0}
+  .portrait img.me{width:220px}
+}
+
+.langs{display:flex;gap:6px}
+.langs button{font:inherit;font-size:13px;font-weight:700;border:2px solid var(--blue);background:transparent;color:var(--blue);border-radius:999px;padding:6px 12px;cursor:pointer}
+.langs button.on{background:var(--blue);color:#fff}
+.lang{display:none}.lang.on{display:block}
+.stats{padding:0 0 56px}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat{background:var(--paper);border-radius:20px;padding:20px;text-align:center;box-shadow:0 6px 24px rgba(53,90,124,.08)}
+.stat b{display:block;font-family:'Playfair Display',serif;font-size:38px;color:var(--blue);line-height:1.1}
+.stat span{font-size:13.5px;color:var(--mute)}
+@media (max-width:860px){.stats .wrap{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){header.top .wrap{flex-wrap:wrap}.langs button{padding:5px 10px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a href="https://baladoneuroeducation.com.br/"><img src="../assets/logo-full.png" alt="DDP Screening · Balado Neuro Education"></a>
+  <div class="langs"><button data-set="pt">PT</button><button data-set="en">EN</button><button data-set="es">ES</button><button data-set="fr">FR</button></div>
+</div></header>
+<div class="lang" data-l="pt" lang="pt-BR">
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">Para escolas e clínicas</div>
+    <h1>Planejamento guiado pelo desenvolvimento em <em>toda a sua escola</em></h1>
+    <p class="lead">O <b>DDP Screening</b> é um app de triagem do desenvolvimento e de planejamento guiado por dados para a educação infantil. Cada professora faz a triagem da sua turma, a escola vê o quadro completo e cada família recebe um relatório claro.</p>
+    <div class="ctas"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/org">Começar o teste grátis de 10 dias</a><a class="btn ghost" href="../dossier/DDP-Dossie-PT.pdf">Baixar o dossiê (PDF)</a></div>
+    <div class="note">Sem cartão de crédito para testar. Funciona no celular, no tablet e no computador.</div>
+  </div>
+  <div class="portrait"><img class="me" src="../img/suellen-portrait.jpg" alt="Dr Suellen Balado"><div class="badge"><b>Dr Suellen Balado</b>Doutora em Inovação Educativa (Cum Laude) · criadora do DDP e do Interaction Protocol</div></div>
+</div></section>
+<section class="stats"><div class="wrap"><div class="stat"><b>6</b><span>áreas do desenvolvimento</span></div><div class="stat"><b>4</b><span>línguas: PT, EN, ES, FR</span></div><div class="stat"><b>1.000</b><span>crianças por escola</span></div><div class="stat"><b>10</b><span>dias grátis para testar</span></div></div></section>
+<section class="cycle"><div class="wrap">
+  <div class="head"><div class="eyebrow">Como funciona</div><h2>Configure em uma tarde, use todos os dias</h2><p>A conta da escola gerencia as crianças e os grupos; cada profissional trabalha com as crianças atribuídas a ela.</p></div>
+  <div class="steps"><div class="step"><h3>Crie a escola</h3><p>Cadastre os grupos e as crianças, ou importe a lista, na conta da escola.</p></div><div class="step"><h3>Convide a equipe</h3><p>Convide professoras e terapeutas por e-mail, WhatsApp ou link. Cada uma escolhe a sua função.</p></div><div class="step"><h3>Atribua</h3><p>Atribua grupos e crianças a cada profissional. Selecione várias crianças de uma vez.</p></div><div class="step"><h3>Triagem e planejamento</h3><p>As professoras fazem a triagem, veem o perfil da turma e planejam; a escola acompanha todas as turmas.</p></div></div>
+</div></section>
+<section class="block"><div class="wrap">
+  <div class="head"><div class="eyebrow">O que a escola recebe</div><h2>Um quadro compartilhado de cada criança</h2><p>As mesmas seis áreas e rubricas para toda a equipe, para que todos falem a mesma língua sobre o desenvolvimento.</p></div>
+  <div class="feats"><div class="feat"><div class="shot"><img src="img/pt/school_group.jpg" alt=""></div><h3>Uma equipe com funções</h3><p>Cada criança tem uma profissional responsável. As professoras veem os seus grupos; a escola vê tudo.</p></div><div class="feat"><div class="shot"><img src="img/pt/group.jpg" alt=""></div><h3>Perfil da turma</h3><p>Avalie o grupo inteiro de uma vez e veja onde a turma está, área por área.</p></div><div class="feat"><div class="shot"><img src="img/pt/child.jpg" alt=""></div><h3>Perfil individual</h3><p>Pontos fortes e áreas que pedem apoio de cada criança, comparados à meta da idade.</p></div><div class="feat"><div class="shot"><img src="img/pt/progress.jpg" alt=""></div><h3>Progresso ao longo do tempo</h3><p>Cada avaliação de sessão e reavaliação fica registrada, com um gráfico da evolução.</p></div><div class="feat"><div class="shot"><img src="img/pt/share_sheet.jpg" alt=""></div><h3>Compartilhado com as famílias</h3><p>Links só de leitura para famílias e terapeutas, com a etiqueta de quem avaliou, que podem ser desativados a qualquer momento.</p></div><div class="feat"><div class="shot"><img src="img/pt/resources.jpg" alt=""></div><h3>Recursos gratuitos</h3><p>Centros de aprendizagem, banners, checklists e rotinas visuais na identidade visual do DDP.</p></div></div>
+</div></section>
+<section class="block report" style="padding-top:0"><div class="wrap">
+  <div style="text-align:center"><img class="doc" src="img/pt/report.jpg" alt=""></div>
+  <div><div class="eyebrow">Relatórios em PDF</div><div class="head" style="margin:0"><h2>Relatórios prontos para a reunião de pais</h2></div><ul class="checks"><li>Gráfico do perfil e resumo por área</li><li>Pontos fortes e áreas que pedem apoio, explicados para a família</li><li>Ideias de atividades para casa e para a escola</li><li>Histórico de progresso completo</li><li>Português, inglês, espanhol ou francês, com campos de assinatura</li><li>O logo da sua escola no relatório</li></ul></div>
+</div></section>
+<section class="free"><div class="wrap">
+  <div class="head"><div class="eyebrow">Por que as escolas escolhem o DDP</div><h2>O que muda na sua escola</h2></div>
+  <div class="cards"><div class="card"><div class="ic">🧭</div><h3>Uma língua comum</h3><p>Toda a equipe observa com as mesmas rubricas e o mesmo vocabulário.</p></div><div class="card"><div class="ic">🔎</div><h3>Apoio desde cedo</h3><p>As crianças que precisam de mais apoio aparecem cedo. O DDP é uma triagem, não um diagnóstico.</p></div><div class="card"><div class="ic">🗂️</div><h3>Continuidade</h3><p>Quando a criança muda de turma ou de professora, o histórico vai junto.</p></div><div class="card"><div class="ic">👨‍👩‍👧</div><h3>Famílias mais próximas</h3><p>Relatórios claros e próximos passos para casa fortalecem a parceria com as famílias.</p></div><div class="card"><div class="ic">🌍</div><h3>Feito para escolas bilíngues</h3><p>O desenvolvimento da linguagem bilíngue é uma das seis áreas, e o app funciona em quatro línguas.</p></div><div class="card"><div class="ic">🔒</div><h3>Privacidade desde o início</h3><p>Os relatórios são compartilhados só por links privados que podem ser desativados. Os dados podem ser excluídos a pedido.</p></div></div>
+</div></section>
+<section class="plan"><div class="wrap"><div class="box">
+  <div><div class="eyebrow">Plano escola ou clínica</div><div class="price" style="margin-top:8px">R$ 397 <small>/ mês</small></div><ul><li>Até 1.000 crianças</li><li>Profissionais, grupos e relatórios em PDF ilimitados</li><li>Uma profissional responsável por criança</li><li>O logo da escola nos relatórios</li><li>Teste grátis de 10 dias (até 5 crianças, triagem completa e relatório em PDF)</li><li>Precisa de mais espaço? +100 crianças por R$ 67/mês</li></ul></div>
+  <div class="side"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/org">Começar o teste grátis</a><div class="tiny">Cancele quando quiser, direto no app.</div></div>
+</div></div></section>
+<section class="mentor"><div class="wrap"><div class="box">
+  <img src="../img/teacher-training.jpg" alt="">
+  <div><div class="eyebrow">Formação e mentoria</div><h2>Leve a Dr Suellen Balado para a sua equipe</h2><p>Formação de professores em Development Driven Planning e mentoria pedagógica para transformar os dados da escola em planejamento, agrupamentos e intervenções.</p></div>
+  <a class="btn pink" href="https://wa.me/5521999864676?text=Ol%C3%A1%20Dr%20Suellen%20Balado%21%20Represento%20uma%20escola%20e%20gostaria%20de%20saber%20mais%20sobre%20o%20DDP%20Screening%20para%20a%20nossa%20equipe.">Falar no WhatsApp</a>
+</div></div></section>
+<footer><div class="wrap">
+  <div><b>Dr Suellen Balado</b> · Balado Neuro Education<br>Desenvolvimento infantil bilíngue e neurodidática</div>
+  <div><a href="https://baladoneuroeducation.com.br/">baladoneuroeducation.com.br</a> · <a href="https://instagram.com/suellenbalado.educacaobilingue">@suellenbalado.educacaobilingue</a> · <a href="https://wa.me/5521999864676">WhatsApp +55 21 99986-4676</a></div>
+</div></footer>
+</div><div class="lang" data-l="en" lang="en">
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">For schools and clinics</div>
+    <h1>Development-driven planning across <em>your whole school</em></h1>
+    <p class="lead"><b>DDP Screening</b> is a developmental screening and data-driven planning app for early childhood education. Every teacher screens their group, the school sees the whole picture, and every family receives a clear report.</p>
+    <div class="ctas"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/org">Start the 10-day free trial</a><a class="btn ghost" href="../dossier/DDP-Dossier-EN.pdf">Download the dossier (PDF)</a></div>
+    <div class="note">No credit card needed to try. Works on phones, tablets and computers.</div>
+  </div>
+  <div class="portrait"><img class="me" src="../img/suellen-portrait.jpg" alt="Dr Suellen Balado"><div class="badge"><b>Dr Suellen Balado</b>PhD in Educational Innovation (Cum Laude) · creator of DDP and the Interaction Protocol</div></div>
+</div></section>
+<section class="stats"><div class="wrap"><div class="stat"><b>6</b><span>areas of development</span></div><div class="stat"><b>4</b><span>languages: EN, PT, ES, FR</span></div><div class="stat"><b>1,000</b><span>children per school</span></div><div class="stat"><b>10</b><span>days free to try</span></div></div></section>
+<section class="cycle"><div class="wrap">
+  <div class="head"><div class="eyebrow">How it works</div><h2>Set up in an afternoon, use every day</h2><p>The school account manages children and groups; each professional works with the children assigned to them.</p></div>
+  <div class="steps"><div class="step"><h3>Create the school</h3><p>Add your groups and children, or import them, in the school account.</p></div><div class="step"><h3>Invite your team</h3><p>Invite teachers and therapists by e-mail, WhatsApp or link. Each one chooses their role.</p></div><div class="step"><h3>Assign</h3><p>Assign groups and children to each professional. Select several children at once.</p></div><div class="step"><h3>Screen and plan</h3><p>Teachers screen, see the group profile and plan; the school follows every class.</p></div></div>
+</div></section>
+<section class="block"><div class="wrap">
+  <div class="head"><div class="eyebrow">What the school gets</div><h2>One shared picture of every child</h2><p>The same six areas and rubrics for the whole team, so everyone speaks the same language about development.</p></div>
+  <div class="feats"><div class="feat"><div class="shot"><img src="img/en/school_group.jpg" alt=""></div><h3>A team with roles</h3><p>Each child has a responsible professional. Teachers see their groups; the school sees everything.</p></div><div class="feat"><div class="shot"><img src="img/en/group.jpg" alt=""></div><h3>Group profile</h3><p>Screen the whole group at once and see where the class stands, area by area.</p></div><div class="feat"><div class="shot"><img src="img/en/child.jpg" alt=""></div><h3>Individual profile</h3><p>Strengths and areas that need support for each child, compared with the age goal.</p></div><div class="feat"><div class="shot"><img src="img/en/progress.jpg" alt=""></div><h3>Progress over time</h3><p>Every session assessment and re-screening is kept, with a chart over time.</p></div><div class="feat"><div class="shot"><img src="img/en/share_sheet.jpg" alt=""></div><h3>Shared with families</h3><p>Read-only links for families and therapists, tagged by who assessed, and stoppable at any time.</p></div><div class="feat"><div class="shot"><img src="img/en/resources.jpg" alt=""></div><h3>Free resources</h3><p>Learning centers, banners, checklists and visual schedules in the DDP visual identity.</p></div></div>
+</div></section>
+<section class="block report" style="padding-top:0"><div class="wrap">
+  <div style="text-align:center"><img class="doc" src="img/en/report.jpg" alt=""></div>
+  <div><div class="eyebrow">PDF reports</div><div class="head" style="margin:0"><h2>Reports ready for the family meeting</h2></div><ul class="checks"><li>Profile chart and summary by area</li><li>Strengths and areas that need support, explained for families</li><li>Activity ideas for home and school</li><li>Full progress history</li><li>English, Portuguese, Spanish or French, with signature fields</li><li>Your school logo on the report</li></ul></div>
+</div></section>
+<section class="free"><div class="wrap">
+  <div class="head"><div class="eyebrow">Why schools choose DDP</div><h2>What changes in your school</h2></div>
+  <div class="cards"><div class="card"><div class="ic">🧭</div><h3>A common language</h3><p>The whole team observes with the same rubrics and the same vocabulary.</p></div><div class="card"><div class="ic">🔎</div><h3>Early support</h3><p>Children who need more support become visible early. DDP is a screening, not a diagnosis.</p></div><div class="card"><div class="ic">🗂️</div><h3>Continuity</h3><p>When a child changes group or teacher, their history goes with them.</p></div><div class="card"><div class="ic">👨‍👩‍👧</div><h3>Families closer</h3><p>Clear reports and next steps for home strengthen the partnership with families.</p></div><div class="card"><div class="ic">🌍</div><h3>Made for bilingual schools</h3><p>Bilingual language development is one of the six areas, and the app works in four languages.</p></div><div class="card"><div class="ic">🔒</div><h3>Privacy by design</h3><p>Reports are shared only by private links that can be stopped. Data can be deleted on request.</p></div></div>
+</div></section>
+<section class="plan"><div class="wrap"><div class="box">
+  <div><div class="eyebrow">School or clinic plan</div><div class="price" style="margin-top:8px">R$ 397 <small>/ month</small></div><ul><li>Up to 1,000 children</li><li>Unlimited professionals, groups and PDF reports</li><li>A responsible professional for each child</li><li>Your logo on the reports</li><li>10-day free trial (up to 5 children, full screening and PDF report)</li><li>Need more room? +100 children for R$ 67/month</li></ul></div>
+  <div class="side"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/org">Start the free trial</a><div class="tiny">Cancel at any time in the app.</div></div>
+</div></div></section>
+<section class="mentor"><div class="wrap"><div class="box">
+  <img src="../img/teacher-training.jpg" alt="">
+  <div><div class="eyebrow">Training and mentoring</div><h2>Bring Dr Suellen Balado to your team</h2><p>Teacher training in Development Driven Planning and pedagogical mentoring to turn your school's data into planning, groupings and interventions.</p></div>
+  <a class="btn pink" href="https://wa.me/5521999864676?text=Hello%20Dr%20Suellen%20Balado%21%20I%20represent%20a%20school%20and%20would%20like%20to%20know%20more%20about%20DDP%20Screening%20for%20our%20team.">Talk on WhatsApp</a>
+</div></div></section>
+<footer><div class="wrap">
+  <div><b>Dr Suellen Balado</b> · Balado Neuro Education<br>Bilingual child development and neurodidactics</div>
+  <div><a href="https://baladoneuroeducation.com.br/">baladoneuroeducation.com.br</a> · <a href="https://instagram.com/suellenbalado.educacaobilingue">@suellenbalado.educacaobilingue</a> · <a href="https://wa.me/5521999864676">WhatsApp +55 21 99986-4676</a></div>
+</div></footer>
+</div><div class="lang" data-l="es" lang="es">
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">Para escuelas y clínicas</div>
+    <h1>Planificación guiada por el desarrollo en <em>toda tu escuela</em></h1>
+    <p class="lead"><b>DDP Screening</b> es una app de cribado del desarrollo y de planificación basada en datos para la educación infantil. Cada docente evalúa a su grupo, la escuela ve el cuadro completo y cada familia recibe un informe claro.</p>
+    <div class="ctas"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/org">Empezar la prueba gratuita de 10 días</a><a class="btn ghost" href="../dossier/DDP-Dosier-ES.pdf">Descargar el dosier (PDF)</a></div>
+    <div class="note">Sin tarjeta de crédito para probar. Funciona en el móvil, la tableta y el ordenador.</div>
+  </div>
+  <div class="portrait"><img class="me" src="../img/suellen-portrait.jpg" alt="Dr Suellen Balado"><div class="badge"><b>Dr Suellen Balado</b>Doctora en Innovación Educativa (Cum Laude) · creadora del DDP y del Interaction Protocol</div></div>
+</div></section>
+<section class="stats"><div class="wrap"><div class="stat"><b>6</b><span>áreas del desarrollo</span></div><div class="stat"><b>4</b><span>idiomas: ES, EN, PT, FR</span></div><div class="stat"><b>1.000</b><span>niños por escuela</span></div><div class="stat"><b>10</b><span>días gratis para probar</span></div></div></section>
+<section class="cycle"><div class="wrap">
+  <div class="head"><div class="eyebrow">Cómo funciona</div><h2>Se configura en una tarde y se usa todos los días</h2><p>La cuenta de la escuela gestiona los niños y los grupos; cada profesional trabaja con los niños que se le asignan.</p></div>
+  <div class="steps"><div class="step"><h3>Crea la escuela</h3><p>Registra los grupos y los niños, o importa la lista, en la cuenta de la escuela.</p></div><div class="step"><h3>Invita al equipo</h3><p>Invita a docentes y terapeutas por correo, WhatsApp o enlace. Cada uno elige su función.</p></div><div class="step"><h3>Asigna</h3><p>Asigna grupos y niños a cada profesional. Selecciona varios niños a la vez.</p></div><div class="step"><h3>Evalúa y planifica</h3><p>Los docentes evalúan, ven el perfil del grupo y planifican; la escuela sigue todas las clases.</p></div></div>
+</div></section>
+<section class="block"><div class="wrap">
+  <div class="head"><div class="eyebrow">Lo que recibe la escuela</div><h2>Un cuadro compartido de cada niño</h2><p>Las mismas seis áreas y rúbricas para todo el equipo, para que todos hablen el mismo idioma sobre el desarrollo.</p></div>
+  <div class="feats"><div class="feat"><div class="shot"><img src="img/es/school_group.jpg" alt=""></div><h3>Un equipo con funciones</h3><p>Cada niño tiene un profesional responsable. Los docentes ven sus grupos; la escuela lo ve todo.</p></div><div class="feat"><div class="shot"><img src="img/es/group.jpg" alt=""></div><h3>Perfil del grupo</h3><p>Evalúa al grupo entero a la vez y mira dónde está la clase, área por área.</p></div><div class="feat"><div class="shot"><img src="img/es/child.jpg" alt=""></div><h3>Perfil individual</h3><p>Fortalezas y áreas que necesitan apoyo de cada niño, comparadas con la meta de la edad.</p></div><div class="feat"><div class="shot"><img src="img/es/progress.jpg" alt=""></div><h3>Progreso en el tiempo</h3><p>Cada evaluación de sesión y reevaluación queda registrada, con un gráfico de la evolución.</p></div><div class="feat"><div class="shot"><img src="img/es/share_sheet.jpg" alt=""></div><h3>Compartido con las familias</h3><p>Enlaces de solo lectura para familias y terapeutas, con la etiqueta de quién evaluó, que se pueden desactivar en cualquier momento.</p></div><div class="feat"><div class="shot"><img src="img/es/resources.jpg" alt=""></div><h3>Recursos gratuitos</h3><p>Centros de aprendizaje, carteles, listas de verificación y rutinas visuales con la identidad visual del DDP.</p></div></div>
+</div></section>
+<section class="block report" style="padding-top:0"><div class="wrap">
+  <div style="text-align:center"><img class="doc" src="img/es/report.jpg" alt=""></div>
+  <div><div class="eyebrow">Informes en PDF</div><div class="head" style="margin:0"><h2>Informes listos para la reunión con las familias</h2></div><ul class="checks"><li>Gráfico del perfil y resumen por área</li><li>Fortalezas y áreas que necesitan apoyo, explicadas para la familia</li><li>Ideas de actividades para casa y para la escuela</li><li>Historial de progreso completo</li><li>Español, inglés, portugués o francés, con campos de firma</li><li>El logo de tu escuela en el informe</li></ul></div>
+</div></section>
+<section class="free"><div class="wrap">
+  <div class="head"><div class="eyebrow">Por qué las escuelas eligen el DDP</div><h2>Lo que cambia en tu escuela</h2></div>
+  <div class="cards"><div class="card"><div class="ic">🧭</div><h3>Un idioma común</h3><p>Todo el equipo observa con las mismas rúbricas y el mismo vocabulario.</p></div><div class="card"><div class="ic">🔎</div><h3>Apoyo temprano</h3><p>Los niños que necesitan más apoyo se ven pronto. El DDP es un cribado, no un diagnóstico.</p></div><div class="card"><div class="ic">🗂️</div><h3>Continuidad</h3><p>Cuando un niño cambia de grupo o de docente, su historial va con él.</p></div><div class="card"><div class="ic">👨‍👩‍👧</div><h3>Familias más cerca</h3><p>Informes claros y próximos pasos para casa fortalecen la alianza con las familias.</p></div><div class="card"><div class="ic">🌍</div><h3>Hecho para escuelas bilingües</h3><p>El desarrollo del lenguaje bilingüe es una de las seis áreas, y la app funciona en cuatro idiomas.</p></div><div class="card"><div class="ic">🔒</div><h3>Privacidad desde el diseño</h3><p>Los informes se comparten solo con enlaces privados que se pueden desactivar. Los datos se pueden eliminar a petición.</p></div></div>
+</div></section>
+<section class="plan"><div class="wrap"><div class="box">
+  <div><div class="eyebrow">Plan escuela o clínica</div><div class="price" style="margin-top:8px">R$ 397 <small>/ mes</small></div><ul><li>Hasta 1.000 niños</li><li>Profesionales, grupos e informes en PDF ilimitados</li><li>Un profesional responsable por niño</li><li>El logo de tu escuela en los informes</li><li>Prueba gratuita de 10 días (hasta 5 niños, cribado completo e informe en PDF)</li><li>¿Necesitas más espacio? +100 niños por R$ 67/mes</li></ul></div>
+  <div class="side"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/org">Empezar la prueba gratuita</a><div class="tiny">Cancela cuando quieras, desde la app.</div></div>
+</div></div></section>
+<section class="mentor"><div class="wrap"><div class="box">
+  <img src="../img/teacher-training.jpg" alt="">
+  <div><div class="eyebrow">Formación y mentoría</div><h2>Lleva a la Dr Suellen Balado a tu equipo</h2><p>Formación docente en Development Driven Planning y mentoría pedagógica para convertir los datos de la escuela en planificación, agrupamientos e intervenciones.</p></div>
+  <a class="btn pink" href="https://wa.me/5521999864676?text=%C2%A1Hola%20Dr%20Suellen%20Balado%21%20Represento%20a%20una%20escuela%20y%20me%20gustar%C3%ADa%20saber%20m%C3%A1s%20sobre%20DDP%20Screening%20para%20nuestro%20equipo.">Hablar por WhatsApp</a>
+</div></div></section>
+<footer><div class="wrap">
+  <div><b>Dr Suellen Balado</b> · Balado Neuro Education<br>Desarrollo infantil bilingüe y neurodidáctica</div>
+  <div><a href="https://baladoneuroeducation.com.br/">baladoneuroeducation.com.br</a> · <a href="https://instagram.com/suellenbalado.educacaobilingue">@suellenbalado.educacaobilingue</a> · <a href="https://wa.me/5521999864676">WhatsApp +55 21 99986-4676</a></div>
+</div></footer>
+</div><div class="lang" data-l="fr" lang="fr">
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">Pour les écoles et les cliniques</div>
+    <h1>Une planification guidée par le développement dans <em>toute votre école</em></h1>
+    <p class="lead"><b>DDP Screening</b> est une application de dépistage du développement et de planification fondée sur les données pour la petite enfance. Chaque enseignant évalue son groupe, l’école voit l’ensemble et chaque famille reçoit un rapport clair.</p>
+    <div class="ctas"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/org">Commencer l’essai gratuit de 10 jours</a><a class="btn ghost" href="../dossier/DDP-Dossier-FR.pdf">Télécharger le dossier (PDF)</a></div>
+    <div class="note">Sans carte bancaire pour essayer. Fonctionne sur téléphone, tablette et ordinateur.</div>
+  </div>
+  <div class="portrait"><img class="me" src="../img/suellen-portrait.jpg" alt="Dr Suellen Balado"><div class="badge"><b>Dr Suellen Balado</b>Docteure en Innovation éducative (Cum Laude) · créatrice du DDP et de l’Interaction Protocol</div></div>
+</div></section>
+<section class="stats"><div class="wrap"><div class="stat"><b>6</b><span>domaines du développement</span></div><div class="stat"><b>4</b><span>langues : FR, EN, PT, ES</span></div><div class="stat"><b>1 000</b><span>enfants par école</span></div><div class="stat"><b>10</b><span>jours d’essai gratuit</span></div></div></section>
+<section class="cycle"><div class="wrap">
+  <div class="head"><div class="eyebrow">Comment ça marche</div><h2>Configuré en un après-midi, utilisé chaque jour</h2><p>Le compte de l’école gère les enfants et les groupes ; chaque professionnel travaille avec les enfants qui lui sont attribués.</p></div>
+  <div class="steps"><div class="step"><h3>Créez l’école</h3><p>Ajoutez vos groupes et vos enfants, ou importez la liste, dans le compte de l’école.</p></div><div class="step"><h3>Invitez l’équipe</h3><p>Invitez enseignants et thérapeutes par e-mail, WhatsApp ou lien. Chacun choisit son rôle.</p></div><div class="step"><h3>Attribuez</h3><p>Attribuez des groupes et des enfants à chaque professionnel. Sélectionnez plusieurs enfants à la fois.</p></div><div class="step"><h3>Évaluez et planifiez</h3><p>Les enseignants évaluent, voient le profil du groupe et planifient ; l’école suit toutes les classes.</p></div></div>
+</div></section>
+<section class="block"><div class="wrap">
+  <div class="head"><div class="eyebrow">Ce que reçoit l’école</div><h2>Une vision partagée de chaque enfant</h2><p>Les mêmes six domaines et grilles pour toute l’équipe, pour parler la même langue sur le développement.</p></div>
+  <div class="feats"><div class="feat"><div class="shot"><img src="img/fr/school_group.jpg" alt=""></div><h3>Une équipe avec des rôles</h3><p>Chaque enfant a un professionnel responsable. Les enseignants voient leurs groupes ; l’école voit tout.</p></div><div class="feat"><div class="shot"><img src="img/fr/group.jpg" alt=""></div><h3>Profil du groupe</h3><p>Évaluez tout le groupe en une fois et voyez où en est la classe, domaine par domaine.</p></div><div class="feat"><div class="shot"><img src="img/fr/child.jpg" alt=""></div><h3>Profil individuel</h3><p>Points forts et domaines qui demandent du soutien pour chaque enfant, comparés à l’objectif de l’âge.</p></div><div class="feat"><div class="shot"><img src="img/fr/progress.jpg" alt=""></div><h3>Les progrès dans le temps</h3><p>Chaque évaluation de séance et réévaluation est conservée, avec un graphique de l’évolution.</p></div><div class="feat"><div class="shot"><img src="img/fr/share_sheet.jpg" alt=""></div><h3>Partagé avec les familles</h3><p>Des liens en lecture seule pour les familles et les thérapeutes, étiquetés selon qui a évalué, que l’on peut arrêter à tout moment.</p></div><div class="feat"><div class="shot"><img src="img/fr/resources.jpg" alt=""></div><h3>Ressources gratuites</h3><p>Centres d’apprentissage, bannières, listes de contrôle et emplois du temps visuels à l’identité du DDP.</p></div></div>
+</div></section>
+<section class="block report" style="padding-top:0"><div class="wrap">
+  <div style="text-align:center"><img class="doc" src="img/fr/report.jpg" alt=""></div>
+  <div><div class="eyebrow">Rapports PDF</div><div class="head" style="margin:0"><h2>Des rapports prêts pour la réunion avec les familles</h2></div><ul class="checks"><li>Graphique du profil et résumé par domaine</li><li>Points forts et domaines qui demandent du soutien, expliqués aux familles</li><li>Idées d’activités pour la maison et l’école</li><li>Historique complet des progrès</li><li>Français, anglais, portugais ou espagnol, avec champs de signature</li><li>Le logo de votre école sur le rapport</li></ul></div>
+</div></section>
+<section class="free"><div class="wrap">
+  <div class="head"><div class="eyebrow">Pourquoi les écoles choisissent le DDP</div><h2>Ce qui change dans votre école</h2></div>
+  <div class="cards"><div class="card"><div class="ic">🧭</div><h3>Une langue commune</h3><p>Toute l’équipe observe avec les mêmes grilles et le même vocabulaire.</p></div><div class="card"><div class="ic">🔎</div><h3>Un soutien précoce</h3><p>Les enfants qui ont besoin de plus de soutien apparaissent tôt. Le DDP est un dépistage, pas un diagnostic.</p></div><div class="card"><div class="ic">🗂️</div><h3>Continuité</h3><p>Quand un enfant change de groupe ou d’enseignant, son historique le suit.</p></div><div class="card"><div class="ic">👨‍👩‍👧</div><h3>Des familles plus proches</h3><p>Des rapports clairs et des prochaines étapes pour la maison renforcent le partenariat avec les familles.</p></div><div class="card"><div class="ic">🌍</div><h3>Pensé pour les écoles bilingues</h3><p>Le développement du langage bilingue est l’un des six domaines, et l’application fonctionne en quatre langues.</p></div><div class="card"><div class="ic">🔒</div><h3>Confidentialité dès la conception</h3><p>Les rapports ne sont partagés que par des liens privés que l’on peut arrêter. Les données peuvent être supprimées sur demande.</p></div></div>
+</div></section>
+<section class="plan"><div class="wrap"><div class="box">
+  <div><div class="eyebrow">Offre école ou clinique</div><div class="price" style="margin-top:8px">R$ 397 <small>/ mois</small></div><ul><li>Jusqu’à 1 000 enfants</li><li>Professionnels, groupes et rapports PDF illimités</li><li>Un professionnel responsable par enfant</li><li>Le logo de votre école sur les rapports</li><li>Essai gratuit de 10 jours (jusqu’à 5 enfants, dépistage complet et rapport PDF)</li><li>Besoin de plus de place ? +100 enfants pour R$ 67/mois</li></ul></div>
+  <div class="side"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/org">Commencer l’essai gratuit</a><div class="tiny">Résiliable à tout moment dans l’application.</div></div>
+</div></div></section>
+<section class="mentor"><div class="wrap"><div class="box">
+  <img src="../img/teacher-training.jpg" alt="">
+  <div><div class="eyebrow">Formation et mentorat</div><h2>Faites venir Dr Suellen Balado dans votre équipe</h2><p>Formation des enseignants au Development Driven Planning et mentorat pédagogique pour transformer les données de l’école en planification, regroupements et interventions.</p></div>
+  <a class="btn pink" href="https://wa.me/5521999864676?text=Bonjour%20Dr%20Suellen%20Balado%20%21%20Je%20repr%C3%A9sente%20une%20%C3%A9cole%20et%20j%E2%80%99aimerais%20en%20savoir%20plus%20sur%20DDP%20Screening%20pour%20notre%20%C3%A9quipe.">Écrire sur WhatsApp</a>
+</div></div></section>
+<footer><div class="wrap">
+  <div><b>Dr Suellen Balado</b> · Balado Neuro Education<br>Développement de l’enfant bilingue et neurodidactique</div>
+  <div><a href="https://baladoneuroeducation.com.br/">baladoneuroeducation.com.br</a> · <a href="https://instagram.com/suellenbalado.educacaobilingue">@suellenbalado.educacaobilingue</a> · <a href="https://wa.me/5521999864676">WhatsApp +55 21 99986-4676</a></div>
+</div></footer>
+</div>
+<script>
+(function(){
+  var TITLES = {en: 'DDP Screening for schools and clinics', pt: 'DDP Screening para escolas e clínicas', es: 'DDP Screening para escuelas y clínicas', fr: 'DDP Screening pour les écoles et les cliniques'};
+  function set(l){
+    if (!TITLES[l]) l = 'en';
+    document.querySelectorAll('.lang').forEach(function(e){ e.classList.toggle('on', e.dataset.l === l); });
+    document.querySelectorAll('.langs button').forEach(function(b){ b.classList.toggle('on', b.dataset.set === l); });
+    document.documentElement.lang = l === 'pt' ? 'pt-BR' : l;
+    document.title = TITLES[l];
+    try { history.replaceState(null, '', '?lang=' + l); } catch (e) {}
+  }
+  document.querySelectorAll('.langs button').forEach(function(b){ b.addEventListener('click', function(){ set(b.dataset.set); scrollTo(0, 0); }); });
+  var q = (location.search.match(/lang=(pt|en|es|fr)/) || [])[1];
+  var nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  set(q || (TITLES[nav] ? nav : 'en'));
+})();
+</script>
+</body>
+</html>

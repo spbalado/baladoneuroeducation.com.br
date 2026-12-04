@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDP Screening para famílias · Dr Suellen Balado</title>
+<meta name="description" content="Acompanhe o desenvolvimento do seu filho, receba ideias para casa e compartilhe com a escola. Grátis para até 3 crianças.">
+<meta property="og:title" content="DDP Screening para famílias · Dr Suellen Balado">
+<meta property="og:description" content="Acompanhe o desenvolvimento do seu filho, receba ideias para casa e compartilhe com a escola. Grátis para até 3 crianças.">
+<meta property="og:image" content="https://baladoneuroeducation.com.br/convite/img/pt/fam_child.jpg">
+<link rel="icon" href="../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#355A7C;--blue-2:#4A79A6;--sky:#CFE1F2;--sky-3:#E8F1FA;--pink:#F6C7CF;--pink-2:#FFE9EC;--pink-ink:#B8506A;--cream:#F7F3EC;--paper:#FFFDF9;--ink:#24384B;--mute:#66788A;--line:#E6DFD3;--green:#2F7D5B;--green-bg:#DDF2E8}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Montserrat,system-ui,sans-serif;color:var(--ink);background:var(--cream);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0}
+a{color:var(--blue)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--pink-ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 24px;border-radius:999px;font-weight:700;text-decoration:none;font-size:15px;border:2px solid var(--blue);transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn.pink{background:var(--pink-ink);border-color:var(--pink-ink);color:#fff}
+header.top{padding:18px 0}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header.top img{height:56px}
+header.top a.small{font-size:14px;font-weight:600;text-decoration:none}
+/* hero */
+.hero{padding:28px 0 56px}
+.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.hero h1{font-size:clamp(34px,5vw,52px);line-height:1.08;margin:12px 0 18px}
+.hero h1 em{font-style:normal;color:var(--pink-ink)}
+.hero p.lead{font-size:18px;color:#3A4E62;margin:0 0 26px}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.hero .note{font-size:13px;color:var(--mute);margin-top:14px}
+.portrait{position:relative;justify-self:center}
+.portrait img.me{width:min(320px,80vw);aspect-ratio:1;object-fit:cover;border-radius:50%;border:8px solid var(--paper);box-shadow:0 18px 48px rgba(53,90,124,.18)}
+.portrait .badge{position:absolute;left:-10px;bottom:24px;background:var(--paper);border-radius:16px;padding:12px 16px;box-shadow:0 10px 30px rgba(53,90,124,.16);font-size:13px;line-height:1.35;max-width:220px}
+.portrait .badge b{display:block;font-family:'Playfair Display',serif;font-size:16px;color:var(--blue)}
+/* letter */
+.letter{background:var(--paper);padding:56px 0}
+.letter .wrap{max-width:760px}
+.letter h2{font-size:30px;margin:10px 0 18px}
+.letter p{margin:0 0 14px;color:#33475B}
+.letter .sign{font-family:'Playfair Display',serif;font-size:20px;color:var(--blue);margin-top:18px}
+/* features */
+section.block{padding:64px 0}
+.head{max-width:680px;margin:0 0 32px}
+.head h2{font-size:clamp(28px,3.6vw,38px);line-height:1.15;margin:10px 0 12px}
+.head p{color:var(--mute);margin:0}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.feat{background:var(--paper);border-radius:22px;padding:18px 18px 22px;box-shadow:0 6px 24px rgba(53,90,124,.08);display:flex;flex-direction:column}
+.feat .shot{background:var(--sky-3);border-radius:16px;height:300px;overflow:hidden;display:flex;justify-content:center;padding-top:16px;margin-bottom:16px}
+.feat .shot img{width:72%;border-radius:18px 18px 0 0;box-shadow:0 8px 24px rgba(36,56,75,.18);object-fit:cover;object-position:top;align-self:flex-start}
+.feat h3{font-size:20px;margin:0 0 6px}
+.feat p{margin:0;font-size:14.5px;color:#4A5D70}
+/* cycle */
+.cycle{background:var(--blue);color:#F4F1EA;padding:64px 0}
+.cycle .head h2{color:#fff}.cycle .head p{color:#CFE1F2}.cycle .eyebrow{color:var(--pink)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:s}
+.step{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:20px}
+.step:before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--pink);color:var(--blue);font-weight:700;margin-bottom:10px}
+.step h3{color:#fff;font-size:19px;margin-bottom:6px}
+.step p{margin:0;font-size:14px;color:#DCE8F4}
+/* report */
+.report .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:44px;align-items:center}
+.report img.doc{width:100%;max-width:420px;border-radius:8px;box-shadow:0 18px 48px rgba(36,56,75,.2);transform:rotate(-1.5deg)}
+.checks{list-style:none;padding:0;margin:18px 0 0}
+.checks li{padding:8px 0 8px 32px;position:relative;border-bottom:1px solid var(--line)}
+.checks li:before{content:"✓";position:absolute;left:0;top:8px;width:22px;height:22px;border-radius:50%;background:var(--green-bg);color:var(--green);font-weight:700;display:grid;place-items:center;font-size:13px}
+/* free */
+.free{background:var(--pink-2);padding:64px 0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--paper);border-radius:20px;padding:22px}
+.card .ic{font-size:28px}
+.card h3{font-size:19px;margin:8px 0 6px}
+.card p{margin:0 0 12px;font-size:14.5px;color:#4A5D70}
+.card a{font-weight:700;font-size:14px;text-decoration:none}
+/* plan */
+.plan{padding:64px 0}
+.plan .box{background:var(--paper);border-radius:28px;padding:36px;display:grid;grid-template-columns:1fr auto;gap:30px;align-items:center;box-shadow:0 10px 40px rgba(53,90,124,.12);border-top:6px solid var(--blue)}
+.plan .price{font-family:'Playfair Display',serif;font-size:46px;color:var(--blue);line-height:1}
+.plan .price small{font-family:Montserrat;font-size:15px;color:var(--mute)}
+.plan ul{margin:14px 0 0;padding-left:18px}
+.plan li{margin:4px 0}
+.plan .side{text-align:center}
+.plan .side .tiny{font-size:12.5px;color:var(--mute);margin-top:10px;max-width:240px}
+/* mentoring */
+.mentor{padding:0 0 64px}
+.mentor .box{background:var(--sky);border-radius:28px;padding:34px;display:grid;grid-template-columns:auto 1fr auto;gap:26px;align-items:center}
+.mentor img{width:110px;height:110px;border-radius:50%;object-fit:cover;border:5px solid #fff}
+.mentor h2{font-size:28px;margin:6px 0 8px}
+.mentor p{margin:0;color:#33475B}
+footer{background:var(--ink);color:#C9D4DF;padding:34px 0;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:center}
+footer a{color:#fff;text-decoration:none}
+footer b{color:#fff}
+@media (max-width:860px){
+  .hero .wrap,.report .wrap{grid-template-columns:1fr}
+  .portrait{order:-1}
+  .feats,.cards{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .plan .box,.mentor .box{grid-template-columns:1fr;text-align:left}
+  .plan .side{text-align:left}
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px}
+  .feats,.cards,.steps{grid-template-columns:1fr}
+  .feat .shot{height:340px}
+  .hero .ctas .btn{width:100%}
+  .plan .box,.mentor .box{padding:24px}
+  .portrait .badge{left:0}
+  .portrait img.me{width:220px}
+}
+
+.langs{display:flex;gap:6px}
+.langs button{font:inherit;font-size:13px;font-weight:700;border:2px solid var(--blue);background:transparent;color:var(--blue);border-radius:999px;padding:6px 12px;cursor:pointer}
+.langs button.on{background:var(--blue);color:#fff}
+.lang{display:none}.lang.on{display:block}
+@media (max-width:560px){header.top .wrap{flex-wrap:wrap}.langs button{padding:5px 10px}}
+
+.langs{display:flex;gap:6px}
+.langs button{font:inherit;font-size:13px;font-weight:700;border:2px solid var(--blue);background:transparent;color:var(--blue);border-radius:999px;padding:6px 12px;cursor:pointer}
+.langs button.on{background:var(--blue);color:#fff}
+.lang{display:none}.lang.on{display:block}
+.stats{padding:0 0 56px}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat{background:var(--paper);border-radius:20px;padding:20px;text-align:center;box-shadow:0 6px 24px rgba(53,90,124,.08)}
+.stat b{display:block;font-family:'Playfair Display',serif;font-size:38px;color:var(--blue);line-height:1.1}
+.stat span{font-size:13.5px;color:var(--mute)}
+@media (max-width:860px){.stats .wrap{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){header.top .wrap{flex-wrap:wrap}.langs button{padding:5px 10px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a href="./"><img src="../assets/logo-full.png" alt="DDP Screening · Balado Neuro Education"></a>
+  <div class="langs"><button data-set="pt">PT</button><button data-set="en">EN</button><button data-set="es">ES</button><button data-set="fr">FR</button></div>
+</div></header>
+<div class="lang" data-l="pt" lang="pt-BR">
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">Para famílias</div>
+    <h1>Entenda o desenvolvimento do seu filho e saiba <em>como ajudar em casa</em></h1>
+    <p class="lead">Com o <b>DDP Screening</b>, você observa o seu filho no dia a dia, responde a perguntas simples sobre seis áreas do desenvolvimento e recebe um perfil claro, com ideias de atividades para fazer em casa. É grátis para até três crianças.</p>
+    <div class="ctas"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/family">Começar grátis</a><a class="btn ghost" href="https://baladoneuroeducation.com.br/#/resources">Baixar o livro Bloom (PDF grátis)</a><a class="btn ghost site" href="https://baladoneuroeducation.com.br/">Ir para o site</a></div>
+    <div class="note">Grátis para sempre no plano família. Funciona no celular, no tablet e no computador.</div>
+  </div>
+  <div class="portrait"><img class="me" src="../img/suellen-portrait.jpg" alt="Dr Suellen Balado"><div class="badge"><b>Dr Suellen Balado</b>Doutora em Inovação Educativa · especialista em desenvolvimento infantil bilíngue</div></div>
+</div></section>
+<section class="stats"><div class="wrap"><div class="stat"><b>3</b><span>crianças grátis</span></div><div class="stat"><b>6</b><span>áreas do desenvolvimento</span></div><div class="stat"><b>4</b><span>línguas: PT, EN, ES, FR</span></div><div class="stat"><b>PDF</b><span>relatório completo</span></div></div></section>
+<section class="block" style="padding-top:8px"><div class="wrap">
+  <div class="head"><div class="eyebrow">O que você faz com o app</div><h2>Um olhar carinhoso e organizado sobre o seu filho</h2><p>As mesmas rubricas que professoras e terapeutas usam, em linguagem simples para a família.</p></div>
+  <div class="feats"><div class="feat"><div class="shot"><img src="img/pt/fam_children.jpg" alt=""></div><h3>Os seus filhos</h3><p>Cada criança com o seu perfil, e um lembrete quando chega a hora de uma nova triagem.</p></div><div class="feat"><div class="shot"><img src="img/pt/fam_child.jpg" alt=""></div><h3>O perfil do seu filho</h3><p>Um gráfico claro com os pontos fortes e as áreas em que ele pode precisar de mais apoio.</p></div><div class="feat"><div class="shot"><img src="img/pt/fam_ideas.jpg" alt=""></div><h3>Ideias para casa</h3><p>Atividades e materiais simples para cada área, pensados para a rotina da família.</p></div><div class="feat"><div class="shot"><img src="img/pt/progress.jpg" alt=""></div><h3>Progresso ao longo do tempo</h3><p>Cada nova triagem fica registrada, e o gráfico mostra como o seu filho está crescendo.</p></div><div class="feat"><div class="shot"><img src="img/pt/shared_btn.jpg" alt=""></div><h3>Escola e terapeuta juntos</h3><p>Receba na página do seu filho os relatórios da professora ou da terapeuta, e compartilhe o seu com elas.</p></div><div class="feat"><div class="shot"><img src="img/pt/resources.jpg" alt=""></div><h3>Materiais gratuitos</h3><p>Rotinas visuais como Now · Next · Then e o livro bilíngue Bloom, para usar em casa.</p></div></div>
+</div></section>
+<section class="cycle"><div class="wrap">
+  <div class="head"><div class="eyebrow">Como funciona</div><h2>Quatro passos simples</h2><p>Sem termos complicados e sem pressa. Você pode parar e continuar quando quiser.</p></div>
+  <div class="steps"><div class="step"><h3>Observar</h3><p>Observe o seu filho brincando, comendo, conversando e no dia a dia.</p></div><div class="step"><h3>Responder</h3><p>Escolha a frase que mais se parece com o que você vê, área por área.</p></div><div class="step"><h3>Entender</h3><p>Receba o perfil, os pontos fortes e ideias de atividades para casa.</p></div><div class="step"><h3>Acompanhar</h3><p>Refaça a triagem quando o app avisar e veja a evolução no gráfico.</p></div></div>
+</div></section>
+<section class="block report"><div class="wrap">
+  <div style="text-align:center"><img class="doc" src="img/pt/report.jpg" alt=""></div>
+  <div><div class="eyebrow">Relatório em PDF</div><div class="head" style="margin:0"><h2>Um relatório para levar à escola ou ao especialista</h2></div><ul class="checks"><li>Gráfico do perfil e resumo por área</li><li>Pontos fortes e áreas que pedem apoio, em linguagem simples</li><li>Ideias de atividades para fazer em casa</li><li>Histórico de progresso</li><li>Português, inglês, espanhol ou francês</li><li>Lembrete: o DDP é uma triagem, não um diagnóstico</li></ul></div>
+</div></section>
+<section class="free"><div class="wrap">
+  <div class="head"><div class="eyebrow">Gratuito para a família</div><h2>Materiais para usar em casa</h2><p>Além do app, você tem acesso a estes materiais sem custo.</p></div>
+  <div class="cards"><div class="card"><div class="ic">🌸</div><h3>Livro Bloom</h3><p>Livro de colorir socioemocional e bilíngue, com dicas para a família em cada página. PDF grátis ou exemplar impresso.</p><a href="https://baladoneuroeducation.com.br/#/resources">Baixar o PDF ›</a></div><div class="card"><div class="ic">🗓️</div><h3>Now · Next · Then</h3><p>Uma rotina visual simples para ajudar a criança a entender o que vem agora, depois e por último.</p><a href="https://baladoneuroeducation.com.br/#/resources">Baixar ›</a></div><div class="card"><div class="ic">💬</div><h3>Canal no WhatsApp</h3><p>Dicas de desenvolvimento infantil e novidades do DDP direto no seu celular.</p><a href="https://whatsapp.com/channel/0029VbAhZ2I2P59d1jZzqt2E">Seguir o canal ›</a></div></div>
+</div></section>
+<section class="plan"><div class="wrap"><div class="box">
+  <div><div class="eyebrow">Plano família</div><div class="price" style="margin-top:8px">Grátis <small></small></div><ul><li>Até 3 crianças</li><li>Relatório completo e PDF</li><li>Ideias de atividades para casa</li><li>Aviso quando chega a hora de uma nova triagem</li><li>Relatórios da escola e da terapeuta na página do seu filho</li></ul></div>
+  <div class="side"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/family">Começar grátis</a><div class="tiny">Sem cartão de crédito e sem prazo.</div></div>
+</div></div></section>
+<section class="mentor"><div class="wrap"><div class="box">
+  <img src="../img/suellen-classroom.jpg" alt="">
+  <div><div class="eyebrow">Acompanhamento pedagógico</div><h2>Quer olhar a triagem do seu filho comigo?</h2><p>Compartilhe os dados com a Dr Suellen Balado e receba orientação, atividades e próximos passos pensados para o seu filho e a sua família.</p></div>
+  <a class="btn pink" href="https://wa.me/5521999864676?text=Ol%C3%A1%20Dr%20Suellen%20Balado%21%20Sou%20m%C3%A3e/pai%20e%20quero%20saber%20mais%20sobre%20o%20DDP%20Screening%20e%20o%20acompanhamento%20pedag%C3%B3gico.">Falar no WhatsApp</a>
+</div></div></section>
+<footer><div class="wrap">
+  <div><b>Dr Suellen Balado</b> · Balado Neuro Education<br>Desenvolvimento infantil bilíngue e neurodidática</div>
+  <div><a href="https://baladoneuroeducation.com.br/">baladoneuroeducation.com.br</a> · <a href="https://instagram.com/suellenbalado.educacaobilingue">@suellenbalado.educacaobilingue</a> · <a href="https://wa.me/5521999864676">WhatsApp +55 21 99986-4676</a></div>
+</div></footer>
+</div><div class="lang" data-l="en" lang="en">
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">For families</div>
+    <h1>Understand your child's development and learn <em>how to help at home</em></h1>
+    <p class="lead">With <b>DDP Screening</b>, you observe your child in everyday life, answer simple questions about six areas of development and receive a clear profile, with activity ideas to do at home. It is free for up to three children.</p>
+    <div class="ctas"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/family">Start free</a><a class="btn ghost" href="https://baladoneuroeducation.com.br/#/resources">Download the Bloom book (free PDF)</a><a class="btn ghost site" href="https://baladoneuroeducation.com.br/">Visit the website</a></div>
+    <div class="note">Free forever on the family plan. Works on phones, tablets and computers.</div>
+  </div>
+  <div class="portrait"><img class="me" src="../img/suellen-portrait.jpg" alt="Dr Suellen Balado"><div class="badge"><b>Dr Suellen Balado</b>PhD in Educational Innovation · specialist in bilingual child development</div></div>
+</div></section>
+<section class="stats"><div class="wrap"><div class="stat"><b>3</b><span>children free</span></div><div class="stat"><b>6</b><span>areas of development</span></div><div class="stat"><b>4</b><span>languages: EN, PT, ES, FR</span></div><div class="stat"><b>PDF</b><span>full report</span></div></div></section>
+<section class="block" style="padding-top:8px"><div class="wrap">
+  <div class="head"><div class="eyebrow">What you can do with the app</div><h2>A caring, organised look at your child</h2><p>The same rubrics teachers and therapists use, in simple language for families.</p></div>
+  <div class="feats"><div class="feat"><div class="shot"><img src="img/en/fam_children.jpg" alt=""></div><h3>Your children</h3><p>Each child with their own profile, and a reminder when it is time for a new screening.</p></div><div class="feat"><div class="shot"><img src="img/en/fam_child.jpg" alt=""></div><h3>Your child's profile</h3><p>A clear chart of strengths and of the areas where they may need more support.</p></div><div class="feat"><div class="shot"><img src="img/en/fam_ideas.jpg" alt=""></div><h3>Ideas for home</h3><p>Simple activities and materials for each area, designed for family routines.</p></div><div class="feat"><div class="shot"><img src="img/en/progress.jpg" alt=""></div><h3>Progress over time</h3><p>Each new screening is kept, and the chart shows how your child is growing.</p></div><div class="feat"><div class="shot"><img src="img/en/shared_btn.jpg" alt=""></div><h3>School and therapist together</h3><p>Receive the teacher's or therapist's reports on your child's page, and share yours with them.</p></div><div class="feat"><div class="shot"><img src="img/en/resources.jpg" alt=""></div><h3>Free materials</h3><p>Visual routines like Now · Next · Then and the bilingual Bloom book, to use at home.</p></div></div>
+</div></section>
+<section class="cycle"><div class="wrap">
+  <div class="head"><div class="eyebrow">How it works</div><h2>Four simple steps</h2><p>No complicated terms and no rush. You can stop and continue whenever you want.</p></div>
+  <div class="steps"><div class="step"><h3>Observe</h3><p>Watch your child playing, eating, talking and in daily life.</p></div><div class="step"><h3>Answer</h3><p>Choose the sentence that best matches what you see, area by area.</p></div><div class="step"><h3>Understand</h3><p>Get the profile, the strengths and activity ideas for home.</p></div><div class="step"><h3>Follow up</h3><p>Screen again when the app reminds you and see the progress on the chart.</p></div></div>
+</div></section>
+<section class="block report"><div class="wrap">
+  <div style="text-align:center"><img class="doc" src="img/en/report.jpg" alt=""></div>
+  <div><div class="eyebrow">PDF report</div><div class="head" style="margin:0"><h2>A report to take to the school or a specialist</h2></div><ul class="checks"><li>Profile chart and summary by area</li><li>Strengths and areas that need support, in simple language</li><li>Activity ideas to do at home</li><li>Progress history</li><li>English, Portuguese, Spanish or French</li><li>Remember: DDP is a screening, not a diagnosis</li></ul></div>
+</div></section>
+<section class="free"><div class="wrap">
+  <div class="head"><div class="eyebrow">Free for families</div><h2>Materials to use at home</h2><p>Besides the app, you have access to these materials at no cost.</p></div>
+  <div class="cards"><div class="card"><div class="ic">🌸</div><h3>Bloom book</h3><p>A bilingual social-emotional colouring book, with tips for the family on every page. Free PDF or printed copy.</p><a href="https://baladoneuroeducation.com.br/#/resources">Download the PDF ›</a></div><div class="card"><div class="ic">🗓️</div><h3>Now · Next · Then</h3><p>A simple visual routine to help children understand what comes now, next and last.</p><a href="https://baladoneuroeducation.com.br/#/resources">Download ›</a></div><div class="card"><div class="ic">💬</div><h3>WhatsApp channel</h3><p>Child development tips and DDP news straight to your phone.</p><a href="https://whatsapp.com/channel/0029VbAhZ2I2P59d1jZzqt2E">Follow the channel ›</a></div></div>
+</div></section>
+<section class="plan"><div class="wrap"><div class="box">
+  <div><div class="eyebrow">Family plan</div><div class="price" style="margin-top:8px">Free <small></small></div><ul><li>Up to 3 children</li><li>Full report and PDF</li><li>Activity ideas for home</li><li>A reminder when it is time for a new screening</li><li>Reports from the school and the therapist on your child's page</li></ul></div>
+  <div class="side"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/family">Start free</a><div class="tiny">No credit card and no time limit.</div></div>
+</div></div></section>
+<section class="mentor"><div class="wrap"><div class="box">
+  <img src="../img/suellen-classroom.jpg" alt="">
+  <div><div class="eyebrow">Pedagogical follow-up</div><h2>Want to look at your child's screening with me?</h2><p>Share the data with Dr Suellen Balado and receive guidance, activities and next steps designed for your child and your family.</p></div>
+  <a class="btn pink" href="https://wa.me/5521999864676?text=Hello%20Dr%20Suellen%20Balado%21%20I%20am%20a%20parent%20and%20would%20like%20to%20know%20more%20about%20DDP%20Screening%20and%20the%20pedagogical%20follow-up.">Talk on WhatsApp</a>
+</div></div></section>
+<footer><div class="wrap">
+  <div><b>Dr Suellen Balado</b> · Balado Neuro Education<br>Bilingual child development and neurodidactics</div>
+  <div><a href="https://baladoneuroeducation.com.br/">baladoneuroeducation.com.br</a> · <a href="https://instagram.com/suellenbalado.educacaobilingue">@suellenbalado.educacaobilingue</a> · <a href="https://wa.me/5521999864676">WhatsApp +55 21 99986-4676</a></div>
+</div></footer>
+</div><div class="lang" data-l="es" lang="es">
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">Para familias</div>
+    <h1>Entiende el desarrollo de tu hijo y descubre <em>cómo ayudar en casa</em></h1>
+    <p class="lead">Con <b>DDP Screening</b> observas a tu hijo en el día a día, respondes preguntas sencillas sobre seis áreas del desarrollo y recibes un perfil claro, con ideas de actividades para hacer en casa. Es gratis para hasta tres niños.</p>
+    <div class="ctas"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/family">Empezar gratis</a><a class="btn ghost" href="https://baladoneuroeducation.com.br/#/resources">Descargar el libro Bloom (PDF gratis)</a><a class="btn ghost site" href="https://baladoneuroeducation.com.br/">Ir al sitio web</a></div>
+    <div class="note">Gratis para siempre en el plan familia. Funciona en el móvil, la tableta y el ordenador.</div>
+  </div>
+  <div class="portrait"><img class="me" src="../img/suellen-portrait.jpg" alt="Dr Suellen Balado"><div class="badge"><b>Dr Suellen Balado</b>Doctora en Innovación Educativa · especialista en desarrollo infantil bilingüe</div></div>
+</div></section>
+<section class="stats"><div class="wrap"><div class="stat"><b>3</b><span>niños gratis</span></div><div class="stat"><b>6</b><span>áreas del desarrollo</span></div><div class="stat"><b>4</b><span>idiomas: ES, EN, PT, FR</span></div><div class="stat"><b>PDF</b><span>informe completo</span></div></div></section>
+<section class="block" style="padding-top:8px"><div class="wrap">
+  <div class="head"><div class="eyebrow">Lo que haces con la app</div><h2>Una mirada cariñosa y organizada sobre tu hijo</h2><p>Las mismas rúbricas que usan docentes y terapeutas, en un lenguaje sencillo para la familia.</p></div>
+  <div class="feats"><div class="feat"><div class="shot"><img src="img/es/fam_children.jpg" alt=""></div><h3>Tus hijos</h3><p>Cada niño con su perfil, y un aviso cuando llega el momento de un nuevo cribado.</p></div><div class="feat"><div class="shot"><img src="img/es/fam_child.jpg" alt=""></div><h3>El perfil de tu hijo</h3><p>Un gráfico claro con las fortalezas y las áreas en las que puede necesitar más apoyo.</p></div><div class="feat"><div class="shot"><img src="img/es/fam_ideas.jpg" alt=""></div><h3>Ideas para casa</h3><p>Actividades y materiales sencillos para cada área, pensados para la rutina familiar.</p></div><div class="feat"><div class="shot"><img src="img/es/progress.jpg" alt=""></div><h3>Progreso en el tiempo</h3><p>Cada nuevo cribado queda registrado, y el gráfico muestra cómo está creciendo tu hijo.</p></div><div class="feat"><div class="shot"><img src="img/es/shared_btn.jpg" alt=""></div><h3>Escuela y terapeuta juntos</h3><p>Recibe en la página de tu hijo los informes de la docente o de la terapeuta, y comparte el tuyo con ellas.</p></div><div class="feat"><div class="shot"><img src="img/es/resources.jpg" alt=""></div><h3>Materiales gratuitos</h3><p>Rutinas visuales como Now · Next · Then y el libro bilingüe Bloom, para usar en casa.</p></div></div>
+</div></section>
+<section class="cycle"><div class="wrap">
+  <div class="head"><div class="eyebrow">Cómo funciona</div><h2>Cuatro pasos sencillos</h2><p>Sin términos complicados y sin prisa. Puedes parar y seguir cuando quieras.</p></div>
+  <div class="steps"><div class="step"><h3>Observar</h3><p>Observa a tu hijo jugando, comiendo, hablando y en el día a día.</p></div><div class="step"><h3>Responder</h3><p>Elige la frase que más se parece a lo que ves, área por área.</p></div><div class="step"><h3>Entender</h3><p>Recibe el perfil, las fortalezas e ideas de actividades para casa.</p></div><div class="step"><h3>Acompañar</h3><p>Repite el cribado cuando la app te avise y mira la evolución en el gráfico.</p></div></div>
+</div></section>
+<section class="block report"><div class="wrap">
+  <div style="text-align:center"><img class="doc" src="img/es/report.jpg" alt=""></div>
+  <div><div class="eyebrow">Informe en PDF</div><div class="head" style="margin:0"><h2>Un informe para llevar a la escuela o al especialista</h2></div><ul class="checks"><li>Gráfico del perfil y resumen por área</li><li>Fortalezas y áreas que necesitan apoyo, en lenguaje sencillo</li><li>Ideas de actividades para hacer en casa</li><li>Historial de progreso</li><li>Español, inglés, portugués o francés</li><li>Recuerda: el DDP es un cribado, no un diagnóstico</li></ul></div>
+</div></section>
+<section class="free"><div class="wrap">
+  <div class="head"><div class="eyebrow">Gratis para la familia</div><h2>Materiales para usar en casa</h2><p>Además de la app, tienes acceso a estos materiales sin coste.</p></div>
+  <div class="cards"><div class="card"><div class="ic">🌸</div><h3>Libro Bloom</h3><p>Libro para colorear socioemocional y bilingüe, con consejos para la familia en cada página. PDF gratis o ejemplar impreso.</p><a href="https://baladoneuroeducation.com.br/#/resources">Descargar el PDF ›</a></div><div class="card"><div class="ic">🗓️</div><h3>Now · Next · Then</h3><p>Una rutina visual sencilla para ayudar al niño a entender qué viene ahora, después y al final.</p><a href="https://baladoneuroeducation.com.br/#/resources">Descargar ›</a></div><div class="card"><div class="ic">💬</div><h3>Canal de WhatsApp</h3><p>Consejos de desarrollo infantil y novedades del DDP directamente en tu móvil.</p><a href="https://whatsapp.com/channel/0029VbAhZ2I2P59d1jZzqt2E">Seguir el canal ›</a></div></div>
+</div></section>
+<section class="plan"><div class="wrap"><div class="box">
+  <div><div class="eyebrow">Plan familia</div><div class="price" style="margin-top:8px">Gratis <small></small></div><ul><li>Hasta 3 niños</li><li>Informe completo y PDF</li><li>Ideas de actividades para casa</li><li>Aviso cuando llega el momento de un nuevo cribado</li><li>Informes de la escuela y de la terapeuta en la página de tu hijo</li></ul></div>
+  <div class="side"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/family">Empezar gratis</a><div class="tiny">Sin tarjeta de crédito y sin plazo.</div></div>
+</div></div></section>
+<section class="mentor"><div class="wrap"><div class="box">
+  <img src="../img/suellen-classroom.jpg" alt="">
+  <div><div class="eyebrow">Acompañamiento pedagógico</div><h2>¿Quieres mirar el cribado de tu hijo conmigo?</h2><p>Comparte los datos con la Dr Suellen Balado y recibe orientación, actividades y próximos pasos pensados para tu hijo y tu familia.</p></div>
+  <a class="btn pink" href="https://wa.me/5521999864676?text=%C2%A1Hola%20Dr%20Suellen%20Balado%21%20Soy%20madre/padre%20y%20me%20gustar%C3%ADa%20saber%20m%C3%A1s%20sobre%20DDP%20Screening%20y%20el%20acompa%C3%B1amiento%20pedag%C3%B3gico.">Hablar por WhatsApp</a>
+</div></div></section>
+<footer><div class="wrap">
+  <div><b>Dr Suellen Balado</b> · Balado Neuro Education<br>Desarrollo infantil bilingüe y neurodidáctica</div>
+  <div><a href="https://baladoneuroeducation.com.br/">baladoneuroeducation.com.br</a> · <a href="https://instagram.com/suellenbalado.educacaobilingue">@suellenbalado.educacaobilingue</a> · <a href="https://wa.me/5521999864676">WhatsApp +55 21 99986-4676</a></div>
+</div></footer>
+</div><div class="lang" data-l="fr" lang="fr">
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">Pour les familles</div>
+    <h1>Comprendre le développement de votre enfant et savoir <em>comment l’aider à la maison</em></h1>
+    <p class="lead">Avec <b>DDP Screening</b>, vous observez votre enfant au quotidien, répondez à des questions simples sur six domaines du développement et recevez un profil clair, avec des idées d’activités à faire à la maison. C’est gratuit jusqu’à trois enfants.</p>
+    <div class="ctas"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/family">Commencer gratuitement</a><a class="btn ghost" href="https://baladoneuroeducation.com.br/#/resources">Télécharger le livre Bloom (PDF gratuit)</a><a class="btn ghost site" href="https://baladoneuroeducation.com.br/">Visiter le site</a></div>
+    <div class="note">Gratuit pour toujours avec l’offre famille. Fonctionne sur téléphone, tablette et ordinateur.</div>
+  </div>
+  <div class="portrait"><img class="me" src="../img/suellen-portrait.jpg" alt="Dr Suellen Balado"><div class="badge"><b>Dr Suellen Balado</b>Docteure en Innovation éducative · spécialiste du développement de l’enfant bilingue</div></div>
+</div></section>
+<section class="stats"><div class="wrap"><div class="stat"><b>3</b><span>enfants gratuits</span></div><div class="stat"><b>6</b><span>domaines du développement</span></div><div class="stat"><b>4</b><span>langues : FR, EN, PT, ES</span></div><div class="stat"><b>PDF</b><span>rapport complet</span></div></div></section>
+<section class="block" style="padding-top:8px"><div class="wrap">
+  <div class="head"><div class="eyebrow">Ce que vous faites avec l’application</div><h2>Un regard bienveillant et organisé sur votre enfant</h2><p>Les mêmes grilles que celles des enseignants et des thérapeutes, dans un langage simple pour les familles.</p></div>
+  <div class="feats"><div class="feat"><div class="shot"><img src="img/fr/fam_children.jpg" alt=""></div><h3>Vos enfants</h3><p>Chaque enfant avec son profil, et un rappel quand vient le moment d’un nouveau dépistage.</p></div><div class="feat"><div class="shot"><img src="img/fr/fam_child.jpg" alt=""></div><h3>Le profil de votre enfant</h3><p>Un graphique clair de ses points forts et des domaines où il peut avoir besoin de plus de soutien.</p></div><div class="feat"><div class="shot"><img src="img/fr/fam_ideas.jpg" alt=""></div><h3>Des idées pour la maison</h3><p>Des activités et du matériel simples pour chaque domaine, pensés pour la routine familiale.</p></div><div class="feat"><div class="shot"><img src="img/fr/progress.jpg" alt=""></div><h3>Les progrès dans le temps</h3><p>Chaque nouveau dépistage est conservé, et le graphique montre comment votre enfant grandit.</p></div><div class="feat"><div class="shot"><img src="img/fr/shared_btn.jpg" alt=""></div><h3>École et thérapeute ensemble</h3><p>Recevez sur la page de votre enfant les rapports de l’enseignante ou de la thérapeute, et partagez le vôtre avec elles.</p></div><div class="feat"><div class="shot"><img src="img/fr/resources.jpg" alt=""></div><h3>Ressources gratuites</h3><p>Des routines visuelles comme Now · Next · Then et le livre bilingue Bloom, à utiliser à la maison.</p></div></div>
+</div></section>
+<section class="cycle"><div class="wrap">
+  <div class="head"><div class="eyebrow">Comment ça marche</div><h2>Quatre étapes simples</h2><p>Sans termes compliqués et sans pression. Vous pouvez vous arrêter et reprendre quand vous voulez.</p></div>
+  <div class="steps"><div class="step"><h3>Observer</h3><p>Observez votre enfant en train de jouer, de manger, de parler et au quotidien.</p></div><div class="step"><h3>Répondre</h3><p>Choisissez la phrase qui ressemble le plus à ce que vous voyez, domaine par domaine.</p></div><div class="step"><h3>Comprendre</h3><p>Recevez le profil, les points forts et des idées d’activités pour la maison.</p></div><div class="step"><h3>Suivre</h3><p>Refaites le dépistage quand l’application vous le rappelle et suivez l’évolution sur le graphique.</p></div></div>
+</div></section>
+<section class="block report"><div class="wrap">
+  <div style="text-align:center"><img class="doc" src="img/fr/report.jpg" alt=""></div>
+  <div><div class="eyebrow">Rapport PDF</div><div class="head" style="margin:0"><h2>Un rapport à apporter à l’école ou au spécialiste</h2></div><ul class="checks"><li>Graphique du profil et résumé par domaine</li><li>Points forts et domaines qui demandent du soutien, en langage simple</li><li>Idées d’activités à faire à la maison</li><li>Historique des progrès</li><li>Français, anglais, portugais ou espagnol</li><li>À retenir : le DDP est un dépistage, pas un diagnostic</li></ul></div>
+</div></section>
+<section class="free"><div class="wrap">
+  <div class="head"><div class="eyebrow">Gratuit pour la famille</div><h2>Des ressources pour la maison</h2><p>En plus de l’application, vous avez accès à ces ressources sans frais.</p></div>
+  <div class="cards"><div class="card"><div class="ic">🌸</div><h3>Livre Bloom</h3><p>Un livre de coloriage socio-émotionnel et bilingue, avec des conseils pour la famille à chaque page. PDF gratuit ou exemplaire imprimé.</p><a href="https://baladoneuroeducation.com.br/#/resources">Télécharger le PDF ›</a></div><div class="card"><div class="ic">🗓️</div><h3>Now · Next · Then</h3><p>Une routine visuelle simple pour aider l’enfant à comprendre ce qui vient maintenant, ensuite et à la fin.</p><a href="https://baladoneuroeducation.com.br/#/resources">Télécharger ›</a></div><div class="card"><div class="ic">💬</div><h3>Chaîne WhatsApp</h3><p>Des conseils sur le développement de l’enfant et les nouveautés du DDP directement sur votre téléphone.</p><a href="https://whatsapp.com/channel/0029VbAhZ2I2P59d1jZzqt2E">Suivre la chaîne ›</a></div></div>
+</div></section>
+<section class="plan"><div class="wrap"><div class="box">
+  <div><div class="eyebrow">Offre famille</div><div class="price" style="margin-top:8px">Gratuit <small></small></div><ul><li>Jusqu’à 3 enfants</li><li>Rapport complet et PDF</li><li>Idées d’activités pour la maison</li><li>Un rappel quand vient le moment d’un nouveau dépistage</li><li>Les rapports de l’école et de la thérapeute sur la page de votre enfant</li></ul></div>
+  <div class="side"><a class="btn primary" href="https://baladoneuroeducation.com.br/#/start/family">Commencer gratuitement</a><div class="tiny">Sans carte bancaire et sans limite de temps.</div></div>
+</div></div></section>
+<section class="mentor"><div class="wrap"><div class="box">
+  <img src="../img/suellen-classroom.jpg" alt="">
+  <div><div class="eyebrow">Accompagnement pédagogique</div><h2>Envie de regarder le dépistage de votre enfant avec moi ?</h2><p>Partagez les données avec Dr Suellen Balado et recevez des conseils, des activités et des prochaines étapes pensés pour votre enfant et votre famille.</p></div>
+  <a class="btn pink" href="https://wa.me/5521999864676?text=Bonjour%20Dr%20Suellen%20Balado%20%21%20Je%20suis%20parent%20et%20j%E2%80%99aimerais%20en%20savoir%20plus%20sur%20DDP%20Screening%20et%20l%E2%80%99accompagnement%20p%C3%A9dagogique.">Écrire sur WhatsApp</a>
+</div></div></section>
+<footer><div class="wrap">
+  <div><b>Dr Suellen Balado</b> · Balado Neuro Education<br>Développement de l’enfant bilingue et neurodidactique</div>
+  <div><a href="https://baladoneuroeducation.com.br/">baladoneuroeducation.com.br</a> · <a href="https://instagram.com/suellenbalado.educacaobilingue">@suellenbalado.educacaobilingue</a> · <a href="https://wa.me/5521999864676">WhatsApp +55 21 99986-4676</a></div>
+</div></footer>
+</div>
+<script>
+(function(){
+  var TITLES = {pt: 'DDP Screening para famílias · Dr Suellen Balado', en: 'DDP Screening for families · Dr Suellen Balado', es: 'DDP Screening para familias · Dr Suellen Balado', fr: 'DDP Screening pour les familles · Dr Suellen Balado'};
+  function set(l){
+    if (!TITLES[l]) l = 'pt';
+    document.querySelectorAll('.lang').forEach(function(e){ e.classList.toggle('on', e.dataset.l === l); });
+    document.querySelectorAll('.langs button').forEach(function(b){ b.classList.toggle('on', b.dataset.set === l); });
+    document.documentElement.lang = l === 'pt' ? 'pt-BR' : l;
+    document.title = TITLES[l];
+    try { history.replaceState(null, '', '?lang=' + l); } catch (e) {}
+  }
+  document.querySelectorAll('.langs button').forEach(function(b){ b.addEventListener('click', function(){ set(b.dataset.set); scrollTo(0, 0); }); });
+  var q = (location.search.match(/lang=(pt|en|es|fr)/) || [])[1];
+  var nav = (navigator.language || 'pt').slice(0, 2).toLowerCase();
+  set(q || (TITLES[nav] ? nav : 'pt'));
+})();
+</script>
+</body>
+</html>

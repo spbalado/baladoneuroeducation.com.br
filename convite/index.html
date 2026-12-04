@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dr Suellen Balado · DDP Screening</title>
+<meta name="description" content="DDP Screening: triagem do desenvolvimento e planejamento para professoras, terapeutas, escolas e famílias.">
+<meta property="og:title" content="Dr Suellen Balado · DDP Screening">
+<meta property="og:description" content="Escolha o seu caminho: professora, terapeuta, escola ou clínica, família.">
+<meta property="og:image" content="https://baladoneuroeducation.com.br/img/suellen-portrait.jpg">
+<link rel="icon" href="../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#355A7C;--sky-3:#E8F1FA;--pink:#F6C7CF;--pink-2:#FFE9EC;--pink-ink:#B8506A;--cream:#F7F3EC;--paper:#FFFDF9;--ink:#24384B;--mute:#66788A;--green-bg:#DDF2E8;--amber-bg:#FFF2D6}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Montserrat,system-ui,sans-serif;color:var(--ink);background:var(--cream);-webkit-font-smoothing:antialiased;min-height:100vh}
+main{max-width:480px;margin:0 auto;padding:22px 16px 40px;text-align:center}
+.langs{display:flex;justify-content:center;gap:6px;margin-bottom:22px}
+.langs button{font:inherit;font-size:13px;font-weight:700;border:2px solid var(--blue);background:transparent;color:var(--blue);border-radius:999px;padding:6px 13px;cursor:pointer}
+.langs button.on{background:var(--blue);color:#fff}
+.me{width:120px;height:120px;border-radius:50%;object-fit:cover;border:5px solid var(--paper);box-shadow:0 10px 30px rgba(53,90,124,.18)}
+h1{font-family:'Playfair Display',Georgia,serif;font-size:28px;margin:14px 0 4px;color:var(--blue)}
+.sub{font-size:14px;color:var(--mute);margin:0 0 6px;line-height:1.5}
+.q{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--pink-ink);margin:26px 0 12px}
+.opt{display:flex;align-items:center;gap:14px;text-align:left;background:var(--paper);border-radius:20px;padding:16px 18px;margin:0 0 12px;text-decoration:none;color:var(--ink);box-shadow:0 6px 20px rgba(53,90,124,.10);border:2px solid transparent;transition:transform .15s,border-color .15s}
+.opt:hover{transform:translateY(-2px);border-color:var(--blue)}
+.opt .ic{flex:0 0 52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px}
+.opt b{display:block;font-size:17px}
+.opt span{font-size:13px;color:var(--mute)}
+.opt .chev{margin-left:auto;font-size:22px;color:var(--blue);font-weight:700}
+.more{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px}
+.more a{font-size:13px;font-weight:600;color:var(--blue);text-decoration:none;background:var(--sky-3);border-radius:999px;padding:8px 14px}
+.logo{height:46px;margin-top:28px;opacity:.9}
+.home{display:inline-block;margin-top:10px;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;font-size:14px;border-radius:999px;padding:10px 20px}
+.t{display:none}.t.on{display:block}
+</style>
+</head>
+<body>
+<main>
+  <div class="langs"><button data-set="pt">PT</button><button data-set="en">EN</button><button data-set="es">ES</button><button data-set="fr">FR</button></div>
+  <img class="me" src="../img/suellen-portrait.jpg" alt="Dr Suellen Balado">
+  <h1>Dr Suellen Balado</h1>
+  <p class="sub" data-k="sub"></p>
+  <a class="home" href="https://baladoneuroeducation.com.br/" data-k="home"></a>
+  <div class="q" data-k="q"></div>
+  <a class="opt" data-p="professoras.html"><div class="ic" style="background:var(--green-bg)">🍎</div><div><b data-k="t1"></b><span data-k="d1"></span></div><div class="chev">›</div></a>
+  <a class="opt" data-p="terapeutas.html"><div class="ic" style="background:var(--sky-3)">🩺</div><div><b data-k="t2"></b><span data-k="d2"></span></div><div class="chev">›</div></a>
+  <a class="opt" data-p="escolas.html"><div class="ic" style="background:var(--amber-bg)">🏫</div><div><b data-k="t3"></b><span data-k="d3"></span></div><div class="chev">›</div></a>
+  <a class="opt" data-p="familias.html"><div class="ic" style="background:var(--pink-2)">👨‍👩‍👧</div><div><b data-k="t4"></b><span data-k="d4"></span></div><div class="chev">›</div></a>
+  <div class="more">
+    <a href="https://baladoneuroeducation.com.br/" data-k="app"></a>
+    <a href="https://baladoneuroeducation.com.br/#/resources">Resource Bank</a>
+    <a href="https://whatsapp.com/channel/0029VbAhZ2I2P59d1jZzqt2E" data-k="ch"></a>
+    <a href="https://wa.me/5521999864676">WhatsApp</a>
+  </div>
+  <img class="logo" src="../assets/logo-full.png" alt="Balado Neuro Education">
+</main>
+<script>
+(function(){
+  var T = {
+    pt: { title:'Dr Suellen Balado · DDP Screening', sub:'Desenvolvimento infantil bilíngue e neurodidática · criadora do DDP Screening', q:'Quem é você?',
+      t1:'Sou professora', d1:'Triagem e planejamento para a sua turma', t2:'Sou terapeuta', d2:'Sessões planejadas a partir do desenvolvimento',
+      t3:'Sou escola / clínica', d3:'Toda a equipe com o mesmo olhar', t4:'Sou mãe ou pai', d4:'Grátis: entenda e apoie o seu filho em casa',
+      home:'Página inicial do site', app:'Abrir o app', ch:'Canal no WhatsApp' },
+    en: { title:'Dr Suellen Balado · DDP Screening', sub:'Bilingual child development and neurodidactics · creator of DDP Screening', q:'Who are you?',
+      t1:"I'm a teacher", d1:'Screening and planning for your group', t2:"I'm a therapist", d2:'Sessions planned from development',
+      t3:"We're a school / clinic", d3:'The whole team with the same view', t4:"I'm a parent", d4:'Free: understand and support your child at home',
+      home:'Website home page', app:'Open the app', ch:'WhatsApp channel' },
+    es: { title:'Dr Suellen Balado · DDP Screening', sub:'Desarrollo infantil bilingüe y neurodidáctica · creadora de DDP Screening', q:'¿Quién eres?',
+      t1:'Soy docente', d1:'Cribado y planificación para tu grupo', t2:'Soy terapeuta', d2:'Sesiones planificadas a partir del desarrollo',
+      t3:'Somos escuela / clínica', d3:'Todo el equipo con la misma mirada', t4:'Soy madre o padre', d4:'Gratis: entiende y apoya a tu hijo en casa',
+      home:'Página de inicio del sitio', app:'Abrir la app', ch:'Canal de WhatsApp' },
+    fr: { title:'Dr Suellen Balado · DDP Screening', sub:'Développement de l’enfant bilingue et neurodidactique · créatrice de DDP Screening', q:'Qui êtes-vous ?',
+      t1:'Je suis enseignante', d1:'Dépistage et planification pour votre groupe', t2:'Je suis thérapeute', d2:'Des séances planifiées à partir du développement',
+      t3:'Nous sommes une école / clinique', d3:'Toute l’équipe avec le même regard', t4:'Je suis parent', d4:'Gratuit : comprendre et soutenir votre enfant à la maison',
+      home:'Page d’accueil du site', app:'Ouvrir l’application', ch:'Chaîne WhatsApp' }
+  };
+  function set(l){
+    if (!T[l]) l = 'pt';
+    var D = T[l];
+    document.querySelectorAll('[data-k]').forEach(function(e){ e.textContent = D[e.dataset.k]; });
+    document.querySelectorAll('[data-p]').forEach(function(a){ a.href = a.dataset.p + '?lang=' + l; });
+    document.querySelectorAll('.langs button').forEach(function(b){ b.classList.toggle('on', b.dataset.set === l); });
+    document.documentElement.lang = l === 'pt' ? 'pt-BR' : l;
+    document.title = D.title;
+    try { history.replaceState(null, '', '?lang=' + l); } catch (e) {}
+  }
+  document.querySelectorAll('.langs button').forEach(function(b){ b.addEventListener('click', function(){ set(b.dataset.set); }); });
+  var q = (location.search.match(/lang=(pt|en|es|fr)/) || [])[1];
+  var nav = (navigator.language || 'pt').slice(0, 2).toLowerCase();
+  set(q || (T[nav] ? nav : 'pt'));
+})();
+</script>
+</body>
+</html>

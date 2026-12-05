@@ -21,6 +21,7 @@ const CONFIG = {
   linkedin: 'https://www.linkedin.com/in/suellen-balado',
   waChannel: 'https://whatsapp.com/channel/0029VbAhZ2I2P59d1jZzqt2E',
   // Articles by Dr Suellen Balado on LinkedIn (About page carousel)
+  colorTalkAmazon: { 1: '', 2: '', 3: '' },  // Amazon links of the printed Color & Talk books (empty = coming soon)
   articles: [
     { title: "Neuroscience + Didactics + Bilingual Education", sub: "Why Are There Still So Few Specialists at This Intersection?", url: "https://www.linkedin.com/pulse/neuroscience-didactics-bilingual-education-why-still-so-balado-fg7zf" },
     { title: "How Nerd Culture Helped Make Childhood Bilingualism Popular", sub: "", url: "https://www.linkedin.com/pulse/how-nerd-culture-helped-make-childhood-bilingualism-popular-balado-6i8mf" },
@@ -814,6 +815,10 @@ const RESOURCES = [
     text:'A visual schedule board to help children anticipate what comes next and move between activities calmly.' },
   { file:'Bloom-My-Brain-Buddy', langs:['en+pt'], tags:['Bilingual book', 'Family support'], buy:() => (CONFIG.books.find(b => b.pdf === 'Bloom-My-Brain-Buddy') || {}).url, title:'Bloom, My Brain Buddy', who:'Families · Teachers', pages:35,
     text:'Color, Breathe & Care: a social-emotional coloring book for little brains that feel, calm and care, with a letter to grown-ups.' },
+  // Color & Talk series (shown in its own section): free PDF or printed book on Amazon
+  ...[['1', 'First-Words', 'First Words', '2–4', 'First words & early speech'], ['2', 'My-Day', 'My Day', '3–5', 'Executive functions'], ['3', 'Story-Time', 'Story Time', '4–6', 'Story sequencing']].map(([n, f, t, age, focus]) => ({
+    file:`Color-Talk-${n}-${f}`, series:'ct', n, age, focus, langs:['en'], tags:['Talk prompts', 'Family support'], buy:() => (CONFIG.colorTalkAmazon || {})[n] || '',
+    title:`Color & Talk ${n} · ${t}`, who:'Families · Teachers', pages:24, text:'' })),
 ];
 const PLAY_OBSERVE = [['1', 'Pre-Nursery', '24–42'], ['2', 'Nursery', '36–54'], ['3', 'PreK', '48–66'], ['4', 'Kinder', '60–78'], ['5', 'Grade 1', '72–90']];
 function resourcesCard(){
@@ -829,11 +834,20 @@ function viewResources(){
     <h1 style="margin:2px 0 6px">Resource Bank</h1>
     <p class="muted" style="margin:0 0 14px">Printable materials created by Dr Suellen Balado to bring Development Driven Planning into the classroom and the home. Download them for free, print and use them.</p>
     <div class="list" style="background:none;box-shadow:none;gap:12px;display:flex;flex-direction:column">
-      ${RESOURCES.map(r => `<div class="card" style="margin:0;display:flex;gap:14px;align-items:flex-start">
+      ${RESOURCES.filter(r => !r.series).map(r => `<div class="card" style="margin:0;display:flex;gap:14px;align-items:flex-start">
         <a href="resources/${r.file}.pdf" target="_blank" rel="noopener" style="flex:0 0 92px"><img src="resources/${r.file}.jpg" alt="" loading="lazy" style="width:92px;border-radius:6px;box-shadow:0 3px 10px rgba(36,56,75,.18);display:block"></a>
         <div style="flex:1;min-width:0"><div class="tiny" style="color:var(--pink-ink,#B8506A);font-weight:700;letter-spacing:.08em;text-transform:uppercase">${r.who}</div>
           <h3 style="margin:2px 0 4px" data-noi18n>${esc(r.title)}</h3>${bookTags(r)}<p class="small" style="margin:0 0 8px">${r.text}</p>
           <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn primary sm" data-res="${r.file}">⬇ Download PDF</button><span class="tiny muted">PDF · ${r.pages} ${I18N.t(r.pages === 1 ? 'page' : 'pages')} · Free</span></div></div></div>`).join('')}
+    </div>
+    <div class="section-head" style="margin-top:22px"><h2>Color &amp; Talk</h2><span class="tiny muted">3 <span>books</span></span></div>
+    <p class="small muted" style="margin:-4px 0 12px">Coloring books with Bloom and Sam that get little ones talking: talk prompts from the Interaction Protocol and DDP observation prompts on every page. For bilingual homes and classrooms. Free PDF or printed book.</p>
+    <div id="ctbooks" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:none">
+      ${RESOURCES.filter(r => r.series === 'ct').map(r => `<div class="card" style="flex:0 0 46%;scroll-snap-align:start;margin:0;padding:10px;display:flex;flex-direction:column">
+        <img src="resources/${r.file}.jpg" alt="" loading="lazy" data-res="${r.file}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;box-shadow:0 3px 10px rgba(36,56,75,.18);display:block;cursor:pointer">
+        <div class="tiny" style="margin-top:8px;color:var(--pink-ink,#B8506A);font-weight:700;letter-spacing:.06em;text-transform:uppercase"><span>Book</span> ${r.n}</div>
+        <b data-noi18n>${esc(r.title.split(' · ')[1])}</b><div class="tiny muted" style="margin-bottom:8px"><span>Ages</span> ${r.age} · ${r.pages} <span>pages</span></div>
+        <button type="button" class="btn primary sm" style="margin-top:auto" data-res="${r.file}">⬇ PDF · 📖 <span>Book</span></button></div>`).join('')}
     </div>
     <div class="section-head" style="margin-top:22px"><h2>Play &amp; Observe</h2><span class="tiny muted">5 books</span></div>
     <p class="small muted" style="margin:-4px 0 12px">The DDP Screening series: 33 games per book to play with the child, observe each strand and record the development in the DDP Screening app. One book for each rubric set.</p>
@@ -3760,7 +3774,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261205.105618';
+const APP_VERSION = '20261205.160000';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

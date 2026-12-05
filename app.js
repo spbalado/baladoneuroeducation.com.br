@@ -550,7 +550,7 @@ function articlesHTML(){
   </div>`;
 }
 function bookCover(b){
-  if (b.cover) return `<img src="${b.cover}" alt="${esc(b.title)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:4px 10px 10px 4px">`;
+  if (b.cover) return `<img src="${b.cover}" alt="${esc(b.title)}" loading="lazy" style="width:100%;height:100%;object-fit:${b.square ? 'contain' : 'cover'};${b.square ? 'background:#F7F3EC;' : ''}border-radius:4px 10px 10px 4px">`;
   const navy = b.tone === 'navy';
   return `<div style="height:100%;border-radius:4px 10px 10px 4px;padding:14px 12px 12px 18px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;
       background:${navy ? 'linear-gradient(160deg,#355A7C,#24384B)' : 'linear-gradient(160deg,#F6C7CF,#E9A3B2)'};color:${navy ? '#F7F3EC' : '#24384B'}">
@@ -562,8 +562,13 @@ function bookCover(b){
     <div style="font-size:16px">${navy ? '🧠' : '💬'}</div></div>`;
 }
 const bookTags = b => (b.tags || []).length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px">${b.tags.map((t, i) => `<span class="chip" style="font-size:10.5px;padding:2px 8px;${i ? 'background:#FBE7EC;color:#B8506A' : 'background:#E3F1EA;color:#2F7D5B'}">${i ? '💛' : '🌍'} <span>${t}</span></span>`).join('')}</div>` : '';
+function myBooks(){
+  const ct = RESOURCES.filter(r => r.series === 'ct' && r.buy()).map(r => ({ title: 'Color & Talk ' + r.n, sub: r.title.split(' · ')[1] + ' · ' + I18N.t('Ages') + ' ' + r.age, url: r.buy(), cover: 'resources/' + r.file + '.jpg', square: true, tags: r.tags,
+    text: 'A coloring book with Bloom and Sam that gets little ones talking, with talk prompts and DDP observation prompts on every page.' }));
+  return (CONFIG.books || []).concat(ct);
+}
 function booksHTML(){
-  const B = CONFIG.books || []; if (!B.length) return '';
+  const B = myBooks(); if (!B.length) return '';
   return `<div class="section-head" style="margin-top:22px"><h2>My books</h2>${B.length > 1 ? `<span class="tiny muted">Swipe ›</span>` : ''}</div>
   <div id="books" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none">
     ${B.map(b => `<div class="card" style="flex:0 0 86%;scroll-snap-align:center;margin:0;display:flex;flex-direction:column">
@@ -572,7 +577,7 @@ function booksHTML(){
         <div style="display:flex;flex-direction:column;min-width:0;flex:1"><div class="eyebrow" style="margin:0 0 4px">Book</div>
           <h3 style="margin:0 0 2px;font-size:${b.title.length > 30 ? 15 : 17}px;line-height:1.25" data-noi18n>${esc(b.title)}</h3>${bookTags(b)}<div class="tiny muted" data-noi18n style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:8px">${esc(b.sub)}</div>
           ${b.url ? `<a class="btn primary sm" style="margin-top:auto" target="_blank" rel="noopener" href="${b.url}">Buy on Amazon</a>` : `<span class="btn ghost sm" style="margin-top:auto;opacity:.7">Coming soon on Amazon</span>`}
-          ${b.pdf ? `<button type="button" class="btn soft sm" style="margin-top:6px" data-res="${b.pdf}">⬇ Free PDF</button>` : ''}</div></div>
+</div></div>
       <p class="small" style="margin:12px 0 0">${b.text}</p></div>`).join('')}
   </div>
   ${B.length > 1 ? `<div id="bookdots" style="display:flex;justify-content:center;gap:6px;margin:2px 0 4px">${B.map((_, i) => `<span style="width:7px;height:7px;border-radius:50%;background:${i ? 'var(--sky)' : 'var(--blue)'}"></span>`).join('')}</div>` : ''}`;
@@ -838,16 +843,18 @@ function viewResources(){
         <a href="resources/${r.file}.pdf" target="_blank" rel="noopener" style="flex:0 0 92px"><img src="resources/${r.file}.jpg" alt="" loading="lazy" style="width:92px;border-radius:6px;box-shadow:0 3px 10px rgba(36,56,75,.18);display:block"></a>
         <div style="flex:1;min-width:0"><div class="tiny" style="color:var(--pink-ink,#B8506A);font-weight:700;letter-spacing:.08em;text-transform:uppercase">${r.who}</div>
           <h3 style="margin:2px 0 4px" data-noi18n>${esc(r.title)}</h3>${bookTags(r)}<p class="small" style="margin:0 0 8px">${r.text}</p>
-          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn primary sm" data-res="${r.file}">⬇ Download PDF</button><span class="tiny muted">PDF · ${r.pages} ${I18N.t(r.pages === 1 ? 'page' : 'pages')} · Free</span></div></div></div>`).join('')}
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn primary sm" data-pdf="${r.file}">⬇ Download PDF</button><span class="tiny muted">PDF · ${r.pages} ${I18N.t(r.pages === 1 ? 'page' : 'pages')} · Free</span></div>
+          ${r.buy && r.buy() ? `<a class="btn soft sm" style="margin-top:8px" target="_blank" rel="noopener" href="${r.buy()}">📖 Buy the printed book</a>` : ''}</div></div>`).join('')}
     </div>
     <div class="section-head" style="margin-top:22px"><h2>Color &amp; Talk</h2><span class="tiny muted">3 <span>books</span></span></div>
     <p class="small muted" style="margin:-4px 0 12px">Coloring books with Bloom and Sam that get little ones talking: talk prompts from the Interaction Protocol and DDP observation prompts on every page. For bilingual homes and classrooms. Free PDF or printed book.</p>
     <div id="ctbooks" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:none">
       ${RESOURCES.filter(r => r.series === 'ct').map(r => `<div class="card" style="flex:0 0 46%;scroll-snap-align:start;margin:0;padding:10px;display:flex;flex-direction:column">
-        <img src="resources/${r.file}.jpg" alt="" loading="lazy" data-res="${r.file}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;box-shadow:0 3px 10px rgba(36,56,75,.18);display:block;cursor:pointer">
+        <img src="resources/${r.file}.jpg" alt="" loading="lazy" data-pdf="${r.file}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;box-shadow:0 3px 10px rgba(36,56,75,.18);display:block;cursor:pointer">
         <div class="tiny" style="margin-top:8px;color:var(--pink-ink,#B8506A);font-weight:700;letter-spacing:.06em;text-transform:uppercase"><span>Book</span> ${r.n}</div>
         <b data-noi18n>${esc(r.title.split(' · ')[1])}</b><div class="tiny muted" style="margin-bottom:8px"><span>Ages</span> ${r.age} · ${r.pages} <span>pages</span></div>
-        <button type="button" class="btn primary sm" style="margin-top:auto" data-res="${r.file}">⬇ PDF · 📖 <span>Book</span></button></div>`).join('')}
+        <button type="button" class="btn primary sm" style="margin-top:auto" data-pdf="${r.file}">⬇ Download PDF</button>
+        ${r.buy() ? `<a class="btn soft sm" style="margin-top:6px" target="_blank" rel="noopener" href="${r.buy()}">📖 Buy the printed book</a>` : `<span class="tiny muted" style="margin-top:6px;text-align:center">Printed book: coming soon on Amazon</span>`}</div>`).join('')}
     </div>
     <div class="section-head" style="margin-top:22px"><h2>Play &amp; Observe</h2><span class="tiny muted">5 books</span></div>
     <p class="small muted" style="margin:-4px 0 12px">The DDP Screening series: 33 games per book to play with the child, observe each strand and record the development in the DDP Screening app. One book for each rubric set.</p>
@@ -861,6 +868,7 @@ function viewResources(){
     <p class="tiny muted" style="margin:16px 2px 0">© Dr Suellen Balado · Free to download, print and use.</p>
   `, { tab:'#/' });
   document.querySelectorAll('[data-res]').forEach(b => b.onclick = () => resourceLangSheet(b.dataset.res));
+  document.querySelectorAll('[data-pdf]').forEach(b => b.onclick = () => resourceLangSheet(b.dataset.pdf, true));
 }
 /* Download a resource: choose the language of the material */
 const RES_LANG = { en:'English', pt:'Português', es:'Español', fr:'Français', 'en+pt':'English + Português (bilingual)' };
@@ -3774,7 +3782,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261205.160000';
+const APP_VERSION = '20261205.160851';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

@@ -2842,9 +2842,21 @@ function previewState(role){
 function previewPill(){
   const b = document.createElement('div');
   b.setAttribute('style', 'position:fixed;left:12px;bottom:calc(90px + env(safe-area-inset-bottom));white-space:nowrap;z-index:60;background:#1f2b3a;color:#fff;border-radius:999px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:13px;max-width:calc(100% - 24px)');
-  b.innerHTML = `<span>👁 <span>Viewing as</span> <b>${I18N.t((PREVIEW_ROLES.find(r => r[0] === PREVIEW) || [, PREVIEW])[1])}</b></span><button id="pvX" style="border:0;border-radius:999px;background:#fff;color:#1f2b3a;padding:6px 12px;font-weight:600;cursor:pointer">Exit</button>`;
+  b.innerHTML = `<span style="opacity:.6;letter-spacing:-2px;margin-right:2px">⋮⋮</span><span>👁 <span>Viewing as</span> <b>${I18N.t((PREVIEW_ROLES.find(r => r[0] === PREVIEW) || [, PREVIEW])[1])}</b></span><button id="pvX" style="border:0;border-radius:999px;background:#fff;color:#1f2b3a;padding:6px 12px;font-weight:600;cursor:pointer">Exit</button>`;
   document.body.appendChild(b);
   b.querySelector('#pvX').onclick = exitPreview;
+  // the pill can be dragged anywhere on the screen, so it never covers what you want to tap
+  b.style.touchAction = 'none'; b.style.cursor = 'grab'; b.title = I18N.t('Drag to move');
+  const place = (x, y) => { const r = b.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    x = Math.max(6, Math.min(W - r.width - 6, x)); y = Math.max(6, Math.min(H - r.height - 6, y));
+    Object.assign(b.style, { left: x + 'px', top: y + 'px', bottom: 'auto' }); return [x, y]; };
+  try { const p = JSON.parse(sessionStorage.getItem('ddp.pillPos') || 'null'); if (p) requestAnimationFrame(() => place(p[0], p[1])); } catch(e) {}
+  let drag = null;
+  b.addEventListener('pointerdown', e => { if (e.target.closest('#pvX')) return; const r = b.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false }; b.setPointerCapture(e.pointerId); b.style.cursor = 'grabbing'; });
+  b.addEventListener('pointermove', e => { if (!drag) return; drag.moved = true; drag.pos = place(e.clientX - drag.dx, e.clientY - drag.dy); });
+  const end = () => { if (drag && drag.pos) { try { sessionStorage.setItem('ddp.pillPos', JSON.stringify(drag.pos)); } catch(e) {} } drag = null; b.style.cursor = 'grab'; };
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+  addEventListener('resize', () => { const r = b.getBoundingClientRect(); if (b.style.top) place(r.left, r.top); });
 }
 
 /* ---------- Admin area (Dr Suellen Balado) ---------- */
@@ -3748,7 +3760,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261205.105301';
+const APP_VERSION = '20261205.105420';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

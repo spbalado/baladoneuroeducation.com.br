@@ -1535,6 +1535,7 @@ window.DDP_I18N.fr = { exact: {
 "Tap to close": "Touchez pour fermer",
 "Message copied": "Message copié",
 "Coupon applied:": "Code appliqué :",
+"Drag to move": "Faites glisser pour déplacer",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",

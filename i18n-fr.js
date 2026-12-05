@@ -1543,6 +1543,7 @@ window.DDP_I18N.fr = { exact: {
 "Buy the printed book": "Acheter le livre imprimé",
 "Printed book: coming soon on Amazon": "Livre imprimé : bientôt sur Amazon",
 "A coloring book with Bloom and Sam that gets little ones talking, with talk prompts and DDP observation prompts on every page.": "Un livre de coloriage avec Bloom et Sam qui fait parler les tout-petits, avec des pistes de conversation et d’observation du DDP à chaque page.",
+"33 games to play with the child, observe each strand and record the development in the DDP Screening app.": "33 jeux à faire avec l’enfant, pour observer chaque sous-domaine et enregistrer le développement dans l’application DDP Screening.",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",

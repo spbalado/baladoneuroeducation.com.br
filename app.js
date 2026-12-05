@@ -1073,7 +1073,7 @@ function recoResourcesHTML(kids){
   const R = recoResources(kids); if (!R.length) return '';
   const ageTxt = a => !a ? `<span>${S.role === 'therapist' ? 'For your practice' : 'For your classroom'}</span>` : ageTxt2(a), ageTxt2 = ([lo, hi]) => lo >= 24 && hi % 12 === 0 && lo % 12 === 0 ? `${lo / 12}–${hi / 12} <span>years</span>` : `${lo}–${hi} <span>months</span>`;
   return `<div class="section-head" style="margin-top:18px"><h2>Recommended resources</h2><a class="tiny" href="#/resources">See all ›</a></div>
-  <p class="small muted" style="margin:-4px 0 10px">${S.role === 'family' ? 'Chosen for the ages of your children.' : 'Chosen for your work and for the ages of your children.'}</p>
+  <p class="small muted" style="margin:-4px 0 10px">${S.role === 'family' ? 'Chosen for the ages of your children.' : S.role === 'teacher' ? 'Chosen for your work and for the ages of your students.' : 'Chosen for your work and for the ages of your children.'}</p>
   <div id="reco" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:none;margin-bottom:8px">
     ${R.map(r => `<div class="card" style="flex:0 0 44%;scroll-snap-align:start;margin:0;padding:10px;display:flex;flex-direction:column">
       <img src="${r.img}" alt="" loading="lazy" style="width:100%;${r.square ? 'aspect-ratio:1;' : 'aspect-ratio:.75;'}object-fit:cover;object-position:top;border-radius:6px;box-shadow:0 3px 10px rgba(36,56,75,.18);display:block">
@@ -1093,7 +1093,7 @@ function viewChildren(){
     ${list.length ? `<div class="list">${list.map(childItem).join('')}</div>` :
       `<div class="card empty"><div class="big">🌱</div><h2>No children yet</h2><p class="muted">${S.role==='teacher' ? 'Create a group to add your students, or add a single child here.' : 'Add the first child to start the screening.'}</p>
        <button class="btn primary" id="add1">Add a child</button> ${S.role==='teacher' ? '<a class="btn ghost" href="#/classes">Create a group</a>' : ''}</div>`}
-    ${recoResourcesHTML(list)}${S.role !== 'teacher' ? followUpCard() : ''}
+    ${S.role !== 'teacher' ? recoResourcesHTML(list) + followUpCard() : ''}
   `, { tab:'#/children' });
   document.querySelectorAll('#reco [data-pdf]').forEach(b => b.onclick = () => resourceLangSheet(b.dataset.pdf, true));
   $('#add1')?.addEventListener('click', addChildSheet);
@@ -2272,9 +2272,10 @@ function viewClasses(){
     ${S.classes.length ? `<div class="list">${S.classes.map(k => { const n = S.children.filter(c => c.classId === k.id).length;
       return `<a class="item" href="#/class/${k.id}"><div class="avatar">${svg('class', 22)}</div><div class="grow"><b>${esc(k.name)}</b><div class="tiny muted">${SET[k.set].name} · ${n} student${n===1?'':'s'}${sharedIn(k) ? ' · 🤝 ' + esc(k.sharedBy.name || k.sharedBy.email) : assignedOut(k) ? ' · 🤝 ' + esc(k.assign.email) : ''}</div></div><span class="chev">${svg('chevron',18)}</span></a>`; }).join('')}</div>` :
       `<div class="card empty"><div class="big">🏫</div><h2>Create your first group</h2><p class="muted">Add all your students at once, choose the rubric set for the group and assess everyone in one table.</p><button class="btn primary" id="add1">New group</button></div>`}
-      ${followUpCard()}
+      ${recoResourcesHTML(S.children)}${followUpCard()}
   `, { tab:'#/classes' });
   bindFollowUp();
+  document.querySelectorAll('#reco [data-pdf]').forEach(b => b.onclick = () => resourceLangSheet(b.dataset.pdf, true));
   $('#add1')?.addEventListener('click', () => classSheet());
   proFab(true);
 }
@@ -3824,7 +3825,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261205.163114';
+const APP_VERSION = '20261205.163545';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;

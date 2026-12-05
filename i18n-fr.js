@@ -1551,6 +1551,7 @@ window.DDP_I18N.fr = { exact: {
 "For your practice": "Pour votre pratique",
 "For your classroom": "Pour votre classe",
 "Chosen for your work and for the ages of your children.": "Choisies pour votre travail et pour l’âge de vos enfants.",
+"Chosen for your work and for the ages of your students.": "Choisies pour votre travail et pour l’âge de vos élèves.",
 "Cognitive Development": "Développement cognitif",
 "Cognitive": "Cognitif",
 "Attention & Memory": "Attention et mémoire",

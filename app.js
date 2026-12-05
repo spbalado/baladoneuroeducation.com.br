@@ -3760,7 +3760,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261205.105420';
+const APP_VERSION = '20261205.105618';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;
@@ -3814,6 +3814,7 @@ function watchForUpdates(){
 
 /* ---------- Admin · send the invitation page (with or without a coupon) or show the business card ---------- */
 const INVITE_URL = 'https://baladoneuroeducation.com.br/convite/';
+const INVITE_COUPONS = { basic: 'DDPCONVITE26', pro: 'DDPPRO-ESCOLA26' };  // filled in automatically in the invitation sheet
 const INVITE_MSG = {
   pt: { sub: 'Convite: conheça o DDP Screening', hi: n => `Olá${n ? ', ' + n : ''}!`,
     body: 'Quero te convidar para conhecer o DDP Screening, o meu app de triagem do desenvolvimento e planejamento para a educação infantil. Escolha o seu caminho (professora, terapeuta, escola/clínica ou família):',
@@ -3839,8 +3840,8 @@ function inviteSheet(){
     <p class="small muted">Send the invitation page, where each person chooses teacher, therapist, school/clinic or family.</p>
     <label class="f"><span>Name (optional)</span><input class="input" id="ivName" autocomplete="off"></label>
     <div class="f"><span>Language of the message</span><div class="seg" id="ivLang" data-noi18n>${['pt', 'en', 'es', 'fr'].map(l => `<button type="button" data-l="${l}" class="${l === lang0 ? 'on' : ''}">${l.toUpperCase()}</button>`).join('')}</div></div>
-    <div class="f"><span>Coupon</span><div class="seg" id="ivCp"><button type="button" data-c="0" class="${saved.code ? '' : 'on'}">No coupon</button><button type="button" data-c="1" class="${saved.code ? 'on' : ''}">With coupon</button></div></div>
-    <div id="ivCpBox" style="${saved.code ? '' : 'display:none'}"><label class="f"><span>Coupon code</span><input class="input" id="ivCode" value="${esc(saved.code || '')}" autocapitalize="characters" autocomplete="off" data-noi18n></label><div class="tiny" id="ivCpOk" style="margin:-6px 2px 10px"></div></div>
+    <div class="f"><span>Coupon</span><div class="seg" id="ivCp"><button type="button" data-c="" class="${saved.cp ? '' : 'on'}">No coupon</button><button type="button" data-c="basic" class="${saved.cp === 'basic' ? 'on' : ''}">Professional</button><button type="button" data-c="pro" class="${saved.cp === 'pro' ? 'on' : ''}">School / clinic</button></div></div>
+    <div id="ivCpBox" style="${saved.cp ? '' : 'display:none'}"><label class="f"><span>Coupon code</span><input class="input" id="ivCode" value="${esc(saved.cp ? (saved.code || INVITE_COUPONS[saved.cp]) : '')}" autocapitalize="characters" autocomplete="off" data-noi18n></label><div class="tiny" id="ivCpOk" style="margin:-6px 2px 10px"></div></div>
     <label class="f"><span>WhatsApp number (optional)</span><input class="input" id="ivWa" inputmode="tel" placeholder="+55 21 ..."></label>
     <label class="f"><span>E-mail (optional)</span><input class="input" id="ivEm" type="email" inputmode="email"></label>
     <div class="card flat small" id="ivPrev" data-noi18n style="white-space:pre-wrap;padding:10px 12px;margin:0 0 12px;max-height:180px;overflow:auto"></div>
@@ -3850,7 +3851,7 @@ function inviteSheet(){
     </div>
     <button class="btn soft block" id="ivCopy" style="margin-top:8px">Copy message</button>
     <button class="btn ghost block" id="ivCard" style="margin-top:8px">🪪 Show the business card</button>`, (el, close) => {
-    let lang = lang0, withCp = !!saved.code;
+    let lang = lang0, cp = INVITE_COUPONS[saved.cp] ? saved.cp : '', withCp = !!cp;
     const upd = async () => {
       const code = withCp ? el.querySelector('#ivCode').value.trim().toUpperCase() : '';
       if (withCp) { const ok = el.querySelector('#ivCpOk'); const plan = code && COUPONS[await sha256(code)];
@@ -3860,11 +3861,12 @@ function inviteSheet(){
       const wa = el.querySelector('#ivWa').value.replace(/\D/g, '');
       el.querySelector('#ivW').href = (wa ? 'https://wa.me/' + wa : 'https://wa.me/') + '?text=' + encodeURIComponent(t.text);
       el.querySelector('#ivE').href = 'mailto:' + encodeURIComponent(el.querySelector('#ivEm').value.trim()) + '?subject=' + encodeURIComponent(t.subject) + '&body=' + encodeURIComponent(t.text);
-      try { localStorage.setItem('ddp.inviteOpts', JSON.stringify({ lang, code: withCp ? code : '' })); } catch(e) {}
+      try { localStorage.setItem('ddp.inviteOpts', JSON.stringify({ lang, cp, code: withCp ? code : '' })); } catch(e) {}
       return t;
     };
     el.querySelector('#ivLang').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; lang = b.dataset.l; el.querySelectorAll('#ivLang button').forEach(x => x.classList.toggle('on', x === b)); upd(); };
-    el.querySelector('#ivCp').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; withCp = b.dataset.c === '1'; el.querySelectorAll('#ivCp button').forEach(x => x.classList.toggle('on', x === b)); el.querySelector('#ivCpBox').style.display = withCp ? '' : 'none'; upd(); };
+    el.querySelector('#ivCp').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; cp = b.dataset.c; withCp = !!cp; el.querySelectorAll('#ivCp button').forEach(x => x.classList.toggle('on', x === b));
+      el.querySelector('#ivCpBox').style.display = withCp ? '' : 'none'; if (cp) el.querySelector('#ivCode').value = INVITE_COUPONS[cp]; upd(); };
     ['#ivName', '#ivCode', '#ivWa', '#ivEm'].forEach(s => el.querySelector(s).addEventListener('input', upd));
     el.querySelector('#ivCopy').onclick = async () => { const t = await upd(); (navigator.clipboard ? navigator.clipboard.writeText(t.text) : Promise.reject()).then(() => toast(I18N.t('Message copied')), () => prompt('', t.text)); };
     el.querySelector('#ivCard').onclick = () => { close(); showCard(); };

@@ -663,7 +663,8 @@ function subscribed(key, id){
 }
 /* Coupons: unlimited-use codes handed out by Dr Suellen Balado. Only the SHA-256 of each code is kept here. */
 const COUPONS = { '442d17c47f9cfa4b5b0a79d8f1d8848a095ee7624c83f0c2657bf3b723fc7932': 'basic',   // teacher plan (Basic)
-  'a4089c849b2169ab3c8da81f62f4f99a73caf6f5bb03d0ab1cab5ad76448358e': 'pro' };  // schools & clinics (Pro)
+  'a4089c849b2169ab3c8da81f62f4f99a73caf6f5bb03d0ab1cab5ad76448358e': 'pro',  // schools & clinics (Pro)
+  '52eb93ccd287e45521f752b940dac0ec880696ac5aaac217a880995bf9017a6e': 'basic' };  // invitations (individual professional plan)  // schools & clinics (Pro)
 const planNow = () => S.subscription && PLAN_NAMES[S.subscription.plan] ? PLAN_NAMES[S.subscription.plan] + (S.subscription.coupon ? ' · coupon' : '') : '';
 async function sha256(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function couponSheet(){
@@ -2898,6 +2899,7 @@ function viewAdmin(){
         </div></div>`; }).join('') : `<div class="card empty"><div class="big">📬</div><p class="muted">Nothing shared yet.</p></div>`;
     };
     render(`
+      <button class="btn primary block" id="sendInvite" style="margin:4px 0 12px">📨 Send invitation</button>
       <div class="seg" id="atabs" style="margin:6px 0 14px;display:grid;grid-template-columns:1fr 1fr"><button data-t="shared" class="on">Shared with you</button><button data-t="feedback">Feedback</button><button data-t="sales">Sales</button><button data-t="teach">Teachers</button></div>
       <div id="tab-feedback" style="display:none"></div>
       <div id="tab-teach" style="display:none"></div>
@@ -2912,6 +2914,7 @@ function viewAdmin(){
         <div class="grid2" id="vAs" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${PREVIEW_ROLES.map(([k, l]) => `<button class="btn soft sm" data-view="${k}">${l}</button>`).join('')}</div></div>
       <button class="btn ghost block" id="lock" style="margin-top:6px">Lock admin area</button>
     `, { tab:'#/settings' });
+    $('#sendInvite').onclick = inviteSheet;
     $('#vAs').onclick = e => { const b = e.target.closest('[data-view]'); if (b) startPreview(b.dataset.view); };
     draw();
     let fbLoaded = false, slLoaded = false, taLoaded = false;
@@ -3745,7 +3748,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261204.020047';
+const APP_VERSION = '20261205.105301';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;
@@ -3797,6 +3800,82 @@ function watchForUpdates(){
   window.addEventListener('hashchange', checkForUpdate);
 }
 
+/* ---------- Admin · send the invitation page (with or without a coupon) or show the business card ---------- */
+const INVITE_URL = 'https://baladoneuroeducation.com.br/convite/';
+const INVITE_MSG = {
+  pt: { sub: 'Convite: conheça o DDP Screening', hi: n => `Olá${n ? ', ' + n : ''}!`,
+    body: 'Quero te convidar para conhecer o DDP Screening, o meu app de triagem do desenvolvimento e planejamento para a educação infantil. Escolha o seu caminho (professora, terapeuta, escola/clínica ou família):',
+    cp: c => `🎁 Você ganhou acesso gratuito com o cupom ${c}. Ele já vem no link; se precisar, no app toque em “Tem um cupom?” e digite o código.` },
+  en: { sub: 'Invitation: get to know DDP Screening', hi: n => `Hello${n ? ' ' + n : ''}!`,
+    body: 'I would like to invite you to get to know DDP Screening, my developmental screening and planning app for early childhood education. Choose your path (teacher, therapist, school/clinic or family):',
+    cp: c => `🎁 You have free access with the coupon ${c}. It is already in the link; if needed, tap “Have a coupon?” in the app and enter the code.` },
+  es: { sub: 'Invitación: conoce DDP Screening', hi: n => `¡Hola${n ? ', ' + n : ''}!`,
+    body: 'Quiero invitarte a conocer DDP Screening, mi app de cribado del desarrollo y planificación para la educación infantil. Elige tu camino (docente, terapeuta, escuela/clínica o familia):',
+    cp: c => `🎁 Tienes acceso gratuito con el cupón ${c}. Ya viene en el enlace; si hace falta, toca “¿Tienes un cupón?” en la app y escribe el código.` },
+  fr: { sub: 'Invitation : découvrez DDP Screening', hi: n => `Bonjour${n ? ' ' + n : ''} !`,
+    body: 'Je vous invite à découvrir DDP Screening, mon application de dépistage du développement et de planification pour la petite enfance. Choisissez votre parcours (enseignant, thérapeute, école/clinique ou famille) :',
+    cp: c => `🎁 Vous avez un accès gratuit avec le code ${c}. Il est déjà dans le lien ; si besoin, touchez « Vous avez un code promo ? » dans l’application et saisissez le code.` },
+};
+function inviteText(lang, name, code){
+  const M = INVITE_MSG[lang] || INVITE_MSG.en, link = INVITE_URL + '?lang=' + lang + (code ? '&coupon=' + encodeURIComponent(code) : '');
+  return { subject: M.sub, link, text: `${M.hi(name)}\n\n${M.body}\n${link}${code ? '\n\n' + M.cp(code) : ''}\n\nDr Suellen Balado\nbaladoneuroeducation.com.br` };
+}
+function inviteSheet(){
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('ddp.inviteOpts') || '{}'); } catch(e) {}
+  const lang0 = saved.lang || (['pt', 'en', 'es', 'fr'].includes(I18N.lang) ? I18N.lang : 'pt');
+  sheet(`<h2>Send invitation</h2>
+    <p class="small muted">Send the invitation page, where each person chooses teacher, therapist, school/clinic or family.</p>
+    <label class="f"><span>Name (optional)</span><input class="input" id="ivName" autocomplete="off"></label>
+    <div class="f"><span>Language of the message</span><div class="seg" id="ivLang" data-noi18n>${['pt', 'en', 'es', 'fr'].map(l => `<button type="button" data-l="${l}" class="${l === lang0 ? 'on' : ''}">${l.toUpperCase()}</button>`).join('')}</div></div>
+    <div class="f"><span>Coupon</span><div class="seg" id="ivCp"><button type="button" data-c="0" class="${saved.code ? '' : 'on'}">No coupon</button><button type="button" data-c="1" class="${saved.code ? 'on' : ''}">With coupon</button></div></div>
+    <div id="ivCpBox" style="${saved.code ? '' : 'display:none'}"><label class="f"><span>Coupon code</span><input class="input" id="ivCode" value="${esc(saved.code || '')}" autocapitalize="characters" autocomplete="off" data-noi18n></label><div class="tiny" id="ivCpOk" style="margin:-6px 2px 10px"></div></div>
+    <label class="f"><span>WhatsApp number (optional)</span><input class="input" id="ivWa" inputmode="tel" placeholder="+55 21 ..."></label>
+    <label class="f"><span>E-mail (optional)</span><input class="input" id="ivEm" type="email" inputmode="email"></label>
+    <div class="card flat small" id="ivPrev" data-noi18n style="white-space:pre-wrap;padding:10px 12px;margin:0 0 12px;max-height:180px;overflow:auto"></div>
+    <div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <a class="btn primary" id="ivW" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn primary" id="ivE">E-mail</a>
+    </div>
+    <button class="btn soft block" id="ivCopy" style="margin-top:8px">Copy message</button>
+    <button class="btn ghost block" id="ivCard" style="margin-top:8px">🪪 Show the business card</button>`, (el, close) => {
+    let lang = lang0, withCp = !!saved.code;
+    const upd = async () => {
+      const code = withCp ? el.querySelector('#ivCode').value.trim().toUpperCase() : '';
+      if (withCp) { const ok = el.querySelector('#ivCpOk'); const plan = code && COUPONS[await sha256(code)];
+        ok.textContent = !code ? '' : plan ? '✓ ' + (PLAN_NAMES[plan] || plan) : I18N.t('This coupon is not valid'); ok.style.color = plan ? 'var(--green)' : 'var(--red)'; }
+      const t = inviteText(lang, el.querySelector('#ivName').value.trim(), code);
+      el.querySelector('#ivPrev').textContent = t.text;
+      const wa = el.querySelector('#ivWa').value.replace(/\D/g, '');
+      el.querySelector('#ivW').href = (wa ? 'https://wa.me/' + wa : 'https://wa.me/') + '?text=' + encodeURIComponent(t.text);
+      el.querySelector('#ivE').href = 'mailto:' + encodeURIComponent(el.querySelector('#ivEm').value.trim()) + '?subject=' + encodeURIComponent(t.subject) + '&body=' + encodeURIComponent(t.text);
+      try { localStorage.setItem('ddp.inviteOpts', JSON.stringify({ lang, code: withCp ? code : '' })); } catch(e) {}
+      return t;
+    };
+    el.querySelector('#ivLang').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; lang = b.dataset.l; el.querySelectorAll('#ivLang button').forEach(x => x.classList.toggle('on', x === b)); upd(); };
+    el.querySelector('#ivCp').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; withCp = b.dataset.c === '1'; el.querySelectorAll('#ivCp button').forEach(x => x.classList.toggle('on', x === b)); el.querySelector('#ivCpBox').style.display = withCp ? '' : 'none'; upd(); };
+    ['#ivName', '#ivCode', '#ivWa', '#ivEm'].forEach(s => el.querySelector(s).addEventListener('input', upd));
+    el.querySelector('#ivCopy').onclick = async () => { const t = await upd(); (navigator.clipboard ? navigator.clipboard.writeText(t.text) : Promise.reject()).then(() => toast(I18N.t('Message copied')), () => prompt('', t.text)); };
+    el.querySelector('#ivCard').onclick = () => { close(); showCard(); };
+    upd();
+  });
+}
+function showCard(){
+  const d = document.createElement('div'); d.id = 'cardView';
+  d.innerHTML = `<img src="img/cartao-convite.png" alt="Dr Suellen Balado · DDP Screening"><div class="tiny" style="color:#fff;opacity:.8;margin-top:10px">Tap to close</div>`;
+  d.onclick = () => d.remove(); document.body.appendChild(d);
+}
+/* A coupon that arrives in the link (?coupon=CODE) is applied once the person has an account in the app */
+(() => { try { const m = location.search.match(/[?&]coupon=([^&#]+)/); if (m) localStorage.setItem('ddp.pendingCoupon', decodeURIComponent(m[1]).trim().toUpperCase()); } catch(e) {} })();
+async function applyPendingCoupon(){
+  let code; try { code = localStorage.getItem('ddp.pendingCoupon'); } catch(e) {}
+  if (!code || !S.role || PREVIEW) return;
+  if (S.subscription && S.subscription.plan) { try { localStorage.removeItem('ddp.pendingCoupon'); } catch(e) {} return; }
+  const plan = COUPONS[await sha256(code)]; try { localStorage.removeItem('ddp.pendingCoupon'); } catch(e) {}
+  if (!plan) return;
+  S.subscription = { plan, coupon: code, at: new Date().toISOString(), email: AUTH ? AUTH.user.email : '' }; save();
+  recordSale({ product: plan, amount: 0, recurring: false, method: 'Coupon', source: 'coupon', coupon: code });
+  toast(I18N.t('Coupon applied:') + ' ' + (PLAN_NAMES[plan] || plan)); route();
+}
 /* ---------- Install gate: on phones and tablets the app is added to the home screen before it is used ---------- */
 let DEFER_PROMPT = null;
 const UA = navigator.userAgent || '';
@@ -3856,6 +3935,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (isStandalone()) { try { const h = localStorage.getItem('ddp.afterInstall'); localStorage.removeItem('ddp.afterInstall'); if (h && (!location.hash || location.hash === '#/')) location.hash = h; } catch(e) {} }
   route();
   installGate(); window.addEventListener('hashchange', () => installGate());
+  setTimeout(applyPendingCoupon, 1500); window.addEventListener('hashchange', () => setTimeout(applyPendingCoupon, 300));
   // the world map counts each user once; existing users are asked for their country once
   if (PREVIEW) previewPill();
   else setTimeout(() => { if (S.role && !S.country && !S.countryAsked && !location.hash.startsWith('#/import')) askCountry(); else sendPresence(); }, 2500);

@@ -86,7 +86,7 @@ h1{font-family:'Playfair Display',Georgia,serif;font-size:28px;margin:14px 0 4px
     document.querySelectorAll('.langs button').forEach(function(b){ b.classList.toggle('on', b.dataset.set === l); });
     document.documentElement.lang = l === 'pt' ? 'pt-BR' : l;
     document.title = D.title;
-    try { history.replaceState(null, '', '?lang=' + l); } catch (e) {}
+    try { history.replaceState(null, '', '?lang=' + l + (location.search.match(/[?&]coupon=[^&#]+/) || [''])[0].replace('?', '&')); } catch (e) {}
   }
   document.querySelectorAll('.langs button').forEach(function(b){ b.addEventListener('click', function(){ set(b.dataset.set); }); });
   var q = (location.search.match(/lang=(pt|en|es|fr)/) || [])[1];
@@ -94,5 +94,6 @@ h1{font-family:'Playfair Display',Georgia,serif;font-size:28px;margin:14px 0 4px
   set(q || (T[nav] ? nav : 'pt'));
 })();
 </script>
+<script src="coupon.js"></script>
 </body>
 </html>

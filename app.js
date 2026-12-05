@@ -1056,6 +1056,29 @@ function selAssignSheet(ids, mode){
       SEL = null; save(); close(); route(); toast('Saved'); };
   });
 }
+/* Family: resources recommended for the ages of the family's children (age ranges in months) */
+const RES_AGES = { 'DDP-Now-Next-Then': [18, 96], 'Bloom-My-Brain-Buddy': [30, 72], 'Color-Talk-1-First-Words': [24, 48], 'Color-Talk-2-My-Day': [36, 60], 'Color-Talk-3-Story-Time': [48, 72] };
+function recoResources(kids){
+  const ages = kids.map(c => ageMonths(c.dob)).filter(a => a >= 0);
+  if (!ages.length) return [];
+  const fits = ([lo, hi]) => ages.some(a => a >= lo && a <= hi);
+  const items = RESOURCES.filter(r => RES_AGES[r.file] && fits(RES_AGES[r.file])).map(r => ({ file: r.file, title: r.title, img: 'resources/' + r.file + '.jpg', square: r.series === 'ct', age: RES_AGES[r.file], buy: r.buy ? r.buy() : '' }));
+  PLAY_OBSERVE.forEach(([n, set, age]) => { const [lo, hi] = age.split('–').map(Number), f = `Play-Observe-${n}-${set.replace(' ', '-')}`;
+    if (fits([lo, hi])) items.push({ file: f, title: `Play & Observe · ${set}`, img: 'resources/' + f + '.jpg', age: [lo, hi], buy: buyUrl(f) }); });
+  return items;
+}
+function recoResourcesHTML(kids){
+  const R = recoResources(kids); if (!R.length) return '';
+  const ageTxt = ([lo, hi]) => lo >= 24 && hi % 12 === 0 && lo % 12 === 0 ? `${lo / 12}–${hi / 12} <span>years</span>` : `${lo}–${hi} <span>months</span>`;
+  return `<div class="section-head" style="margin-top:18px"><h2>Recommended resources</h2><a class="tiny" href="#/resources">See all ›</a></div>
+  <p class="small muted" style="margin:-4px 0 10px">Chosen for the ages of your children.</p>
+  <div id="reco" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:none;margin-bottom:8px">
+    ${R.map(r => `<div class="card" style="flex:0 0 44%;scroll-snap-align:start;margin:0;padding:10px;display:flex;flex-direction:column">
+      <img src="${r.img}" alt="" loading="lazy" style="width:100%;${r.square ? 'aspect-ratio:1;' : 'aspect-ratio:.75;'}object-fit:cover;object-position:top;border-radius:6px;box-shadow:0 3px 10px rgba(36,56,75,.18);display:block">
+      <b data-noi18n style="margin-top:8px;font-size:14px;line-height:1.25">${esc(r.title)}</b><div class="tiny muted" style="margin-bottom:8px">${ageTxt(r.age)}</div>
+      ${r.buy ? `<a class="btn primary sm" style="margin-top:auto" target="_blank" rel="noopener" href="${r.buy}">📖 ${buyLabel(r.buy)}</a>` : `<button type="button" class="btn soft sm" style="margin-top:auto" data-pdf="${r.file}">⬇ Free PDF</button>`}</div>`).join('')}
+  </div>`;
+}
 function viewChildren(){
   if (needRole()) return;
   topbar({ title:'Children', sub: roleLabel() });
@@ -1064,12 +1087,14 @@ function viewChildren(){
   render(`
     ${(() => { const d = S.children.filter(c => screeningDue(c)); return d.length ? `<div class="banner warn"><div>🔔</div><div><b>${d.length === 1 ? I18N.t('1 child has reached a new age milestone') : d.length + ' ' + I18N.t('children have reached a new age milestone')}</b> <span>(full or half year) since the last screening:</span> <span data-noi18n>${d.map(c => esc(c.name.split(' ')[0])).join(', ')}.</span> <span>It's time to redo the screening.</span></div>${dueX(d.map(c => c.id))}</div>` : ''; })()}
     ${signInNudge()}
-    ${S.role !== 'teacher' ? followUpCard() : ''}
+    ${S.role !== 'teacher' && S.role !== 'family' ? followUpCard() : ''}
     ${list.length > 1 ? `<div class="row between" style="margin:0 2px 8px"><span class="tiny muted">${list.length} ${I18N.t('children')}</span><button class="btn sm ghost" id="selOn" style="padding:6px 14px">☑️ Select</button></div>` : ''}
     ${list.length ? `<div class="list">${list.map(childItem).join('')}</div>` :
       `<div class="card empty"><div class="big">🌱</div><h2>No children yet</h2><p class="muted">${S.role==='teacher' ? 'Create a group to add your students, or add a single child here.' : 'Add the first child to start the screening.'}</p>
        <button class="btn primary" id="add1">Add a child</button> ${S.role==='teacher' ? '<a class="btn ghost" href="#/classes">Create a group</a>' : ''}</div>`}
+    ${S.role === 'family' ? recoResourcesHTML(list) + followUpCard() : ''}
   `, { tab:'#/children' });
+  document.querySelectorAll('#reco [data-pdf]').forEach(b => b.onclick = () => resourceLangSheet(b.dataset.pdf, true));
   $('#add1')?.addEventListener('click', addChildSheet);
   $('#selOn')?.addEventListener('click', () => { SEL = new Set(); route(); });
   bindFollowUp();
@@ -3798,7 +3823,7 @@ const printClass = k => choosePrint(() => _printClass(k));
 /* ---------- Updates ----------
    APP_VERSION must match version.json. When a newer version is published, the app reloads itself once
    (never in the middle of a questionnaire). MIGRATIONS run once on each device, in order, to update saved data. */
-const APP_VERSION = '20261205.162645';
+const APP_VERSION = '20261205.162904';
 const MIGRATIONS = [
   { v: 2, note: 'New age markers per level; children moved to the set for their age', run(){
     let moved = 0;
